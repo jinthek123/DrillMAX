@@ -1,7 +1,9 @@
+<p align="center">
 # DrillMAX
+</p>
 
 <p align="center">
-<img width="1254" height="1254" alt="app_icon" src="https://github.com/user-attachments/assets/54a2a45b-6510-40fb-931a-5948bb80768e" />
+<img width="512" height="512" alt="app_icon" src="https://github.com/user-attachments/assets/54a2a45b-6510-40fb-931a-5948bb80768e" />
 </p>
 
 <p align="center">
