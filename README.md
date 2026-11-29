@@ -1,6 +1,10 @@
 # DrillMAX
 
 <p align="center">
+<img width="1254" height="1254" alt="app_icon" src="https://github.com/user-attachments/assets/54a2a45b-6510-40fb-931a-5948bb80768e" />
+</p>
+
+<p align="center">
   <strong>한 곡을 깎는 과정, 그 순간의 폼을 기록하다.</strong>
   <br />
   <sub>A standalone performance tracking tool for DJMAX RESPECT V.</sub>
