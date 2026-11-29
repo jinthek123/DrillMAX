@@ -205,6 +205,8 @@ export function AddChartModal({
                             className="song-jacket suggest-jacket"
                             src={jacket}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : null}
                         <span className="suggest-copy">

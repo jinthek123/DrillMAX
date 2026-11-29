@@ -1,7 +1,9 @@
-import { archiveUrl } from './bridgeUrl'
+import { invoke } from '@tauri-apps/api/core'
+import { archiveUrl, isTauri } from './bridgeUrl'
+import { API_SONGS_FILE, apiDataPath, readApiData, writeApiData } from './apiData'
+import bundledSongsUrl from '../../app-data/songs/songs.json?url'
 import type { ButtonMode, Difficulty } from '../types'
 const CACHE_KEY = 'drillmax-song-catalog-v1'
-const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7 // 7일
 const BUTTONS: ButtonMode[] = ['4B', '5B', '6B', '8B']
 const DIFFS: Difficulty[] = ['NM', 'HD', 'MX', 'SC']
 
@@ -122,10 +124,17 @@ export function rewriteSlimSongCache() {
   rememberCache(memoryPayload)
 }
 
-export function isCacheFresh(): boolean {
-  const parsed = readCache()
-  if (!parsed) return false
-  return Date.now() - parsed.fetchedAt <= CACHE_TTL_MS
+/**
+ * 지금 앱이 쓰는 곡 목록. 컴포넌트 밖(자켓 찾기 등)에서도 같은 목록을 보게 useSongCatalog가 채운다.
+ */
+let activeIndex: SongIndex = { byName: new Map(), entries: [] }
+
+export function setActiveSongIndex(index: SongIndex) {
+  activeIndex = index
+}
+
+export function activeSongIndex(): SongIndex {
+  return activeIndex
 }
 
 export function buildSongIndex(songs: SongEntry[]): SongIndex {
@@ -139,18 +148,16 @@ export function buildSongIndex(songs: SongEntry[]): SongIndex {
   return { byName, entries }
 }
 
-export async function fetchSongCatalog(): Promise<SongEntry[]> {
-  const res = await fetch(archiveUrl('/db/v2/songs.json'))
-  if (!res.ok) throw new Error(`곡 목록 로드 실패 (${res.status})`)
-  const data = (await res.json()) as Array<{
-    title?: number
-    name?: string
-    composer?: string
-    dlcCode?: string
-    patterns?: SongEntry['patterns']
-  }>
+type RawSong = {
+  title?: number
+  name?: string
+  composer?: string
+  dlcCode?: string
+  patterns?: SongEntry['patterns']
+}
 
-  const songs: SongEntry[] = data
+function slimSongs(data: RawSong[]): SongEntry[] {
+  return data
     .filter((s) => typeof s.name === 'string' && s.name.trim())
     .map((s) => ({
       title: typeof s.title === 'number' ? s.title : undefined,
@@ -159,8 +166,58 @@ export async function fetchSongCatalog(): Promise<SongEntry[]> {
       dlcCode: (s.dlcCode ?? '').trim(),
       patterns: slimPatterns(s.patterns),
     }))
+}
 
-  rememberCache({ fetchedAt: Date.now(), songs })
+/** 앱에 같이 들어 있는 songs.json. 아직 최신 서열표를 받은 적이 없으면 이것을 쓴다. */
+export async function loadBundledSongs(): Promise<SongEntry[]> {
+  const res = await fetch(bundledSongsUrl)
+  if (!res.ok) throw new Error(`내장 곡 목록 로드 실패 (${res.status})`)
+  return slimSongs((await res.json()) as RawSong[])
+}
+
+/** 인식(OCR)도 이 파일의 곡 이름을 쓰게 한다. */
+async function pointOcrAt(path: string) {
+  await invoke('use_song_catalog_file', { path })
+}
+
+/**
+ * 받아 둔 최신 서열표 (`data/api-data/songs.json`). 앱이 아니면 브라우저 저장본.
+ * 앱에서는 인식(OCR)도 같은 파일을 보게 한다. 받은 적이 없으면 null (→ 앱에 든 songs.json).
+ */
+export async function loadSavedSongs(): Promise<SongEntry[] | null> {
+  if (!isTauri()) {
+    const cached = loadCachedSongs()
+    return cached.length > 0 ? cached : null
+  }
+  const raw = await readApiData(API_SONGS_FILE)
+  if (!raw) return null
+  try {
+    const songs = slimSongs(JSON.parse(raw) as RawSong[])
+    if (songs.length < 500) return null
+    const path = await apiDataPath(API_SONGS_FILE)
+    if (path) await pointOcrAt(path).catch(() => {})
+    return songs
+  } catch {
+    return null
+  }
+}
+
+/**
+ * V-Archive songs.json을 받아 앱의 곡 목록을 통째로 갈아끼운다.
+ * 앱에서는 `data/api-data/songs.json`에 그대로 저장하고 인식(OCR) 곡 목록도 바꾼다.
+ */
+export async function fetchSongCatalog(): Promise<SongEntry[]> {
+  const res = await fetch(archiveUrl('/db/v2/songs.json'))
+  if (!res.ok) throw new Error(`곡 목록 로드 실패 (${res.status})`)
+  const raw = await res.text()
+  const songs = slimSongs(JSON.parse(raw) as RawSong[])
+  if (songs.length < 500) throw new Error(`곡 목록이 너무 짧습니다 (${songs.length}곡)`)
+  if (isTauri()) {
+    const path = await writeApiData(API_SONGS_FILE, raw)
+    if (path) await pointOcrAt(path)
+  } else {
+    rememberCache({ fetchedAt: Date.now(), songs })
+  }
   return songs
 }
 
@@ -183,7 +240,42 @@ export function findSongExact(
   index: SongIndex,
   title: string,
 ): SongEntry | undefined {
-  return index.byName.get(normalizeSongKey(title))
+  const trimmed = title.trim()
+  if (!trimmed) return undefined
+  // Burn It Down / Burn it Down 처럼 대소문자만 다른 곡은 원문 일치 우선
+  const exact = index.entries.find((e) => e.song.name === trimmed)
+  if (exact) return exact.song
+  const key = normalizeSongKey(trimmed)
+  const ci = index.entries.find((e) => e.name === key)
+  if (ci) return ci.song
+  const byName = index.byName.get(key)
+  if (byName) return byName
+  return findSongByComposerSuffix(index, trimmed)
+}
+
+/**
+ * 동명곡은 인식 결과가 `제목 (작곡가)`로 온다 (예: `Alone (Nauts)`).
+ * 곡 목록에는 제목과 작곡가가 따로 있으므로 둘 다 맞는 곡을 찾는다.
+ */
+function findSongByComposerSuffix(
+  index: SongIndex,
+  title: string,
+): SongEntry | undefined {
+  const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(title)
+  if (!m) return undefined
+  const base = m[1]
+  const composer = normalizeSongKey(m[2])
+  const sameName = index.entries.filter(
+    (e) => e.song.name === base || e.name === normalizeSongKey(base),
+  )
+  return (
+    sameName.find((e) => e.composer === composer)?.song ??
+    sameName.find(
+      (e) =>
+        e.composer !== '' &&
+        (e.composer.includes(composer) || composer.includes(e.composer)),
+    )?.song
+  )
 }
 
 export function chartPattern(
@@ -237,4 +329,55 @@ export function searchSongs(
   })
 
   return scored.slice(0, limit).map((s) => s.song)
+}
+
+/** 최신 서열표 상수 불러오기: 1시간에 한 번. 받은 목록으로 갈아끼운다. */
+const SONG_SYNC_KEY = 'drillmax-song-sync'
+export const SONG_SYNC_INTERVAL_MS = 1000 * 60 * 60
+export type SongSyncStatus = 'limited' | 'unchanged' | 'updated' | 'failed'
+
+export function readSongSync(): { at: number; status: SongSyncStatus } | null {
+  try {
+    const raw = localStorage.getItem(SONG_SYNC_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { at?: unknown; status?: unknown }
+    if (typeof parsed?.at !== 'number' || typeof parsed.status !== 'string') return null
+    return { at: parsed.at, status: parsed.status as SongSyncStatus }
+  } catch {
+    return null
+  }
+}
+
+/** 다음 불러오기까지 남은 시간(ms). 0이면 지금 가능. */
+export function songSyncWaitMs(now = Date.now()): number {
+  const last = readSongSync()
+  if (!last) return 0
+  return Math.max(0, last.at + SONG_SYNC_INTERVAL_MS - now)
+}
+
+function writeSongSync(status: SongSyncStatus) {
+  try {
+    localStorage.setItem(SONG_SYNC_KEY, JSON.stringify({ at: Date.now(), status }))
+  } catch {
+    // 저장 못 해도 불러오기 결과는 쓴다
+  }
+}
+
+/** V-Archive songs.json을 다시 받아 캐시를 바꾼다. 바뀐 게 있으면 `songs`를 돌려준다. */
+export async function refreshSongCatalog(
+  current: SongEntry[],
+  opts: { force?: boolean } = {},
+): Promise<{ status: SongSyncStatus; songs?: SongEntry[] }> {
+  // force: 처음 설정 때 반드시 받는 경우 (1시간 제한 없이)
+  if (!opts.force && songSyncWaitMs() > 0) return { status: 'limited' }
+  try {
+    const next = await fetchSongCatalog()
+    const status: SongSyncStatus =
+      JSON.stringify(next) === JSON.stringify(current) ? 'unchanged' : 'updated'
+    writeSongSync(status)
+    return status === 'updated' ? { status, songs: next } : { status }
+  } catch {
+    writeSongSync('failed')
+    return { status: 'failed' }
+  }
 }

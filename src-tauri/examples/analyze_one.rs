@@ -1,0 +1,36 @@
+//! 이미지 한 장 이상을 앱과 똑같이 분석해 칸별 값·신뢰도·메모를 출력한다.
+//! `analyze_one <이미지>...` — `ANALYZE_JSON=<파일>`이면 마지막 보고서를 JSON으로도 저장한다.
+use drillmax_lib::capture;
+use drillmax_lib::recognize::Engine;
+use drillmax_lib::roi;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let engine = Engine::load(&capture::ocr_models_dir()?)?;
+    for path in std::env::args().skip(1) {
+        let img = image::open(&path)?.to_rgba8();
+        let screen = roi::normalize_screen(&img).into_owned();
+        let t = std::time::Instant::now();
+        let r = capture::process_analyze(&engine, &screen);
+        let secs = t.elapsed().as_secs_f32();
+        if let Ok(out) = std::env::var("ANALYZE_JSON") {
+            std::fs::write(&out, serde_json::to_string(&r)?)?;
+        }
+        println!(
+            "{path}\n  {} ok={} {:.3}s {}",
+            r.screen_type,
+            r.ok,
+            secs,
+            r.message.unwrap_or_default()
+        );
+        for f in &r.fields {
+            println!(
+                "  {:<11} {:<40} {:>6} {}",
+                f.name,
+                f.value.as_deref().unwrap_or("-"),
+                f.confidence.map(|c| format!("{:.2}", c)).unwrap_or("-".into()),
+                f.note.as_deref().unwrap_or("")
+            );
+        }
+    }
+    Ok(())
+}

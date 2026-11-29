@@ -1,6 +1,6 @@
 [package]
 name = "drillmax"
-version = "1.2.2"
+version = "1.4.0"
 description = "DrillMAX — local V-ARCHIVE play tracker"
 authors = ["DrillMAX"]
 edition = "2021"
@@ -15,12 +15,11 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
-tauri-plugin-http = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "io-util", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 axum = "0.8"
 tower-http = { version = "0.6", features = ["cors"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
@@ -30,10 +29,29 @@ once_cell = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 uuid = { version = "1", features = ["v4"] }
 tauri-plugin-opener = "2"
+xcap = { version = "0.9.10", default-features = false, features = ["wgc"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+tauri-plugin-global-shortcut = "2"
+oar-ocr = "0.11"
+# 제목 분류 모델(title_cls.onnx) 실행. oar-ocr가 쓰는 버전과 같게 고정.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std"] }
+
+# `tauri dev`(debug)에서도 OCR 추론이 0.7s대에 들어오도록 핵심 크레이트만 최적화.
+[profile.dev.package.oar-ocr]
+opt-level = 3
+[profile.dev.package.oar-ocr-core]
+opt-level = 3
+[profile.dev.package.ort]
+opt-level = 3
+[profile.dev.package.ort-sys]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
 
 [profile.release]
 panic = "abort"
 codegen-units = 1
 lto = true
-opt-level = "s"
+# 추론 속도 우선 (용량보다 캡쳐 지연이 중요)
+opt-level = 3
 strip = true

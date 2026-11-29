@@ -2,7 +2,7 @@ import type { RecommendPick, TagChip } from '../../lib/elixirRecommend'
 import { jacketSrc } from '../../lib/jacketSrc'
 import { ChartBadges } from '../ChartBadges'
 import { FloorMark } from '../FloorMark'
-import { Hang2botName } from '../Hang2botName'
+import { Hang2botIcon } from '../Hang2botLogo'
 
 export function SongTitle({
   title,
@@ -17,7 +17,7 @@ export function SongTitle({
   const Tag = as
   return (
     <Tag className="song-title">
-      {src ? <img className="song-jacket" src={src} alt="" /> : null}
+      {src ? <img className="song-jacket" src={src} alt="" loading="lazy" decoding="async" /> : null}
       <span>{title}</span>
     </Tag>
   )
@@ -35,7 +35,7 @@ export function TagList({ tags }: { tags: TagChip[] }) {
   )
 }
 
-function RerollIcon() {
+export function RerollIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <path
@@ -69,7 +69,8 @@ function SectionHead({
   return (
     <div className="recommend-section-head">
       <h2>
-        <Hang2botName /> {title}
+        <Hang2botIcon />
+        {title}
       </h2>
       <button
         type="button"

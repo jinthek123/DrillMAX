@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Chart, DailyBest, Play } from '../types'
 import { isPerfectPlay } from '../types'
-import { jacketSrcForId } from '../lib/jacketSrc'
+import { jacketSrcForChart } from '../lib/jacketSrc'
 import { formatDateTime } from '../lib/parseLog'
 import { ChartBadges } from './ChartBadges'
 import { DailyBestSparkline, dailySparkAxisWidth } from './DailyBestSparkline'
@@ -114,7 +114,7 @@ export function DailyBestCard({
 }: DailyBestCardProps) {
   const pp = latest != null && isPerfectPlay(latest.accuracy, latest.maxCombo)
   const mc = latest != null && !pp && !!latest.maxCombo
-  const jacket = jacketSrcForId(chart.titleId)
+  const jacket = jacketSrcForChart(chart)
   const { headRef, nameRef } = useShrinkTitle(chart.title)
   const axisWidth = useMemo(
     () => dailySparkAxisWidth(chart.id, dailyBests, highest),
@@ -141,7 +141,7 @@ export function DailyBestCard({
         style={{ ['--axis-width' as string]: `${axisWidth}px` }}
       >
         <span className="daily-best-card-jacket">
-          {jacket ? <img className="song-jacket" src={jacket} alt="" /> : null}
+          {jacket ? <img className="song-jacket" src={jacket} alt="" loading="lazy" decoding="async" /> : null}
         </span>
         <span className="daily-best-card-info" ref={headRef}>
           <span className="daily-best-card-title">

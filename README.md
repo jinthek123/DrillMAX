@@ -3,12 +3,12 @@
 <p align="center">
   <strong>한 곡을 깎는 과정, 그 순간의 폼을 기록하다.</strong>
   <br />
-  <sub>A local performance tracking tool for DJMAX RESPECT V.</sub>
+  <sub>A standalone performance tracking tool for DJMAX RESPECT V.</sub>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.2.2-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.0-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -25,33 +25,13 @@
 
 ## Overview
 
-**DrillMAX**는 DJMAX RESPECT V 플레이 기록을 로컬에 수집하고 분석하는 개인용 기록 도구입니다.
+**DrillMAX**는 DJMAX RESPECT V의 플레이 기록을 PC에 모으고 분석하는 개인용 기록 도구입니다.
 
-V-ARCHIVE 클라이언트에 표시되는 로그를 읽어 공식 최고기록 갱신 여부와 관계없이 모든 플레이를 저장합니다.
+게임 화면에서 **Insert** 한 번이면 곡·버튼·난이도·정확도·콤보를 읽어 기록합니다. 공식 최고기록 갱신 여부와 관계없이 모든 플레이를 남길 수 있어서, 최고기록만으로는 보이지 않는 지금의 컨디션과 정확도 흐름을 그래프로 확인할 수 있습니다.
 
-최고기록만으로는 알기 어려운 현재의 컨디션, 정확도 변화, 반복 플레이의 성과를 그래프로 확인할 수 있습니다.
+1.4.0부터는 **V-ARCHIVE 클라이언트 없이 혼자 동작**합니다. V-ARCHIVE Open API 토큰만 있으면 기존 최고기록을 불러오고, `account.txt`를 등록하면 달성한 기록을 V-ARCHIVE로 바로 보낼 수 있습니다.
 
 > **최고 기록이 아닌, 그 기록에 도달하는 과정까지.**
-
-### Screenshots
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/9e0e4a5e-b198-40d5-95a6-0aaeff6610d3" width="100%" alt="DrillMAX Overview" />
-  <br />
-  <sub>Overview · 전체 성과</sub>
-</p>
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/e5eecdb8-ed24-4d9d-86fc-0e61cdad594f" width="100%" alt="DrillMAX Chart Detail" />
-  <br />
-  <sub>Chart Detail · 단일 곡 기록</sub>
-</p>
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/a96cce5e-2d0d-479f-9bee-a8548217eab3" width="100%" alt="DrillMAX Hang2bot Integration" />
-  <br />
-  <sub>Hang2bot Integration · 추천곡 및 쉬는곡</sub>
-</p>
 
 ---
 
@@ -59,30 +39,31 @@ V-ARCHIVE 클라이언트에 표시되는 로그를 읽어 공식 최고기록 �
 
 | Feature | Description |
 |:--|:--|
-| **LIVE Tracking** | V-ARCHIVE 로그를 실시간으로 수신하고 플레이 기록 저장 |
-| **Unupdated Records** | 공식 최고기록이 갱신되지 않은 `[미갱신]` 플레이까지 수집 |
+| **Insert 성과 등록** | 게임 화면을 읽어 곡·버튼·난이도·정확도·콤보(PP·MC)를 자동 인식 |
+| **V-ARCHIVE 기준 판정** | 기존 V-ARCHIVE 기록보다 높거나 첫 MC면 달성, 아니면 미갱신으로 분류 |
+| **V-ARCHIVE 송신** | 달성한 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
+| **성과 이미지** | 성과 카드 전체를 한 장의 이미지로 저장해 공유 |
 | **Accuracy Graph** | 정확도 변화와 일일 최고기록을 그래프로 시각화 |
-| **Performance Overview** | 전체 플레이 횟수, PP, MC 및 정확도 달성 현황 확인 |
-| **Chart Analysis** | 개별 채보의 HR, Current, 플레이 이력 분석 |
-| **Hang2bot Integration** | 패턴 상수를 기반으로 추천곡과 쉬는곡 제공 |
-| **Local Data Storage** | 개인 기록을 PC에 JSON 형식으로 저장 |
-| **Log Import** | 과거 V-ARCHIVE 로그를 가져와 기록 보완 |
+| **Performance Overview** | 플레이 수, PP, MC, 99.9%·99.8% 달성 현황 |
+| **Chart Analysis** | 채보별 HR, Current, 플레이 이력 |
+| **행이봇 × DrillMAX** | 패턴 상수로 추천곡·쉬는곡 추천 |
+| **최신 데이터** | V-ARCHIVE 서열표와 행이봇 상수를 앱에서 받아 갱신 |
+| **Standalone** | V-ARCHIVE 클라이언트 실행 불필요. 기록은 PC의 JSON 파일에 저장 |
 
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.2.2">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.2.2-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.0">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.0-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
 | Item | Requirement |
 |:--|:--|
 | OS | Windows 10 / 11 |
-| Runtime | Microsoft WebView2 |
-| Installer | `DrillMAX_1.2.2_x64-setup.exe` |
-
-> WebView2는 대부분의 Windows 환경에 기본 포함되어 있습니다.
+| Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
+| Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
+| Installer | `DrillMAX_1.4.0_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -90,234 +71,129 @@ V-ARCHIVE 클라이언트에 표시되는 로그를 읽어 공식 최고기록 �
 
 ## 📖 Getting Started
 
-처음 실행하면 V-ARCHIVE Open API 조회 토큰을 입력하는 창이 나타납니다.
+### 1. V-ARCHIVE API 연동
 
-- API 토큰이 없어도 LIVE 로그 수집과 기록은 가능합니다.
-- API 토큰을 등록하면 기존 V-ARCHIVE 최고기록을 불러올 수 있습니다.
-- 기존 최고기록은 각 채보의 HR(Highest Record)로 사용됩니다.
+처음 실행하면 V-ARCHIVE Open API 조회 토큰을 넣는 창이 뜹니다.
 
-**권장 환경:** LIVE 로그 수집을 위해 V-ARCHIVE 클라이언트를 실행해 주세요.
+1. [v-archive.net](https://v-archive.net/)에 로그인 → 마이페이지
+2. **Open API 조회 토큰** 발급 / 복사
+3. 붙여 넣고 **저장하고 PB 불러오기**
 
-### 1. Sidebar
+토큰으로 V-ARCHIVE에 저장된 최고기록(PB)과 MC 여부를 불러와 성과 판정과 HR에 씁니다. 토큰은 이 PC에만 저장됩니다.
 
-앱 왼쪽 사이드바에서 주요 기능을 제어합니다.
+### 2. 데이터 받기 (처음 한 번 필수)
+
+같은 창에서 **V-Archive 서열표 데이터**와 **행이봇 상수 데이터**를 받아야 다음으로 넘어갈 수 있습니다. 상수는 수시로 바뀌므로 처음 실행할 때 가장 최신 데이터를 받습니다.
+
+- 받은 데이터는 데이터 폴더의 `api-data`에 저장됩니다.
+- 나중에 이 파일이 없어지면 앱을 켤 때 다시 받는 창이 뜹니다.
+
+### 3. (선택) V-ARCHIVE 송신용 account.txt
+
+기록을 V-ARCHIVE로 보내려면 성과 등록 탭의 톱니바퀴에서 `account.txt` 내용을 등록합니다. 조회 토큰과는 별개의 인증입니다. `account.txt`는 V-ARCHIVE 클라이언트에 한 번 로그인하면 생기는 파일입니다.
+
+---
+
+## 🧭 Screens
+
+앱 안의 **INFO** 탭에도 같은 설명이 그림과 함께 있습니다.
+
+### Sidebar
 
 | 기능 | 설명 |
 |:--|:--|
-| **LIVE** | V-ARCHIVE 로그 수신 활성화 / 비활성화 |
-| **기록 시작** | 플레이 기록 수집 시작 / 중지 |
-| **라이트** | 다크 / 라이트 테마 전환 |
-| **차트 추가** | 추적할 곡과 채보 등록 |
-| **API 키 설정** | V-ARCHIVE Open API 토큰 등록 |
-| **Update 확인** | 공개 저장소의 최신 설치본 확인 |
+| **해·달 스위치** | 라이트 / 다크 테마 전환. 다음 실행에도 유지 |
+| **차트 추가** | 곡 이름(자켓과 함께 검색), 버튼, 패턴을 골라 추적할 채보 등록 |
+| **API 키 설정** | Open API 토큰 변경, 서열표·행이봇 데이터 다시 받기 |
+| **Update 확인** | 공개 저장소의 최신 설치본 확인 및 설치 |
+| **채보 목록** | 손잡이로 순서 변경, 휴지통으로 삭제 |
 
-#### LIVE Tracking
+### 전체 성과
 
-LIVE 버튼을 누르면 V-ARCHIVE 로그 수신을 시작하거나 중지합니다.
-
-`LIVE ON`은 로그 수신이 활성화되어 있고 브리지와 V-ARCHIVE 클라이언트가 모두 연결된 상태를 의미합니다.
-
-상태 표시:
-- 꺼짐
-- 브리지 대기
-- 클라이언트 미감지
-- 수신중
-
-ON 상태에서는 캡처 및 업로드 직후 로그에 기록되는 `[미갱신]`, `[성공]` 플레이를 수집합니다.
-
-#### Recording
-
-노란색 세모 버튼으로 기록 수집을 시작합니다.
-
-- 수집 중에는 세모 대신 깜빡이는 점이 표시됩니다.
-- 다시 누르면 수집이 중지됩니다.
-- 기록이 중지된 동안의 플레이는 나중에 자동으로 복구되지 않습니다.
-- 앱을 재실행하면 기록 상태는 OFF로 초기화됩니다.
-
-#### Theme
-
-라이트 버튼을 눌러 밝은 테마로 전환할 수 있습니다.
-
-선택한 테마는 다음 실행에도 유지됩니다. 별도 설정이 없다면 다크 테마로 시작합니다.
-
-#### Add Chart
-
-곡 이름, 버튼, 패턴을 선택하여 추적할 채보를 등록합니다.
-
-곡 이름은 검색할 수 있고, 검색 결과에는 자켓이 이름 왼쪽에 붙습니다. LIVE가 활성화되어 있다면 로그에서 새로운 곡을 감지할 때 자동으로 차트가 추가됩니다.
-
-#### API Key
-
-V-ARCHIVE 마이페이지에서 발급받은 Open API 조회 토큰을 등록합니다.
-
-토큰을 저장하면 해당 계정의 기존 최고기록을 가져와 각 채보의 HR로 설정합니다.
-
-> API 토큰은 해당 PC에 로컬로 저장됩니다.
-
-#### Update
-
-공개 GitHub 저장소에서 최신 배포 버전을 확인합니다.
-
-새 버전이 존재하면 설치 파일을 다운로드할 수 있습니다. 별도로 배포한 실험용 빌드는 확인 대상에 포함되지 않습니다.
-
----
-
-### 2. Performance Overview
-
-등록한 모든 채보의 플레이 성과를 한 화면에서 확인합니다. 카드에는 자켓이 있습니다.
-
-#### Performance Statistics
-
-상단 KPI는 왼쪽부터 다음 항목을 나타냅니다.
+등록한 모든 채보를 한 화면에서 비교합니다.
 
 | KPI | Description |
 |:--|:--|
-| Charts | 등록된 채보 수 |
-| Plays | 전체 플레이 수 |
-| PP | 정확도 100% 플레이 수 |
-| MC | Max Combo이면서 정확도 100%가 아닌 플레이 수 |
-| 99.9%+ | 정확도 99.9% 이상 |
-| 99.8%+ | 정확도 99.8% 이상 |
+| 차트 | 등록된 채보 수 |
+| 플레이 | 전체 플레이 수 |
+| PP | 정확도 100% |
+| MC | Max Combo이면서 100%가 아닌 플레이 |
+| 99.9 / 99.8 | 정확도 99.9% / 99.8% 이상 (99.9는 99.8에도 포함) |
 
-※ 99.9% 이상 기록은 99.8% 이상 집계에도 포함됩니다.
+- 카드마다 최근 30일 일일 최고기록(Daily Best) 그래프
+- 버튼 필터(전체·4B·5B·6B·8B), 곡 제목 검색
+- 정렬: 사용자 지정 순서, 대시보드 순서, 최근 플레이, 가장 오래된 플레이, 플레이 많은 순, 미갱신 많은 순, 기록 갱신 폭 높은/낮은 순, 이름
+- 카드 손잡이를 끌어 순서 변경 (사용자 지정 순서로 저장)
+- **등록 시작**: 켜 두면 Insert로 읽은 결과가 달성이 아니어도 그래프에 `[미갱신]`으로 기록
+- **로그 가져오기**: V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이 보완
+- **데이터 폴더**: `drillMax.json` 저장 위치 변경
 
-#### Daily Accuracy Graph
-
-각 채보 카드에는 최근 30일간의 일일 최고기록이 그래프로 표시됩니다.
-
-기록이 없는 날짜에도 그래프가 끊기지 않도록 표시합니다.
-
-#### Filters & Sorting
-
-**버튼 필터**
-- 전체
-- 4B / 5B / 6B / 8B
-
-**곡 제목 검색**
-
-입력한 문자열이 포함된 곡만 표시합니다.
-
-**정렬 기준**
-- 사용자 지정 순서
-- 대시보드 순서
-- 최근 플레이
-- 가장 오래된 플레이
-- 플레이 많은 순
-- 미갱신 많은 순
-- 기록 갱신 폭 높은 순
-- 기록 갱신 폭 낮은 순
-- 이름순
-
-카드나 왼쪽 목록의 손잡이를 끌면 다른 칸이 밀려나고, 목록 끝에서 계속 끌면 그 방향으로 더 스크롤됩니다. 대시보드 순서로 보고 있을 때 옮기면 그 정렬이 유지되고, 다른 정렬에서 옮기면 사용자 지정 순서로 바뀝니다. 놓은 자리는 저장됩니다.
-
-#### Import Log
-
-V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이를 가져올 수 있습니다.
-
-앱을 실행하지 못한 상태에서 플레이한 기록을 보완할 때 유용합니다.
-
-`[미갱신]`, `[성공]` 로그를 모두 저장합니다.
-
-#### Data Folder
-
-성적 데이터가 저장되는 `drillMax.json`의 위치를 변경합니다.
-
-별도로 지정하지 않으면 저장소의 `data/drillMax.json`을 기본 경로로 사용합니다.
-
----
-
-### 3. Single Chart Analysis
-
-전체 성과 카드를 열면 이 화면으로 이동합니다. 왼쪽 목록에서 곡을 고르면 현재 탭을 유지한 채 그 곡으로 옮깁니다. 전체 성과에서는 해당 카드로 이동하고, 행이봇에서는 그 곡이 가운데로 옵니다. 긴 제목은 한 줄에 맞춰 줄어듭니다.
-
-#### Record Indicators
+### 단일 곡 기록
 
 | Indicator | Description |
 |:--|:--|
-| **HR** | `[미갱신]`을 제외한 최고 정확도. V-ARCHIVE 최고기록이 더 높으면 해당 값을 사용 |
-| **Current** | 가장 최근 플레이의 정확도 |
-| **BEST** | 현재 HR과 동일한 정확도를 가진 기록 |
-| **PP** | 정확도 100% |
-| **MC** | Max Combo |
+| **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽 |
+| **Current** | 가장 최근 플레이 |
+| **BEST** | 현재 HR과 같은 기록 |
+| **PP / MC** | 정확도 100% / Max Combo |
 
-#### Graph & Play History
+- 노란 수평선은 HR, 노란 별은 그 플레이가 당시 최고기록이었던 순간
+- 플레이 추가(직접 입력), 기록 옆 휴지통으로 삭제
+- 채보당 최근 30판 보관
 
-- 노란색 수평선은 HR을 나타냅니다.
-- 노란색 별은 해당 플레이가 당시 최고기록이었던 순간을 표시합니다.
-- 이후 더 높은 기록이 생겨도 과거 최고기록을 세운 순간의 별은 유지됩니다.
-- 별은 LIVE 또는 로그로 수집된 플레이에만 표시됩니다.
+### 성과 등록
 
-**기록 보존 정책**
-- 개별 채보의 플레이 기록: 최근 30판
-- 일일 최고기록: 최근 30일
+게임 화면에서 **Insert**를 누르면 화면을 읽어 카드로 쌓습니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 읽지 못하면 등록하지 않고 알려 줍니다(틀린 값을 기록하지 않습니다).
 
----
+**달성 기준 (V-ARCHIVE 기준, 둘 중 하나)**
+1. 기존 V-ARCHIVE 정확도보다 높다 (기록이 없으면 달성)
+2. V-ARCHIVE에 MC가 없던 패턴의 첫 MAX COMBO
 
-### 4. 행이봇 × DrillMAX
+둘 다 아니면 **미갱신**으로 갑니다. 첫 MC로 달성했지만 점수가 더 낮으면 기록 점수는 V-ARCHIVE의 더 높은 점수를 유지합니다.
 
-[행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 패턴 상수 데이터를 활용해 현재 선택한 채보를 기준으로 추천곡과 쉬는곡을 제공합니다.
+| 버튼 | 설명 |
+|:--|:--|
+| ✓ / ✕ | 그래프에 등록 / 카드 삭제 |
+| **미갱신** | 달성이 아니었던 최근 50개. ✓로 그래프에 `[미갱신]` 추가 |
+| **이미지로 저장** | 보이는 카드 전체를 한 장의 `.jfif`로 데이터 폴더의 `성과` 폴더에 저장 |
+| **V-Archive 송신** | 아직 보내지 않은 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
+| **톱니바퀴** | 성과 등록 단축키(기본 Insert), 캡쳐할 모니터, `account.txt` |
+| **휴지통** | 보이는 목록(성과 또는 미갱신) 일괄 삭제 |
+| **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체 |
 
-#### Recommendation System
+**캡쳐 가능한 화면**
+- Freestyle 선곡창 · 결과창
+- Open Match 로비 (FREE MATCH 방)
+- Free Match 결과창 (3인 이상 · 혼자 · 2인)
 
-가운데 채보를 기준으로 좌우로 곡을 넘기며 추천 목록을 확인할 수 있습니다.
+### 행이봇 × DrillMAX
 
-카드 또는 화면을 좌우로 밀어 곡을 변경할 수 있습니다.
+[행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 패턴 상수로 가운데 채보를 기준으로 추천곡과 쉬는곡을 각각 5곡 보여 줍니다.
 
-상수 표기:
-- `(±0)` : 기준 채보와 동일한 상수
-- `(+0.2)` : 기준보다 0.2 높은 상수
-- `(-0.2)` : 기준보다 0.2 낮은 상수
-
-상수가 등록되지 않은 채보는 추천 대상에서 제외되고 별도 안내가 표시됩니다.
-
-**추천곡 선정 기준**
-- 기준 채보와 가까운 상수 층을 고려합니다.
-- 상수 3 태그의 유사도를 함께 평가합니다.
-- 상수 3을 하나 공유하는 경우, 약 0.2층 떨어진 곡도 같은 층의 곡보다 높은 우선순위를 가질 수 있습니다.
-
-**쉬는곡 선정 기준**
-- 기준 채보보다 낮은 상수 층에서 선정합니다.
-- 연타 상수가 1 이상인 곡은 제외합니다.
-- 따닥 상수가 2 이상인 곡은 제외합니다.
-
-각 목록은 최대 5곡으로 구성됩니다. 패턴 태그는 카드 오른쪽에 표시됩니다.
-
-#### Reroll
-
-추천곡과 쉬는곡 목록을 각각 독립적으로 다시 추첨할 수 있습니다.
-
-곡을 변경하면 최초 추천 목록으로 초기화됩니다.
-
-#### Hang2bot Sync
-
-최신 행이봇 상수를 하루 한 번 확인하고 업데이트합니다.
-
-- 이미 최신 데이터라면 다시 다운로드하지 않습니다.
-- 업데이트 실패 시 기존 데이터를 유지합니다.
-- 실패한 날에는 다시 실행할 수 없습니다.
-- 갱신 여부는 PC의 로컬 날짜를 기준으로 판단합니다.
+- 양옆 화살표, 끌기, 키보드 ← → 로 기준 곡을 넘깁니다.
+- 층 표기: `13.1 · 13.2 · 13.3` = 13층 하·중·상. 괄호는 기준 곡과의 칸 차이입니다. 예: 13.3에서 14.1은 `(+1)`, 13.1은 `(-2)`.
+- **추천곡**: 기준 층에서 3칸 이내, 패턴 태그(상수) 구성이 비슷한 곡
+- **쉬는곡**: 기준보다 2칸 아래 층 근처. 연타 1 이상, 따닥 2 이상인 곡은 제외
+- 상수가 없는 채보는 추천에서 빠지고 안내가 표시됩니다.
+- 목록 제목 옆 버튼으로 그 목록만 다시 뽑기
+- **최신 행이봇 상수 불러오기**: 하루 한 번, 마지막 반영 이후 바뀐 상수·설명과 새 곡만 받아 갱신
 
 ---
 
-## 💾 Local Data Structure
+## 💾 Local Data
 
-DrillMAX는 모든 플레이 기록을 `drillMax.json`에 저장합니다.
+| 경로 (데이터 폴더 기준) | 내용 |
+|:--|:--|
+| `drillMax.json` | 채보·플레이 기록 |
+| `api-data/songs.json` | 받은 V-ARCHIVE 서열표(곡 목록) |
+| `api-data/hang2bot_constant.json` | 받은 행이봇 상수 |
+| `성과/*.jfif` | 이미지로 저장한 성과 |
 
-저장 형식은 `2`입니다. 채보 목록과 플레이 목록을 따로 두고, 일일 최고와 로컬 최고는 플레이에서 다시 계산합니다. 형식 1 파일도 읽으며, 다음 저장부터 형식 2로 바뀝니다. 1.2.0은 형식 2 파일을 읽지 못합니다.
+데이터 폴더의 기본값은 설치 폴더 기준 `data/`이며, 전체 성과의 **데이터 폴더**에서 바꿀 수 있습니다.
 
-### Storage Location
+### drillMax.json
 
-기본 경로:
-
-```text
-data/drillMax.json
-```
-
-앱에서 데이터 폴더를 변경했다면 지정한 위치를 사용합니다.
-
-해당 파일은 `.gitignore`에 등록되어 있어 기본적으로 Git 저장소에 포함되지 않습니다.
-
-### File Structure
+저장 형식은 `2`입니다. 채보 목록과 플레이 목록을 따로 두고, 일일 최고와 로컬 최고는 플레이에서 다시 계산합니다. 형식 1 파일도 읽으며 다음 저장부터 형식 2로 바뀝니다.
 
 #### Root Fields
 
@@ -326,37 +202,24 @@ data/drillMax.json
 | `version` | 저장 형식 버전. 현재 `2` |
 | `updatedAt` | 마지막 저장 시각 (UTC) |
 | `nickname` | V-ARCHIVE 닉네임 |
-| `suppressedKeys` | 삭제한 플레이의 중복 수집 방지 지문 |
+| `suppressedKeys` | 삭제한 플레이가 다시 들어오지 않게 하는 지문 (`버튼\|난이도\|곡 이름\|점수\|시:분:초`) |
 | `charts` | 채보 목록 |
 | `plays` | 플레이 목록. 채보의 `id`로 연결 |
 
-`suppressedKeys`는 다음 형식의 문자열을 사용합니다.
-
-```text
-버튼|난이도|곡 이름|점수|시:분:초
-```
-
-삭제한 플레이가 LIVE 로그를 통해 다시 추가되는 것을 방지하기 위한 식별자이며, 실제 성적 목록은 아닙니다.
-
 #### Chart Fields
-
-`charts` 배열의 각 요소는 채보 하나입니다.
 
 | Field | Description |
 |:--|:--|
 | `id` | 채보 식별자. `rf:버튼\|난이도\|곡 이름` |
-| `titleId` | V-ARCHIVE 곡 번호. 모르는 경우 `null` |
+| `titleId` | V-ARCHIVE 곡 번호 (동명곡 구분). 모르면 `null` |
 | `title` | 곡 이름 |
-| `composer` | 작곡가. 없으면 생략 |
-| `dlcCode` | DLC 코드. 없으면 생략 |
+| `composer`, `dlcCode` | 작곡가, DLC 코드. 없으면 생략 |
 | `button` | `4B` `5B` `6B` `8B` |
 | `difficulty` | `NM` `HD` `MX` `SC` |
-| `level`, `floor`, `floorName` | 채보 레벨과 상수. 없는 값은 생략 |
-| `archiveBest` | V-ARCHIVE 최고기록 (HR) |
-| `order` | 사용자가 지정한 정렬 순서. 작을수록 위쪽 |
-| `createdAt` | 이 채보를 넣은 시각 |
-
-로컬 최고와 일일 최고는 파일에 두지 않습니다. 화면은 `plays`에서 다시 계산합니다.
+| `level`, `floor`, `floorName` | 레벨과 상수. 없는 값은 생략 |
+| `archiveBest` | V-ARCHIVE 최고기록 |
+| `order` | 사용자 지정 순서. 작을수록 위 |
+| `createdAt` | 채보를 넣은 시각 |
 
 #### Play Fields
 
@@ -365,27 +228,24 @@ data/drillMax.json
 | `id` | 플레이 식별자 |
 | `chartId` | 연결된 채보의 `id` |
 | `at` | 플레이 시각 |
-| `score` | 플레이 정확도 |
+| `score` | 정확도 |
 | `status` | `미갱신` 또는 `성공` |
-| `source` | `live`, `log`, `manual` |
-| `maxCombo` | Max Combo 여부. 해당하는 경우에만 존재 |
+| `source` | `manual`, `log` (이전 버전의 `live`도 그대로 읽음) |
+| `maxCombo` | Max Combo일 때만 존재 |
 
-한 채보의 플레이는 최근 30판까지 남고, `0.00%` 플레이는 저장하지 않습니다.
+`0.00%` 플레이는 저장하지 않습니다.
 
-### Example JSON
+<details>
+<summary>Example JSON</summary>
 
-아래 블록을 그대로 복사해 `drillMax.json`으로 저장할 수 있습니다. 곡 이름과 점수는 형식을 보여 주는 가짜 값입니다.
-
-없는 상수는 칸을 만들지 않습니다. 로컬 최고와 일일 최고도 넣지 않습니다. 앱이 저장하면 같은 모양으로 다시 씁니다.
+곡 이름과 점수는 형식을 보여 주는 가짜 값입니다.
 
 ```json
 {
   "version": 2,
   "updatedAt": "2026-11-25T00:00:00.000Z",
   "nickname": "player",
-  "suppressedKeys": [
-    "4B|SC|Example|99.50|12:00:00"
-  ],
+  "suppressedKeys": ["4B|SC|Example|99.50|12:00:00"],
   "charts": [
     {
       "id": "rf:4B|SC|Example",
@@ -396,20 +256,10 @@ data/drillMax.json
       "button": "4B",
       "difficulty": "SC",
       "level": 10,
-      "floor": 10,
-      "floorName": "10.5",
+      "floor": 102,
+      "floorName": "10.2",
       "order": 0,
       "archiveBest": 99.5,
-      "createdAt": "2026-11-25T00:00:00.000Z"
-    },
-    {
-      "id": "rf:8B|HD|Sample",
-      "titleId": null,
-      "title": "Sample",
-      "button": "8B",
-      "difficulty": "HD",
-      "level": 8,
-      "order": 1,
       "createdAt": "2026-11-25T00:00:00.000Z"
     }
   ],
@@ -420,7 +270,7 @@ data/drillMax.json
       "at": "2026-11-25T03:00:00.000Z",
       "score": 99.1,
       "status": "미갱신",
-      "source": "live"
+      "source": "manual"
     },
     {
       "id": "play-2",
@@ -430,26 +280,16 @@ data/drillMax.json
       "maxCombo": true,
       "status": "성공",
       "source": "log"
-    },
-    {
-      "id": "play-3",
-      "chartId": "rf:8B|HD|Sample",
-      "at": "2026-11-25T03:20:00.000Z",
-      "score": 98.5,
-      "status": "성공",
-      "source": "manual"
     }
   ]
 }
 ```
 
-> **Note:** `drillMax.json`은 V-ARCHIVE에 직접 가져와 기록을 복원하는 형식이 아닙니다. 곡 이름, 버튼, 난이도, 정확도는 같은 의미로 사용하지만 플레이 시각은 DrillMAX에서만 관리합니다.
+</details>
 
-⚠️ **Privacy Notice**
+> **Note:** `drillMax.json`은 V-ARCHIVE에 가져가 기록을 복원하는 형식이 아닙니다. 플레이 시각은 DrillMAX에서만 관리합니다.
 
-기록 파일에는 V-ARCHIVE 닉네임, 곡별 점수, 삭제한 플레이의 지문 등이 포함됩니다.
-
-파일을 다른 사람과 공유하거나 Git 저장소에 포함하기 전에 개인정보와 플레이 기록을 확인해 주세요.
+⚠️ **Privacy Notice** — 기록 파일과 `api-data`에는 V-ARCHIVE 닉네임과 곡별 점수가 들어 있고, 앱 설정에는 API 토큰과 `account.txt` 인증이 저장됩니다. 파일을 공유하거나 Git 저장소에 올리기 전에 확인해 주세요.
 
 ---
 
@@ -464,51 +304,47 @@ data/drillMax.json
 | MSVC Build Tools | Required |
 | WebView2 | Required |
 
-- [Node.js](https://nodejs.org/)
-- [Rust](https://rustup.rs/)
-- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)
-
-### Installation
+### Commands
 
 ```bash
 npm install
-```
 
-### Development Commands
-
-```bash
-# 화면과 브리지 실행 (V-ARCHIVE 통신 지원)
+# 앱 실행 (화면 + Rust: 화면 인식, 로컬 서버)
 npm run dev:app
 
-# 화면만 실행 (브리지 미포함, LIVE 미지원)
+# 화면만 실행 (Insert 인식·V-ARCHIVE 중계 없음)
 npm run dev
 
-# Windows 설치본 빌드
+# 타입 검사 + 화면 빌드
+npm run build
+
+# Windows 설치본 빌드 → src-tauri/target/release/bundle/nsis/
 npm run pack
 ```
 
-빌드 결과물:
+### Project Layout
 
-```text
-src-tauri/target/release/bundle/nsis/
-```
+| Path | Description |
+|:--|:--|
+| `src/` | 화면 (React + TypeScript) |
+| `src-tauri/src/` | Rust: 화면 인식(`recognize`, `capture`), 로컬 서버(`bridge`) |
+| `app-data/ocr-models/` | OCR 모델, 제목 분류 모델 (설치본에 포함) |
+| `app-data/hang2bot-data/` | 설치본 기본 행이봇 상수, 동명곡 목록, 갱신 스크립트 `fetch_hang2bot.py` |
+| `app-data/songs/songs.json` | 설치본 기본 V-ARCHIVE 곡 목록 |
+| `app-data/jackets/` | 곡 자켓 (`{곡 번호}.webp`) |
+| `scripts/playlists/` | 행이봇 추천용 패턴 주제표 생성 |
 
-최신 배포본은 [GitHub Releases](https://github.com/jinthek123/DrillMAX/releases)에서 확인할 수 있습니다.
-
-변경 사항은 [CHANGELOG](./CHANGELOG.md)와 Git 커밋 기록을 참고해 주세요.
+앱은 `127.0.0.1:5174`에 로컬 서버를 띄워 V-ARCHIVE API(`/proxy`)와 행이봇 API(`/hang`)를 중계합니다. 웹뷰에서 바로 부를 수 없는 요청을 위한 것이며 PC 밖에서는 접속할 수 없습니다.
 
 ---
 
 ## 🐛 Bug Reports & Support
 
-문제가 발생하거나 개선 의견이 있다면 GitHub Issues에 등록해 주세요.
-
-가능하다면 다음 정보를 함께 남겨 주세요.
+문제가 생기거나 개선 의견이 있으면 GitHub Issues에 남겨 주세요.
 
 - 문제 재현 방법
-- 화면 캡처
+- 화면 캡처 (인식 문제라면 그때의 게임 화면)
 - DrillMAX 버전
-- V-ARCHIVE 버전
 
 👉 [Open an Issue](https://github.com/jinthek123/DrillMAX/issues)
 
@@ -522,7 +358,7 @@ src-tauri/target/release/bundle/nsis/
 
 DJMAX RESPECT V 및 V-ARCHIVE 관련 명칭과 에셋의 권리는 각 권리자에게 있습니다.
 
-패턴 상수 데이터는 [행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 데이터를 사용합니다.
+패턴 상수 데이터는 [행이봇 (Hang2bot)](https://hang2bot.vercel.app/), 곡 목록과 서열표는 [V-ARCHIVE](https://v-archive.net/)의 데이터를 사용합니다.
 
 ### Disclaimer
 

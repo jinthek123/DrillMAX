@@ -48,55 +48,9 @@ export function hangCatalog(button: ButtonMode): HangFile {
   return catalogs[button]
 }
 
-export function hangSyncId(button: ButtonMode): string {
-  return catalogs[button].syncId
-}
-
-export function rememberSyncId(button: ButtonMode, syncId: string) {
-  if (!syncId || catalogs[button].syncId === syncId) return
-  catalogs[button] = { ...catalogs[button], syncId }
-}
-
-const jacketBySong = new Map<string, string>()
-
-function jacketKey(button: ButtonMode, pattern: string, title: string) {
-  return `${button}|${pattern}|${title}`
-}
-
-export function rememberHangJackets(
-  button: ButtonMode,
-  songs: Iterable<{ pattern: string; title: string; title_jacket?: string }>,
-) {
-  for (const song of songs) {
-    if (!song.title || !song.title_jacket) continue
-    jacketBySong.set(jacketKey(button, song.pattern, song.title), song.title_jacket)
-  }
-}
-
-export function publishHangJackets(
-  button: ButtonMode,
-  songs: Iterable<{ pattern: string; title: string; title_jacket?: string }>,
-) {
-  const before = jacketBySong.size
-  rememberHangJackets(button, songs)
-  if (jacketBySong.size !== before) notifyHangCatalog()
-}
-
-export function hangJacket(button: ButtonMode, pattern: string, title: string): string | undefined {
-  const key = jacketKey(button, pattern, title)
-  const saved = jacketBySong.get(key)
-  if (saved) return saved
-  const live = catalogs[button].songs.find(
-    (song) => song.pattern === pattern && song.title === title,
-  )?.title_jacket
-  if (live) jacketBySong.set(key, live)
-  return live
-}
-
-/** 곡 배열만 비운다. 자켓 주소와 동기화 번호는 남긴다. */
+/** 곡 배열만 비운다. 동기화 번호는 남긴다. */
 export function dropHangSongs(button: ButtonMode) {
   if (catalogs[button].songs.length === 0) return
-  rememberHangJackets(button, catalogs[button].songs)
   catalogs[button] = { ...catalogs[button], songs: [] }
 }
 
@@ -105,10 +59,9 @@ export function releaseHangSongs() {
   for (const key of BUTTONS) dropHangSongs(key)
 }
 
-/** 지금 보는 버튼만 곡 목록을 들고 있는다. 자켓 주소와 동기화 번호는 남겨 둔다. */
+/** 지금 보는 버튼만 곡 목록을 들고 있는다. 동기화 번호는 남겨 둔다. */
 export function focusHangCatalog(button: ButtonMode) {
   for (const key of BUTTONS) {
-    if (catalogs[key].songs.length > 0) rememberHangJackets(key, catalogs[key].songs)
     if (key === button || catalogs[key].songs.length === 0) continue
     catalogs[key] = { ...catalogs[key], songs: [] }
   }
@@ -122,7 +75,16 @@ interface RawHangSong {
   floorName?: unknown
   tags?: unknown
   title_jacket?: unknown
+  title_index?: unknown
   sync_run_id?: unknown
+}
+
+/** 자켓 경로. 행이봇 서버 데이터에는 없으므로 곡 번호로 만든다 (jackets/{title_index}.webp). */
+export function hangJacketPath(value: unknown): string {
+  if (!value || typeof value !== 'object') return ''
+  const song = value as RawHangSong
+  if (typeof song.title_jacket === 'string' && song.title_jacket) return song.title_jacket
+  return typeof song.title_index === 'number' ? `jackets/${song.title_index}.webp` : ''
 }
 
 export function readSyncId(value: unknown): string {
@@ -150,7 +112,7 @@ function asHangSong(value: unknown): HangSong | null {
   if (typeof song.floor !== 'number' || !Number.isFinite(song.floor)) return null
   if (typeof song.floorName !== 'string' || !song.floorName) return null
   if (song.title != null && typeof song.title !== 'string') return null
-  const jacket = typeof song.title_jacket === 'string' ? song.title_jacket : ''
+  const jacket = hangJacketPath(song)
   return {
     title: typeof song.title === 'string' ? song.title : '',
     pattern: song.pattern,
@@ -175,7 +137,6 @@ export function installHangCatalog(
     if (song) songs.push(song)
   }
   if (songs.length === 0 || !syncId) return false
-  rememberHangJackets(button, songs)
   catalogs[button] = {
     button: Number(button.replace('B', '')),
     syncId,

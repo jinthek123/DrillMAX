@@ -1,12 +1,24 @@
 import { hangCatalog, type HangSong } from './hangCatalog'
+import { patternThemes } from './patternThemes'
 import type { ButtonMode, Difficulty } from '../types'
 
+// 층 거리는 모두 "칸" 단위다. 층 이름 12.1·12.2·12.3은 12층 하·중·상이고 13.3 다음 칸은 14.1이다.
+/** 추천곡: 기준 곡에서 위아래 이 칸 수까지 */
 const FLOOR_LIMIT = 3
+/** 쉬는곡: 기준 곡보다 이 칸 수 아래에서 고른다 */
 const REST_FLOOR_DROP = 2
 const PICK_SIZE = 5
 const REST_SIZE = 5
 const REST_LOWER_COUNT = 2
-const REST_LOWER_SPAN = 10
+/** 쉬는곡 보조 층: 쉬는곡 층에서 이 칸 수 안의 더 낮은 층만 */
+const REST_LOWER_SPAN = 3
+
+/** 층 값(131 = 13.1층) → 칸 번호. 12.3 다음이 13.1이 되도록 하·중·상 세 칸씩 센다. */
+export function floorStep(floor: number): number {
+  const tier = Math.floor(floor / 10)
+  const sub = Math.min(Math.max(floor % 10, 1), 3)
+  return tier * 3 + (sub - 1)
+}
 
 export interface TagChip {
   name: string
@@ -21,6 +33,8 @@ export interface RecommendPick {
   floorDelta: number
   titleJacket?: string
   sharedTags: TagChip[]
+  /** 기준 곡과 같은 패턴 주제(플레이리스트 묶음). 순위에만 쓰고 화면에는 행이봇 상수만 보여 준다. */
+  sharedThemes: string[]
   tags: TagChip[]
 }
 
@@ -69,6 +83,12 @@ function similarity(seed: Map<string, number>, other: Map<string, number>): numb
 
 const TAG3_FLOOR_WORTH = 2
 const COSINE_WEIGHT = 0.45
+/**
+ * 같은 패턴 주제(유저 플레이리스트: 드르륵·동치·폭타 …)를 공유하면 0.9칸 가까운 곡으로 친다.
+ * 한 칸 차이를 넘지 않게 해서, 주로 같은 칸 안의 순서만 바꾼다. 주제는 하나만 센다.
+ */
+const THEME_FLOOR_WORTH = 0.9
+const THEME_MAX = 1
 
 /** 서로 상수 3인 태그 개수. 1·2와 깨진 큰 숫자는 넣지 않는다. */
 function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>): number {
@@ -81,11 +101,16 @@ function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>):
 
 /**
  * 추천 적합도. 클수록 앞.
- * 가까운 층이 기본이고, 상수 3을 하나 공유하면 약 0.2층 떨어진 것까지 같은 층보다 앞선다.
+ * 가까운 층이 기본이고, 상수 3을 하나 공유하면 2칸 떨어진 것까지 같은 칸보다 앞선다 (13.3 기준 14.1·14.2도 해당).
  * 유사도는 그 차이를 뒤집지 못할 만큼만 더한다.
  */
 function recommendFit(row: RankedSong): number {
-  return row.sharedTag3 * TAG3_FLOOR_WORTH + row.score * COSINE_WEIGHT - Math.abs(row.floorDelta)
+  return (
+    row.sharedTag3 * TAG3_FLOOR_WORTH +
+    Math.min(row.sharedThemes.length, THEME_MAX) * THEME_FLOOR_WORTH +
+    row.score * COSINE_WEIGHT -
+    Math.abs(row.floorDelta)
+  )
 }
 
 function sharedTags(seed: Map<string, number>, other: Map<string, number>): TagChip[] {
@@ -102,6 +127,10 @@ interface RankedSong {
   tags: Map<string, number>
   score: number
   sharedTag3: number
+  sharedThemes: string[]
+  /** 칸 번호 (floorStep) */
+  step: number
+  /** 기준 곡과의 칸 차이 */
   floorDelta: number
 }
 
@@ -138,7 +167,14 @@ function rollRandom(title: string, pattern: string, roll: number, salt: number) 
   }
 }
 
-function rankSongs(songs: HangSong[], seed: HangSong, seedTags: Map<string, number>): RankedSong[] {
+function rankSongs(
+  songs: HangSong[],
+  seed: HangSong,
+  seedTags: Map<string, number>,
+  button: string,
+): RankedSong[] {
+  const seedThemes = new Set(patternThemes(button, seed.title, seed.pattern))
+  const seedStep = floorStep(seed.floor)
   return songs
     .filter((song) => (song.title !== seed.title || song.pattern !== seed.pattern) && Number.isFinite(song.floor))
     .map((song) => {
@@ -148,7 +184,12 @@ function rankSongs(songs: HangSong[], seed: HangSong, seedTags: Map<string, numb
         tags,
         score: similarity(seedTags, tags),
         sharedTag3: sharedTag3Count(seedTags, tags),
-        floorDelta: song.floor - seed.floor,
+        sharedThemes:
+          seedThemes.size === 0
+            ? []
+            : patternThemes(button, song.title, song.pattern).filter((t) => seedThemes.has(t)),
+        step: floorStep(song.floor),
+        floorDelta: floorStep(song.floor) - seedStep,
       }
     })
 }
@@ -162,15 +203,17 @@ function toPick(seedTags: Map<string, number>, row: RankedSong): RecommendPick {
     floorDelta: row.floorDelta,
     titleJacket: row.song.title_jacket,
     sharedTags: sharedTags(seedTags, row.tags),
+    sharedThemes: row.sharedThemes,
     tags: chips(row.tags),
   }
 }
 
-function nearestFloor(rows: RankedSong[], floor: number, below: boolean): number | null {
+/** `step` 이하(below면 미만)인 칸 중 가장 높은 칸. */
+function nearestStep(rows: RankedSong[], step: number, below: boolean): number | null {
   let nearest: number | null = null
   for (const row of rows) {
-    if (below ? row.song.floor >= floor : row.song.floor > floor) continue
-    if (nearest == null || row.song.floor > nearest) nearest = row.song.floor
+    if (below ? row.step >= step : row.step > step) continue
+    if (nearest == null || row.step > nearest) nearest = row.step
   }
   return nearest
 }
@@ -199,7 +242,7 @@ export function recommendForChart(
     }
   }
   const seedTags = tagsOf(seedSong.tags)
-  const ranked = rankSongs(file.songs, seedSong, seedTags)
+  const ranked = rankSongs(file.songs, seedSong, seedTags, chart.button)
   const eligible = ranked.filter((row) => Math.abs(row.floorDelta) <= FLOOR_LIMIT)
   const pickRoll = rolls?.picks ?? 0
   const picks = (
@@ -212,10 +255,10 @@ export function recommendForChart(
           rollRandom(seedSong.title, seedSong.pattern, pickRoll, 1),
         )
   ).slice(0, PICK_SIZE)
-  const restAnchor = nearestFloor(ranked, seedSong.floor - REST_FLOOR_DROP, false)
+  const restAnchor = nearestStep(ranked, floorStep(seedSong.floor) - REST_FLOOR_DROP, false)
   const restFloor =
-    restAnchor == null ? null : (nearestFloor(ranked, restAnchor, true) ?? restAnchor)
-  const lowerCandidate = restFloor == null ? null : nearestFloor(ranked, restFloor, true)
+    restAnchor == null ? null : (nearestStep(ranked, restAnchor, true) ?? restAnchor)
+  const lowerCandidate = restFloor == null ? null : nearestStep(ranked, restFloor, true)
   const lowerFloor =
     restFloor != null &&
     lowerCandidate != null &&
@@ -235,11 +278,11 @@ export function recommendForChart(
   const mainPool =
     restFloor == null
       ? []
-      : ranked.filter((row) => row.song.floor === restFloor && !restTagBlocked(row))
+      : ranked.filter((row) => row.step === restFloor && !restTagBlocked(row))
   const lowerPool =
     lowerFloor == null
       ? []
-      : ranked.filter((row) => row.song.floor === lowerFloor && !restTagBlocked(row))
+      : ranked.filter((row) => row.step === lowerFloor && !restTagBlocked(row))
   const lowerCount = Math.min(REST_LOWER_COUNT, lowerPool.length, REST_SIZE)
   const main = pickRest(mainPool, REST_SIZE - lowerCount, 2)
   const lower = pickRest(lowerPool, REST_SIZE - main.length, 3)
@@ -258,8 +301,9 @@ export function recommendForChart(
   }
 }
 
+/** 층 차이 표시. 칸 수를 정수로 (13.3 → 14.1은 +1, 13.3 → 13.1은 -2). */
 export function floorGapParen(delta: number): string {
   if (delta === 0) return '(±0)'
-  const gap = (Math.abs(delta) / 10).toFixed(1)
+  const gap = String(Math.abs(delta))
   return delta > 0 ? `(+${gap})` : `(-${gap})`
 }

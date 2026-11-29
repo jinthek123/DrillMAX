@@ -25,118 +25,29 @@ import {
 import type {
   AppData,
   ButtonMode,
+  Chart,
   Difficulty,
-  LiveBridgeEvent,
   ParsedLogPlay,
   Play,
 } from '../types'
-import { hasComboMark, todayAt } from '../lib/parseLog'
+import {
+  captureAccuracy,
+  captureButtonMode,
+  captureHasMaxCombo,
+  ensureChart,
+  upsertChartPlay,
+  type CaptureQueueItem,
+  type CaptureResult,
+} from '../lib/capture'
+import { todayAt } from '../lib/parseLog'
 
 function uid(): string {
   return crypto.randomUUID()
 }
 
-function liveCombo(ev: LiveBridgeEvent): boolean {
-  return ev.maxCombo === true || ev.accuracy >= 100 || hasComboMark(ev.raw ?? '')
-}
-
-/** LIVE 한 건을 현재 데이터에 반영. 차트 id와 그 차트의 PB를 바로 돌려준다. */
-function reduceLiveEvent(prev: AppData, ev: LiveBridgeEvent): {
-  data: AppData
-  chartId: string
-  archiveBest: number | null
-  acceptedPlay: Play | null
-  selectId: string | null
-} {
-  if (isDiscardAccuracy(ev.accuracy)) {
-    return {
-      data: prev,
-      chartId: '',
-      archiveBest: null,
-      acceptedPlay: null,
-      selectId: null,
-    }
-  }
-
-  const combo = liveCombo(ev)
-  const fp = playFingerprint(
-    ev.button,
-    ev.difficulty,
-    ev.title,
-    ev.accuracy,
-    ev.time,
-  )
-  if (isSuppressed(prev.suppressedKeys, fp)) {
-    const existing = findChart(prev.charts, ev.title, ev.button, ev.difficulty)
-    return {
-      data: prev,
-      chartId: existing?.id ?? '',
-      archiveBest: existing?.archiveBest ?? null,
-      acceptedPlay: null,
-      selectId: existing?.id ?? null,
-    }
-  }
-
-  let charts = [...prev.charts]
-  let chart = findChart(charts, ev.title, ev.button, ev.difficulty)
-  if (!chart) {
-    chart = createChart(ev.title, ev.button, ev.difficulty, uid())
-    charts = [...charts, chart]
-  }
-
-  const playedAt = todayAt(ev.time)
-  const dupIdx = isNearDuplicatePlay(
-    prev.plays,
-    chart.id,
-    ev.accuracy,
-    playedAt,
-    2000,
-  )
-  if (dupIdx >= 0) {
-    if (combo && !prev.plays[dupIdx].maxCombo) {
-      const plays = prev.plays.map((p, i) =>
-        i === dupIdx ? { ...p, maxCombo: true } : p,
-      )
-      return {
-        data: { ...prev, charts, plays },
-        chartId: chart.id,
-        archiveBest: chart.archiveBest ?? null,
-        acceptedPlay: plays[dupIdx],
-        selectId: chart.id,
-      }
-    }
-    return {
-      data: charts !== prev.charts ? { ...prev, charts } : prev,
-      chartId: chart.id,
-      archiveBest: chart.archiveBest ?? null,
-      acceptedPlay: null,
-      selectId: chart.id,
-    }
-  }
-
-  const play: Play = {
-    id: uid(),
-    chartId: chart.id,
-    accuracy: ev.accuracy,
-    playedAt,
-    maxCombo: combo || undefined,
-    source: 'live',
-    status: ev.status,
-  }
-  const applied = appendPlay({ ...prev, charts }, play)
-  return {
-    data: applied.data,
-    chartId: chart.id,
-    archiveBest: chart.archiveBest ?? null,
-    acceptedPlay: applied.accepted ? play : null,
-    selectId: chart.id,
-  }
-}
-
 export function useAppData() {
   const [data, setData] = useState<AppData>(() => loadData())
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [latestLive, setLatestLive] = useState<Play | null>(null)
   const dataRef = useRef(data)
   dataRef.current = data
 
@@ -243,6 +154,73 @@ export function useAppData() {
     [],
   )
 
+  /**
+   * 성과 등록 ✓ — 로컬 그래프에 [성공]으로 넣고 차트 없으면 만든다.
+   * 브이아카 archiveBest는 건드리지 않는다 (송신/동기화 전용).
+   */
+  const acceptCaptureAchievement = useCallback((item: CaptureQueueItem) => {
+    const title = item.title?.trim()
+    const button = captureButtonMode(item.button)
+    const difficulty = item.difficulty
+    const accuracy =
+      item.achievement != null
+        ? Math.round(item.achievement.effectiveRate) / 100
+        : captureAccuracy(item.rate)
+    if (!title || !button || !difficulty || accuracy == null) return false
+
+    const prev = dataRef.current
+    const ensured = ensureChart(prev.charts, title, button, difficulty)
+    if (!ensured) return false
+
+    const applied = upsertChartPlay(prev, ensured.charts, ensured.chart.id, {
+      accuracy,
+      playedAt: item.capturedAt || new Date().toISOString(),
+      maxCombo: captureHasMaxCombo(accuracy, item.combo),
+      source: 'manual',
+      status: '성공',
+      promoteMiss: true,
+    })
+    if (!applied.accepted && applied.data === prev) return false
+    dataRef.current = applied.data
+    setData(applied.data)
+    return applied.accepted
+  }, [])
+
+  /**
+   * recording 중 OCR 캡쳐 → 로컬 그래프에 [미갱신]으로 기록.
+   * (달성분은 캡쳐 성과 ✓ 시 [성공]으로 승격)
+   */
+  const recordCaptureMiss = useCallback((result: CaptureResult): string | null => {
+    const title = result.title?.trim()
+    const button = captureButtonMode(result.button)
+    const difficulty = result.difficulty
+    const accuracy = captureAccuracy(result.rate)
+    if (!title || !button || !difficulty || accuracy == null) return null
+
+    const prev = dataRef.current
+    const existing = findChart(prev.charts, title, button, difficulty)
+    // fuzzy 매칭된 제목만 신규 허용 (OCR 오인식 양산 방지)
+    const canCreate =
+      existing != null ||
+      (result.title_score != null && result.title_score >= 0.78)
+    if (!canCreate) return null
+
+    const ensured = ensureChart(prev.charts, title, button, difficulty, true)
+    if (!ensured) return null
+
+    const applied = upsertChartPlay(prev, ensured.charts, ensured.chart.id, {
+      accuracy,
+      playedAt: new Date().toISOString(),
+      maxCombo: captureHasMaxCombo(accuracy, result.combo),
+      source: 'manual',
+      status: '미갱신',
+    })
+    dataRef.current = applied.data
+    setData(applied.data)
+    setSelectedId(ensured.chart.id)
+    return ensured.chart.id
+  }, [])
+
   const setArchiveBest = useCallback((chartId: string, score: number) => {
     const prev = dataRef.current
     let changed = false
@@ -259,19 +237,33 @@ export function useAppData() {
     setData(next)
   }, [])
 
-  const applyArchiveBests = useCallback((bests: Map<string, number>) => {
-    setData((prev) => ({
-      ...prev,
-      charts: prev.charts.map((c) => {
-        const score = bests.get(`${c.button}|${c.difficulty}|${c.title}`)
-        if (score == null) return c
-        return {
-          ...c,
-          archiveBest: Math.max(c.archiveBest ?? 0, score),
-        }
-      }),
-    }))
-  }, [])
+  /**
+   * V-Archive 최고 기록을 차트에 반영한다.
+   * 곡 번호를 알면 번호로 맞추고 V-Archive 값을 그대로 쓴다 (예전에 동명곡 점수가 섞인 값도 바로잡힌다).
+   * 번호를 모르면 예전처럼 이름으로 맞추고 높은 쪽을 남긴다.
+   */
+  const applyArchiveBests = useCallback(
+    (bests: Map<string, number>, songIdOf?: (chart: Chart) => number | undefined) => {
+      setData((prev) => ({
+        ...prev,
+        charts: prev.charts.map((c) => {
+          const songId = songIdOf?.(c) ?? c.titleId
+          if (typeof songId === 'number') {
+            const score = bests.get(`${c.button}|${c.difficulty}|#${songId}`)
+            if (score == null || c.archiveBest === score) return c
+            return { ...c, archiveBest: score }
+          }
+          const score = bests.get(`${c.button}|${c.difficulty}|${c.title}`)
+          if (score == null) return c
+          return {
+            ...c,
+            archiveBest: Math.max(c.archiveBest ?? 0, score),
+          }
+        }),
+      }))
+    },
+    [],
+  )
 
   const deletePlay = useCallback((playId: string) => {
     setData((prev) => {
@@ -407,23 +399,6 @@ export function useAppData() {
     [],
   )
 
-  const ingestLiveEvent = useCallback((ev: LiveBridgeEvent) => {
-    // setState 갱신 함수는 같은 턴에 이미 갱신이 있으면 바로 실행되지 않는다.
-    // 차트 id를 그 안에서 읽으면 첫 미갱신 HR 조회가 통째로 빠진다.
-    const prev = dataRef.current
-    const result = reduceLiveEvent(prev, ev)
-    if (result.data !== prev) {
-      dataRef.current = result.data
-      setData(result.data)
-    }
-    if (result.selectId) setSelectedId(result.selectId)
-    if (result.acceptedPlay) setLatestLive(result.acceptedPlay)
-    return {
-      chartId: result.chartId,
-      archiveBest: result.archiveBest,
-    }
-  }, [])
-
   const reorderCharts = useCallback((orderedVisibleIds: string[]) => {
     setData((prev) => {
       const byId = new Map(prev.charts.map((c) => [c.id, c]))
@@ -467,14 +442,14 @@ export function useAppData() {
     selectedPlays,
     highest,
     latestPlay,
-    latestLive,
     addChart,
     deleteChart,
     reorderCharts,
     addPlay,
+    acceptCaptureAchievement,
+    recordCaptureMiss,
     deletePlay,
     importLogPlays,
-    ingestLiveEvent,
     setArchiveBest,
     applyArchiveBests,
     importFromJsonText,

@@ -6,6 +6,15 @@
   "permissions": [
     "core:default",
     "allow-install-app-update",
+    "allow-set-capture-shortcut",
+    "allow-pause-capture-shortcut",
+    "allow-resume-capture-shortcut",
+    "allow-list-capture-displays",
+    "allow-set-capture-display",
+    "allow-use-song-catalog-file",
+    "global-shortcut:allow-is-registered",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
     "dialog:default",
     {
       "identifier": "opener:allow-open-url",
@@ -16,21 +25,16 @@
         { "url": "https://v-archive.net/*" }
       ]
     },
+    "opener:allow-reveal-item-in-dir",
     "fs:default",
     "fs:allow-write-text-file",
+    "fs:allow-write-file",
     "fs:allow-read-text-file",
     "fs:allow-exists",
     "fs:allow-mkdir",
     "fs:allow-app-read",
     "fs:allow-app-write",
     "fs:allow-app-meta",
-    {
-      "identifier": "http:default",
-      "allow": [
-        { "url": "https://v-archive.net/*" },
-        { "url": "https://djmax-bf8a54aa6ab0.herokuapp.com/*" }
-      ]
-    },
     {
       "identifier": "fs:scope",
       "allow": [

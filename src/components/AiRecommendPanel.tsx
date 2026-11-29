@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { recommendForChart } from '../lib/elixirRecommend'
 import { focusHangCatalog } from '../lib/hangCatalog'
-import { ensureHangCatalog, indexHangJackets, releaseHangCatalogs } from '../lib/hang2botSync'
+import { ensureHangCatalog, releaseHangCatalogs } from '../lib/hang2botSync'
 import type { Chart } from '../types'
-import { Hang2botName } from './Hang2botName'
+import { Hang2botLogo } from './Hang2botLogo'
 import { HangSyncFooter, useHangCatalogVersion } from './recommend/HangSyncFooter'
 import { RecommendColumns } from './recommend/RecommendColumns'
 import { SeedCarousel } from './recommend/SeedCarousel'
@@ -27,20 +27,6 @@ export function AiRecommendPanel({
   const rolls =
     rollState.id === chartId ? rollState : { id: chartId, picks: 0, rests: 0 }
   const catalogReady = chart != null && loadedButton === chart.button
-
-  useEffect(() => {
-    let cancel = false
-    const buttons = [...new Set(charts.map((item) => item.button))]
-    void (async () => {
-      for (const button of buttons) {
-        if (cancel) return
-        await indexHangJackets(button)
-      }
-    })()
-    return () => {
-      cancel = true
-    }
-  }, [charts])
 
   useEffect(() => releaseHangCatalogs, [])
 
@@ -102,7 +88,7 @@ export function AiRecommendPanel({
       {chart && catalogReady && recommendation && !recommendation.floorName ? (
         <div className="recommend-unassigned">
           <p>
-            아직 <Hang2botName /> 상수가 배정되지 않았습니다.
+            아직 <Hang2botLogo /> 상수가 배정되지 않았습니다.
           </p>
         </div>
       ) : !chart || catalogReady ? (

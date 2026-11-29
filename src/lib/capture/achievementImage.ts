@@ -1,0 +1,336 @@
+import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { difficultyTone } from '../difficultyTone'
+import { isTauri } from '../bridgeUrl'
+import { joinPath } from '../pathJoin'
+import { resolvePersistPath } from '../autoPersist'
+import type { Difficulty } from '../../types'
+import type { CaptureCardView } from './captureCard'
+
+/** 성과 이미지는 데이터 파일 옆 `성과` 폴더에 쌓는다. */
+export const ACHIEVEMENT_DIR = '성과'
+
+/** 이미지 1배 기준 크기. 실제로는 SCALE배로 그려 글자가 또렷하게 나온다. */
+const WIDTH = 960
+const PAD = 40
+const ROW_H = 92
+const ROW_GAP = 12
+/** 머리 글자 기준선 / 첫 카드 위치 */
+const HEAD_BASE = PAD + 30
+const HEAD_H = HEAD_BASE + 26
+/** 마지막 카드 아래 ~ 바닥 출처 ~ 끝 */
+const FOOT_H = 58
+const JACKET = 64
+const SCALE = 2
+
+interface Look {
+  color: string
+  background: string
+  border: string
+  font: string
+}
+
+/** 앱에 실제로 그려진 모양(테마 포함)을 그대로 쓰려고, 같은 클래스의 숨은 요소에서 색·글꼴을 읽는다. */
+function probeLooks(host: HTMLElement) {
+  const box = document.createElement('div')
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;'
+  box.innerHTML = `
+    <main class="main"><article class="capture-card" data-k="card">
+      <h2 class="capture-card-title" data-k="title">A</h2>
+      <p class="capture-card-sub" data-k="sub">A</p>
+      <span class="capture-card-acc-label" data-k="acc">A</span>
+      <span class="capture-card-rate" data-k="rate">A</span>
+      <span class="floor-mark" data-k="floor"><span class="mono">A</span></span>
+      <span class="capture-card-time mono" data-k="time">A</span>
+      <span class="chart-badge" data-button="4B" data-k="4B">A</span>
+      <span class="chart-badge" data-button="5B" data-k="5B">A</span>
+      <span class="chart-badge" data-button="6B" data-k="6B">A</span>
+      <span class="chart-badge" data-button="8B" data-k="8B">A</span>
+      <span class="chart-badge" data-tone="nm" data-k="nm">A</span>
+      <span class="chart-badge" data-tone="hd" data-k="hd">A</span>
+      <span class="chart-badge" data-tone="mx" data-k="mx">A</span>
+      <span class="chart-badge" data-tone="sc" data-k="sc">A</span>
+      <span class="chart-badge" data-tone="sc-1" data-k="sc-1">A</span>
+      <span class="chart-badge" data-tone="sc-6" data-k="sc-6">A</span>
+      <span class="chart-badge" data-tone="sc-11" data-k="sc-11">A</span>
+      <span class="badge pp" data-k="pp">A</span>
+      <span class="badge mc" data-k="mc">A</span>
+      <span class="badge record" data-k="record">A</span>
+      <span class="eyebrow" data-k="eyebrow">A</span>
+    </article></main>`
+  host.appendChild(box)
+  const looks = new Map<string, Look>()
+  box.querySelectorAll<HTMLElement>('[data-k]').forEach((el) => {
+    const cs = getComputedStyle(el)
+    looks.set(el.dataset.k!, {
+      color: cs.color,
+      background: cs.backgroundColor,
+      border: cs.borderTopColor,
+      font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+    })
+  })
+  const page = getComputedStyle(document.body).backgroundColor
+  const family = getComputedStyle(document.body).fontFamily
+  box.remove()
+  const get = (k: string) => looks.get(k)!
+  return { get, page, family }
+}
+
+function isClear(color: string) {
+  return !color || color === 'transparent' || /rgba\(.*,\s*0\)$/.test(color)
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+/** 동명곡 `Voyage (makou)`는 아래 줄에 작곡가가 있으니 제목만 보인다. */
+function displayTitle(c: CaptureCardView) {
+  const title = c.title ?? '제목 미인식'
+  const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(title)
+  if (m && c.composer && m[2].trim().toLowerCase() === c.composer.trim().toLowerCase()) return m[1]
+  return title
+}
+
+/** 글자가 칸을 넘으면 …로 줄인다. */
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  if (ctx.measureText(text).width <= max) return text
+  let t = text
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1)
+  return `${t}…`
+}
+
+function stamp(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    label: `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    file: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
+  }
+}
+
+/**
+ * 성과 카드 전부를 한 장의 JPEG로 그린다.
+ * `host`는 테마가 적용된 화면 안의 요소 (색을 읽을 때만 잠깐 붙였다 뗀다).
+ */
+export async function renderAchievementImage(
+  cards: CaptureCardView[],
+  host: HTMLElement,
+  now = new Date(),
+): Promise<Blob> {
+  await document.fonts?.ready
+  const look = probeLooks(host)
+  const card = look.get('card')
+  const height = HEAD_H + cards.length * (ROW_H + ROW_GAP) - ROW_GAP + FOOT_H
+
+  const canvas = document.createElement('canvas')
+  canvas.width = WIDTH * SCALE
+  canvas.height = height * SCALE
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(SCALE, SCALE)
+  ctx.textBaseline = 'alphabetic'
+
+  // 바탕 (JPEG는 투명이 없으니 화면 바탕색으로 채운다)
+  ctx.fillStyle = isClear(look.page) ? '#1a1326' : look.page
+  ctx.fillRect(0, 0, WIDTH, height)
+
+  // 머리: "with DrillMAX" (DrillMAX는 노란 강조색) · 오른쪽에 날짜·곡 수, 같은 기준선
+  const when = stamp(now)
+  let hx = PAD + 2
+  ctx.fillStyle = look.get('sub').color
+  ctx.font = `500 20px ${look.family}`
+  ctx.fillText('with', hx, HEAD_BASE)
+  hx += ctx.measureText('with').width + 9
+  ctx.fillStyle = look.get('eyebrow').color
+  ctx.font = `800 30px ${look.family}`
+  ctx.fillText('DrillMAX', hx, HEAD_BASE)
+  ctx.fillStyle = look.get('sub').color
+  ctx.font = `500 14px ${look.family}`
+  ctx.textAlign = 'right'
+  ctx.fillText(`${when.label} · ${cards.length}곡`, WIDTH - PAD - 2, HEAD_BASE)
+  ctx.textAlign = 'left'
+
+  const jackets = await Promise.all(
+    cards.map((c) => (c.jacketUrl ? loadImage(c.jacketUrl) : Promise.resolve(null))),
+  )
+
+  cards.forEach((c, i) => {
+    const y = HEAD_H + i * (ROW_H + ROW_GAP)
+    const x = PAD
+    const w = WIDTH - PAD * 2
+
+    roundRect(ctx, x, y, w, ROW_H, 16)
+    ctx.fillStyle = isClear(card.background) ? 'rgba(255,255,255,0.04)' : card.background
+    ctx.fill()
+    ctx.strokeStyle = card.border
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    // 자켓
+    const jx = x + 14
+    const jy = y + (ROW_H - JACKET) / 2
+    ctx.save()
+    roundRect(ctx, jx, jy, JACKET, JACKET, 10)
+    ctx.clip()
+    const jacket = jackets[i]
+    if (jacket) ctx.drawImage(jacket, jx, jy, JACKET, JACKET)
+    else {
+      ctx.fillStyle = 'rgba(127,127,127,0.15)'
+      ctx.fillRect(jx, jy, JACKET, JACKET)
+    }
+    ctx.restore()
+
+    // 오른쪽: 정확도 + MC/PP/BEST
+    const right = x + w - 18
+    ctx.font = `750 32px ${look.family}`
+    ctx.fillStyle = look.get('rate').color
+    ctx.textAlign = 'right'
+    const rateBase = y + ROW_H / 2 + 19
+    ctx.fillText(c.accuracyLabel, right, rateBase)
+    const rateW = ctx.measureText(c.accuracyLabel).width
+    ctx.font = `700 11px ${look.family}`
+    ctx.fillStyle = look.get('acc').color
+    ctx.fillText('ACC.', right, rateBase - 32)
+    ctx.textAlign = 'left'
+
+    const marks: Array<[string, string]> = []
+    if (c.comboKind === 'PerfectPlay') marks.push(['PP', 'pp'])
+    if (c.comboKind === 'MaxCombo') marks.push(['MC', 'mc'])
+    if (c.isBest) marks.push(['BEST', 'record'])
+    let mx = right - rateW - 12
+    ctx.font = `800 12px ${look.family}`
+    for (const [label, key] of [...marks].reverse()) {
+      const m = look.get(key)
+      const bw = ctx.measureText(label).width + 18
+      mx -= bw
+      // 정확도 숫자 가운데 높이에 맞춘다
+      const top = rateBase - 11 - 11
+      roundRect(ctx, mx, top, bw, 22, 11)
+      ctx.fillStyle = m.background
+      ctx.fill()
+      ctx.fillStyle = m.color
+      ctx.fillText(label, mx + 9, top + 15.5)
+      mx -= 6
+    }
+
+    // 가운데: 제목 / 작곡가·DLC / 버튼·난이도·층
+    const tx = jx + JACKET + 16
+    const textMax = mx - tx - 12
+    ctx.fillStyle = look.get('title').color
+    ctx.font = `700 19px ${look.family}`
+    ctx.fillText(fitText(ctx, displayTitle(c), textMax), tx, y + 30)
+    const sub = [c.composer, c.dlcCode].filter(Boolean).join(' · ')
+    if (sub) {
+      ctx.fillStyle = look.get('sub').color
+      ctx.font = `500 13px ${look.family}`
+      ctx.fillText(fitText(ctx, sub, textMax), tx, y + 50)
+    }
+
+    let bx = tx
+    const by = y + 59
+    const badge = (label: string, key: string, minW = 0) => {
+      const m = look.get(key)
+      ctx.font = `700 12px ${look.family}`
+      const bw = Math.max(minW, ctx.measureText(label).width + 16)
+      roundRect(ctx, bx + 0.75, by + 0.75, bw - 1.5, 20.5, 7)
+      if (!isClear(m.background)) {
+        ctx.fillStyle = m.background
+        ctx.fill()
+      }
+      ctx.strokeStyle = m.border
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.fillStyle = m.color
+      ctx.textAlign = 'center'
+      ctx.fillText(label, bx + bw / 2, by + 15.5)
+      ctx.textAlign = 'left'
+      bx += bw + 6
+    }
+    if (c.button && c.difficulty) {
+      badge(c.button, c.button)
+      const level = typeof c.level === 'number' ? Math.trunc(c.level) : ''
+      badge(`${c.difficulty}${level}`, difficultyTone(c.difficulty as Difficulty, c.level), 48)
+    }
+    // 층: 앱과 같은 계단 아이콘 + 층 이름
+    const floorColor = look.get('floor').color
+    const sx = bx + 4
+    const sy = by + 17
+    ctx.fillStyle = floorColor
+    ctx.globalAlpha = 0.85
+    ctx.fillRect(sx, sy - 4, 4, 4)
+    ctx.fillRect(sx + 4, sy - 8, 4, 8)
+    ctx.fillRect(sx + 8, sy - 12, 4, 12)
+    ctx.globalAlpha = 1
+    ctx.font = `500 14px ${look.family}`
+    ctx.fillText(c.floorName || '-', sx + 17, by + 15.5)
+  })
+
+  // 바닥 출처
+  ctx.fillStyle = look.get('sub').color
+  ctx.font = `500 12px ${look.family}`
+  ctx.textAlign = 'right'
+  ctx.fillText('DrillMAX for DJMAX RESPECT V', WIDTH - PAD - 2, height - 24)
+  ctx.textAlign = 'left'
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('이미지를 만들지 못했습니다'))),
+      'image/jpeg',
+      0.92,
+    ),
+  )
+}
+
+/**
+ * 성과 이미지를 저장한다. 앱에서는 데이터 파일 옆 `성과` 폴더(없으면 만든다), 웹 미리보기에서는 내려받기.
+ * 반환: 저장한 경로 (웹이면 파일 이름)
+ */
+export async function saveAchievementImage(
+  blob: Blob,
+  backupDir?: string,
+  now = new Date(),
+): Promise<string> {
+  const name = `DrillMAX_성과_${stamp(now).file}.jfif`
+  if (!isTauri()) {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return name
+  }
+  const target = await resolvePersistPath(backupDir)
+  if (!target) throw new Error('저장 위치를 찾지 못했습니다')
+  const dataDir = target.path.replace(/[/\\][^/\\]+$/, '')
+  const dir = joinPath(dataDir && dataDir !== target.path ? dataDir : '.', ACHIEVEMENT_DIR)
+  try {
+    await mkdir(dir, { recursive: true })
+  } catch {
+    /* 이미 있음 */
+  }
+  const path = joinPath(dir, name)
+  await writeFile(path, new Uint8Array(await blob.arrayBuffer()))
+  try {
+    await revealItemInDir(path)
+  } catch {
+    /* 탐색기를 못 열어도 저장은 됐다 */
+  }
+  return path
+}

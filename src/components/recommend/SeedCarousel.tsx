@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ElixirRecommendation, TagChip } from '../../lib/elixirRecommend'
-import { hangJacket } from '../../lib/hangCatalog'
+import { jacketPathForChart } from '../../lib/jacketSrc'
 import type { Chart } from '../../types'
-import { Hang2botName } from '../Hang2botName'
+import { Hang2botIcon } from '../Hang2botLogo'
 import { SeedFaceMeta, SongTitle, TagList } from './RecommendColumns'
 
 const SWIPE_THRESHOLD = 48
@@ -26,12 +26,13 @@ function circularDelta(itemIndex: number, index: number, length: number) {
 }
 
 function jacketFor(chart: Chart): string | undefined {
-  return hangJacket(chart.button, chart.difficulty, chart.title)
+  return jacketPathForChart(chart)
 }
 
 function SeedCard({
   chart,
   place,
+  jump,
   tags,
   floorName,
   level,
@@ -40,6 +41,8 @@ function SeedCard({
 }: {
   chart: Chart
   place: Place
+  /** 한 번에 두 칸 이상 옮겨진 카드(끝↔처음): 가로질러 미끄러지지 않고 제자리에서 나타난다 */
+  jump: boolean
   tags: TagChip[]
   floorName: string
   level?: number
@@ -51,7 +54,7 @@ function SeedCard({
       <div className="seed-face-copy">
         {place === 'center' && (
           <p className="eyebrow">
-            <Hang2botName /> x DrillMAX
+            <Hang2botIcon />x DrillMAX
           </p>
         )}
         <SongTitle as="h1" title={chart.title} titleJacket={titleJacket} />
@@ -68,7 +71,7 @@ function SeedCard({
     </>
   )
   return (
-    <div className="seed-orbit" data-place={place}>
+    <div className={`seed-orbit${jump ? ' is-jump' : ''}`} data-place={place}>
       {place === 'center' ? (
         <article className="seed-face">{body}</article>
       ) : (
@@ -96,6 +99,14 @@ export function SeedCarousel({
   const dragOrigin = useRef<number | null>(null)
   const suppressClick = useRef(false)
   const chart = charts[index]
+  // 카드별 직전 위치. 두 칸 이상 바뀐 카드를 찾는 데 쓴다.
+  const lastDelta = useRef(new Map<string, number>())
+  const deltas = charts.map((_, itemIndex) => circularDelta(itemIndex, index, charts.length))
+  useEffect(() => {
+    const next = new Map<string, number>()
+    charts.forEach((item, i) => next.set(item.id, deltas[i]))
+    lastDelta.current = next
+  })
 
   function go(nextIndex: number) {
     if (charts.length < 2) return
@@ -118,7 +129,18 @@ export function SeedCarousel({
       </button>
       <div
         className={`seed-stage${dragging ? ' is-dragging' : ''}`}
-        style={{ ['--drag' as string]: `${(-dragX * 0.17).toFixed(2)}deg` }}
+        style={{ ['--drag' as string]: `${dragX}px` }}
+        tabIndex={charts.length > 1 ? 0 : -1}
+        aria-label="곡 넘기기 (← → 키)"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault()
+            go(index - 1)
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault()
+            go(index + 1)
+          }
+        }}
         onPointerDown={(event) => {
           dragOrigin.current = event.clientX
           setDragging(true)
@@ -145,14 +167,18 @@ export function SeedCarousel({
         }}
       >
         {charts.map((item, itemIndex) => {
-          const place = placeOf(circularDelta(itemIndex, index, charts.length))
+          const delta = deltas[itemIndex]
+          const place = placeOf(delta)
           if (!place) return null
+          const before = lastDelta.current.get(item.id)
+          const jump = before != null && Math.abs(before - delta) > 1
           const active = place === 'center' ? recommendation : null
           return (
             <SeedCard
               key={item.id}
               chart={item}
               place={place}
+              jump={jump}
               tags={active?.tags ?? []}
               floorName={active?.floorName ?? ''}
               level={active?.level}

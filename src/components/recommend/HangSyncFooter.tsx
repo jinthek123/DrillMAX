@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import hang2botMark from '../../assets/hang2bot-mark.png'
 import { openExternalLink } from '../../lib/externalLink'
+import { Hang2botLogo } from '../Hang2botLogo'
 import { subscribeHangCatalog } from '../../lib/hangCatalog'
 import {
   hangSyncUsedToday,
@@ -53,7 +53,7 @@ export function HangSyncFooter() {
           rel="noreferrer"
           onClick={openExternalLink}
         >
-          <img src={hang2botMark} alt="행이봇" />
+          <Hang2botLogo />
         </a>
         " 에서 확인이 가능합니다.
       </p>

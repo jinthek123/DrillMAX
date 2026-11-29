@@ -3,10 +3,12 @@ import { loadSettings } from './settings'
 import type { ButtonMode, Difficulty } from '../types'
 
 export interface ArchiveRecord {
+  /** 곡 번호 (songs.json title). 오면 동명곡도 구분된다. */
+  title?: number
   name: string
   pattern: string
   score: number
-  maxCombo?: boolean
+  maxCombo?: boolean | number
   button?: number
 }
 
@@ -101,17 +103,27 @@ async function fetchButtonRecords(
   }
 }
 
-/** 토큰 유효성 검사 (4B 한 번 조회) */
+/** 토큰 유효성 검사 (4B 한 번 조회) + userNo 캐시 */
 export async function validateApiToken(token: string): Promise<{
   ok: boolean
   nickname: string | null
+  userNo?: string | null
   message?: string
 }> {
   try {
     const { nickname, records } = await fetchButtonRecords('4B', { token })
+    // 송신용 userNo 미리 캐시 (실패해도 조회 검증은 통과)
+    let userNo: string | null = null
+    try {
+      const { fetchArchiveUserNo } = await import('./archiveUpload')
+      userNo = await fetchArchiveUserNo(token)
+    } catch {
+      /* ignore */
+    }
     return {
       ok: true,
       nickname,
+      userNo,
       message: `연결됨 · 4B 기록 ${records.length}건`,
     }
   } catch (e) {
@@ -124,13 +136,52 @@ export async function validateApiToken(token: string): Promise<{
 }
 
 export type ArchiveBestMap = Map<string, number>
+/** V-Archive에 MAX COMBO(또는 PP)로 기록된 패턴 키 */
+export type ArchiveMaxComboSet = Set<string>
+
+/** 곡 번호 기준 키. 동명곡(Alone 등)은 이름 키가 겹치므로 번호 키를 먼저 본다. */
+export function archiveIdKey(
+  button: ButtonMode,
+  difficulty: Difficulty,
+  songId: number,
+): string {
+  return `${button}|${difficulty}|#${songId}`
+}
+
+/** V-Archive 기준 이 패턴의 현재 기록. `best`가 null이면 기록 없음. */
+export interface ArchiveStanding {
+  best: number | null
+  maxCombo: boolean
+}
+
+export function lookupArchiveStanding(
+  bests: ArchiveBestMap,
+  maxCombos: ArchiveMaxComboSet,
+  button: ButtonMode,
+  difficulty: Difficulty,
+  name: string,
+  songId?: number,
+): ArchiveStanding {
+  // V-Archive 기록에는 곡 번호(title)가 늘 온다. 번호를 알면 번호로만 본다:
+  // 이름으로 다시 찾으면 동명곡(Urban Night 170/267 등)의 다른 곡 점수를 빌려 오게 된다.
+  const key =
+    typeof songId === 'number'
+      ? archiveIdKey(button, difficulty, songId)
+      : archiveKey(button, difficulty, name)
+  return { best: bests.get(key) ?? null, maxCombo: maxCombos.has(key) }
+}
 
 /** 4/5/6/8B 전체 PB를 맵으로 가져옴 */
 export async function fetchAllArchiveBests(opts: {
   token?: string
   nickname?: string
-}): Promise<{ nickname: string | null; bests: ArchiveBestMap }> {
+}): Promise<{
+  nickname: string | null
+  bests: ArchiveBestMap
+  maxCombos: ArchiveMaxComboSet
+}> {
   const bests: ArchiveBestMap = new Map()
+  const maxCombos: ArchiveMaxComboSet = new Set()
   let nickname: string | null = null
 
   for (const button of BUTTONS) {
@@ -140,21 +191,26 @@ export async function fetchAllArchiveBests(opts: {
       const diff = String(r.pattern || '').toUpperCase() as Difficulty
       if (!r.name || typeof r.score !== 'number') continue
       if (!['NM', 'HD', 'MX', 'SC'].includes(diff)) continue
-      const key = archiveKey(button, diff, r.name)
       const score = Math.round(r.score * 100) / 100
-      const prev = bests.get(key)
-      if (prev == null || score > prev) bests.set(key, score)
+      const keys = [archiveKey(button, diff, r.name)]
+      if (typeof r.title === 'number') keys.push(archiveIdKey(button, diff, r.title))
+      const mc = Boolean(r.maxCombo) || score >= 100
+      for (const key of keys) {
+        const prev = bests.get(key)
+        if (prev == null || score > prev) bests.set(key, score)
+        if (mc) maxCombos.add(key)
+      }
     }
   }
 
-  return { nickname, bests }
+  return { nickname, bests, maxCombos }
 }
 
 export async function fetchArchiveBest(
   title: string,
   button: ButtonMode,
   difficulty: Difficulty,
-  opts: { token?: string; nickname?: string },
+  opts: { token?: string; nickname?: string; songId?: number },
 ): Promise<number | null> {
   const { records } = await fetchButtonRecords(button, {
     ...opts,
@@ -163,7 +219,10 @@ export async function fetchArchiveBest(
   let best: number | null = null
   for (const r of records) {
     if (!r.name || typeof r.score !== 'number') continue
-    if (r.name.trim() !== want) continue
+    // 곡 번호를 알면 번호로 (동명곡 구분), 모르면 이름으로
+    if (typeof opts.songId === 'number') {
+      if (r.title !== opts.songId) continue
+    } else if (r.name.trim() !== want) continue
     if (String(r.pattern || '').toUpperCase() !== difficulty) continue
     const score = Math.round(r.score * 100) / 100
     if (best == null || score > best) best = score
@@ -177,12 +236,14 @@ export async function resolveArchiveBest(
   button: ButtonMode,
   difficulty: Difficulty,
   nickname?: string | null,
+  songId?: number,
 ): Promise<number | null> {
   try {
     const settings = loadSettings()
     return await fetchArchiveBest(title, button, difficulty, {
       token: settings.apiToken || undefined,
       nickname: settings.nickname || nickname || undefined,
+      songId,
     })
   } catch {
     return null
@@ -194,7 +255,12 @@ export function lookupBest(
   button: ButtonMode,
   difficulty: Difficulty,
   title: string,
+  songId?: number,
 ): number | null {
   if (!bests) return null
-  return bests.get(archiveKey(button, difficulty, title)) ?? null
+  const key =
+    typeof songId === 'number'
+      ? archiveIdKey(button, difficulty, songId)
+      : archiveKey(button, difficulty, title)
+  return bests.get(key) ?? null
 }

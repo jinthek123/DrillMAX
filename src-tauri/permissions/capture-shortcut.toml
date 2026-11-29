@@ -1,0 +1,35 @@
+"$schema" = "schemas/schema.json"
+
+[[permission]]
+identifier = "allow-set-capture-shortcut"
+description = "Enables the set_capture_shortcut command."
+commands.allow = ["set_capture_shortcut"]
+
+[[permission]]
+identifier = "allow-pause-capture-shortcut"
+description = "Enables the pause_capture_shortcut command."
+commands.allow = ["pause_capture_shortcut"]
+
+[[permission]]
+identifier = "allow-resume-capture-shortcut"
+description = "Enables the resume_capture_shortcut command."
+commands.allow = ["resume_capture_shortcut"]
+
+[[permission]]
+identifier = "allow-list-capture-displays"
+description = "Enables the list_capture_displays command."
+commands.allow = ["list_capture_displays"]
+
+[[permission]]
+identifier = "allow-set-capture-display"
+description = "Enables the set_capture_display command."
+commands.allow = ["set_capture_display"]
+
+["default_analyze_store_dirs"]
+
+["set_analyze_store_dirs"]
+
+[[permission]]
+identifier = "allow-use-song-catalog-file"
+description = "Enables the use_song_catalog_file command."
+commands.allow = ["use_song_catalog_file"]

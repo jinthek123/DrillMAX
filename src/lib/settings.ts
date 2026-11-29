@@ -1,3 +1,5 @@
+import { normalizeShortcuts, type ShortcutBindings } from './shortcuts'
+
 export type ThemeMode = 'light' | 'dark'
 
 export interface AppSettings {
@@ -7,6 +9,12 @@ export interface AppSettings {
   theme: ThemeMode
   /** 백업 JSON을 저장할 폴더 (Tauri) */
   backupDir: string
+  shortcuts: ShortcutBindings
+  /**
+   * DXGI 캡쳐 디스플레이.
+   * 0 = 자동(포커스 창 → 주 모니터), 1+ = 디스플레이 번호
+   */
+  captureDisplay: number
 }
 
 const KEY = 'drillmax-settings-v1'
@@ -17,6 +25,14 @@ const EMPTY: AppSettings = {
   setupDone: false,
   theme: 'dark',
   backupDir: '',
+  shortcuts: normalizeShortcuts(undefined),
+  captureDisplay: 0,
+}
+
+function normalizeCaptureDisplay(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+  const n = Math.floor(value)
+  return n < 0 ? 0 : n
 }
 
 export function loadSettings(): AppSettings {
@@ -31,6 +47,8 @@ export function loadSettings(): AppSettings {
       setupDone: Boolean(parsed.setupDone && parsed.apiToken),
       theme,
       backupDir: typeof parsed.backupDir === 'string' ? parsed.backupDir : '',
+      shortcuts: normalizeShortcuts(parsed.shortcuts),
+      captureDisplay: normalizeCaptureDisplay(parsed.captureDisplay),
     }
   } catch {
     return { ...EMPTY }

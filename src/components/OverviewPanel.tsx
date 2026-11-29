@@ -5,23 +5,15 @@ import {
   buildChartOverview,
   summarizeOverview,
   type ButtonFilter,
-  type ChartOverviewRow,
 } from '../lib/overviewStats'
-import { compareChartOrder } from '../lib/chartIdentity'
+import {
+  sortOverviewRows,
+  type OverviewSortKey,
+} from '../lib/overviewSort'
 import { chartFloorName, type SongIndex } from '../lib/songCatalog'
 import { DailyBestCard } from './DailyBestCard'
+import { WorkspaceToolbar } from './WorkspaceToolbar'
 import { cardShift, useListReorder } from '../hooks/useListReorder'
-
-type SortKey =
-  | 'manual'
-  | 'dashboard'
-  | 'title'
-  | 'oldest'
-  | 'plays'
-  | 'latest'
-  | 'pending'
-  | 'gainDesc'
-  | 'gainAsc'
 
 interface OverviewPanelProps {
   data: AppData
@@ -31,43 +23,11 @@ interface OverviewPanelProps {
   onOpenImport: () => void
   onExport: () => void
   onReorder: (orderedIds: string[]) => void
+  recording: boolean
+  onRecordingChange: (recording: boolean) => void
 }
 
 const BUTTONS: ButtonFilter[] = ['ALL', '4B', '5B', '6B', '8B']
-
-function sortRows(rows: ChartOverviewRow[], key: SortKey): ChartOverviewRow[] {
-  const copy = rows.slice()
-  copy.sort((a, b) => {
-    switch (key) {
-      case 'plays':
-        return b.playCount - a.playCount
-      case 'pending':
-        return b.pendingCount - a.pendingCount
-      case 'gainDesc':
-        return b.recordGain - a.recordGain
-      case 'gainAsc':
-        return a.recordGain - b.recordGain
-      case 'latest':
-        return (b.latestAt ?? 0) - (a.latestAt ?? 0)
-      case 'oldest':
-        return (
-          (a.latestAt ?? Number.POSITIVE_INFINITY) -
-          (b.latestAt ?? Number.POSITIVE_INFINITY)
-        )
-      case 'manual':
-      case 'dashboard':
-        return compareChartOrder(a.chart, b.chart)
-      case 'title':
-      default:
-        return (
-          a.chart.button.localeCompare(b.chart.button) ||
-          a.chart.difficulty.localeCompare(b.chart.difficulty) ||
-          a.chart.title.localeCompare(b.chart.title, 'ko')
-        )
-    }
-  })
-  return copy
-}
 
 export function OverviewPanel({
   data,
@@ -77,10 +37,12 @@ export function OverviewPanel({
   onOpenImport,
   onExport,
   onReorder,
+  recording,
+  onRecordingChange,
 }: OverviewPanelProps) {
   const [button, setButton] = useState<ButtonFilter>('ALL')
   const [query, setQuery] = useState('')
-  const [sortKey, setSortKey] = useState<SortKey>('latest')
+  const [sortKey, setSortKey] = useState<OverviewSortKey>('latest')
 
   const allRows = useMemo(() => buildChartOverview(data), [data])
   const dailyByChart = useMemo(() => {
@@ -104,7 +66,10 @@ export function OverviewPanel({
   }, [allRows, button, query])
 
   const summary = useMemo(() => summarizeOverview(filtered), [filtered])
-  const rows = useMemo(() => sortRows(filtered, sortKey), [filtered, sortKey])
+  const rows = useMemo(
+    () => sortOverviewRows(filtered, sortKey),
+    [filtered, sortKey],
+  )
   const sawSelection = useRef(false)
   useEffect(() => {
     if (!sawSelection.current) {
@@ -137,14 +102,12 @@ export function OverviewPanel({
             월간 일 최고기록(Daily Best) 그래프 · 최근 {DAILY_BEST_KEEP_DAYS}일
           </p>
         </div>
-        <div className="main-actions">
-          <button type="button" className="btn-ghost" onClick={onOpenImport}>
-            로그 가져오기
-          </button>
-          <button type="button" className="btn-ghost" onClick={onExport}>
-            데이터 폴더
-          </button>
-        </div>
+        <WorkspaceToolbar
+          onOpenImport={onOpenImport}
+          onExport={onExport}
+          recording={recording}
+          onRecordingChange={onRecordingChange}
+        />
       </header>
 
       <section className="overview-kpis" aria-label="분류">
@@ -201,7 +164,7 @@ export function OverviewPanel({
           <span>정렬</span>
           <select
             value={sortKey}
-            onChange={(e) => setSortKey(e.target.value as SortKey)}
+            onChange={(e) => setSortKey(e.target.value as OverviewSortKey)}
           >
             <option value="manual">사용자 지정 순서</option>
             <option value="dashboard">대시보드 순서</option>
@@ -224,7 +187,7 @@ export function OverviewPanel({
         {rows.length === 0 ? (
           <p className="muted overview-empty">
             {data.charts.length === 0
-              ? '아직 차트가 없습니다. LIVE·로그·차트 추가로 기록을 쌓아 보세요.'
+              ? '아직 차트가 없습니다. Insert 성과 등록·로그 가져오기·차트 추가로 기록을 쌓아 보세요.'
               : '필터에 맞는 차트가 없습니다.'}
           </p>
         ) : (

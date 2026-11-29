@@ -1,34 +1,48 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { lookupBest } from './lib/archiveApi'
-import { shouldFetchArchiveBest } from './lib/archiveRefresh'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lookupArchiveStanding, lookupBest } from './lib/archiveApi'
+import {
+  captureAccuracy,
+  captureButtonMode,
+  captureHasMaxCombo,
+  type CaptureResult,
+} from './lib/capture'
 import { compareChartOrder } from './lib/chartIdentity'
 import { AddChartModal } from './components/AddChartModal'
 import { ApiSetupModal } from './components/ApiSetupModal'
+import { DataRequiredModal } from './components/DataRequiredModal'
+import { apiDataReady } from './lib/apiData'
+import { clearLegacyStorage } from './lib/legacyStorage'
 import { BackupModal } from './components/BackupModal'
 import { ImportLogModal } from './components/ImportLogModal'
 import { AppTabs, type AppTabId } from './components/AppTabs'
+import { Sidebar } from './components/Sidebar'
 import { InfoPanel } from './components/InfoPanel'
-import { LiveBadge } from './components/LiveBadge'
 import { AiRecommendPanel } from './components/AiRecommendPanel'
+import { CaptureRegisterPanel } from './components/CaptureRegisterPanel'
 import { OverviewPanel } from './components/OverviewPanel'
 import { PlayPanel } from './components/PlayPanel'
-import { Sidebar } from './components/Sidebar'
-import {
-  applyTheme,
-  loadSettings,
-  saveSettings,
-  type ThemeMode,
-} from './lib/settings'
-import { pickBackupDir } from './lib/backup'
 import { scheduleAutoPersist } from './lib/autoPersist'
 import { useAppData } from './hooks/useAppData'
+import { useAppSettings } from './hooks/useAppSettings'
 import { useArchiveBests } from './hooks/useArchiveBests'
-import { useLiveBridge } from './hooks/useLiveBridge'
+import { useCaptureQueue } from './hooks/useCaptureQueue'
+import { useConfirmDialog } from './hooks/useConfirmDialog'
 import { useRecordFile } from './hooks/useRecordFile'
 import { useSongCatalog } from './hooks/useSongCatalog'
-import { chartFloorName, chartLevel } from './lib/songCatalog'
-import type { LiveBridgeEvent } from './types'
+import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
 import './App.css'
+
+const LAST_TAB_KEY = 'drillmax-last-tab'
+const TAB_IDS: AppTabId[] = ['overview', 'chart', 'capture', 'ai', 'info']
+
+function loadLastTab(): AppTabId {
+  try {
+    const saved = localStorage.getItem(LAST_TAB_KEY) as AppTabId | null
+    return saved && TAB_IDS.includes(saved) ? saved : 'overview'
+  } catch {
+    return 'overview'
+  }
+}
 
 export default function App() {
   const {
@@ -43,36 +57,92 @@ export default function App() {
     deleteChart,
     reorderCharts,
     addPlay,
+    acceptCaptureAchievement,
+    recordCaptureMiss,
     deletePlay,
     importLogPlays,
-    ingestLiveEvent,
     setArchiveBest,
     applyArchiveBests,
     importFromJsonText,
     replaceAll,
   } = useAppData()
-  const { songs, index: songIndex, status: catalogStatus } = useSongCatalog()
+  const {
+    songs,
+    index: songIndex,
+    status: catalogStatus,
+    refresh: refreshSongs,
+  } = useSongCatalog()
+  const {
+    settings,
+    setTheme,
+    saveCaptureOptions,
+    apiSetupOpen,
+    setApiSetupOpen,
+    backupOpen,
+    backupMsg,
+    openBackup,
+    closeBackup,
+    pickBackupFolder,
+    completeApiSetup,
+  } = useAppSettings()
 
-  const [settings, setSettings] = useState(() => loadSettings())
-  const [apiSetupOpen, setApiSetupOpen] = useState(() => !loadSettings().setupDone)
   const [addOpen, setAddOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
-  const [backupOpen, setBackupOpen] = useState(false)
-  const [backupMsg, setBackupMsg] = useState<string | null>(null)
-  const [liveEnabled, setLiveEnabled] = useState(true)
   const [recording, setRecording] = useState(false)
-  const [activeTab, setActiveTab] = useState<AppTabId>('overview')
+  // 마지막으로 보던 탭을 다음 실행에도 연다
+  const [activeTab, setActiveTab] = useState<AppTabId>(() => loadLastTab())
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_TAB_KEY, activeTab)
+    } catch {
+      /* 저장 못 해도 동작에는 상관없음 */
+    }
+  }, [activeTab])
+  const { notice, dialog: appDialog } = useConfirmDialog()
   const hydrated = useRecordFile(settings.backupDir, replaceAll)
-  const { archiveBestsRef, archivePendingRef, syncArchiveBests, refreshArchiveBest } =
-    useArchiveBests({
+  // 처음 설정 뒤 api-data의 서열표·행이봇 파일이 없어졌으면 다시 받게 한다 (앱에 든 예전 데이터로 돌아가지 않게)
+  const [missingData, setMissingData] = useState<{ songs: boolean; hang2bot: boolean } | null>(
+    null,
+  )
+  useEffect(() => {
+    if (!settings.setupDone) return
+    let alive = true
+    void apiDataReady().then((ready) => {
+      if (alive && (!ready.songs || !ready.hang2bot)) setMissingData(ready)
+    })
+    // 받은 데이터가 있으면 예전 브라우저 저장소 사본은 지운다
+    void clearLegacyStorage()
+    return () => {
+      alive = false
+    }
+  }, [settings.setupDone, settings.backupDir])
+  // V-Archive 기록은 곡 번호로 맞춘다 (동명곡 구분). 곡 목록이 늦게 와도 동기화를 다시 돌리지 않게 ref로 본다.
+  const songIndexRef = useRef(songIndex)
+  songIndexRef.current = songIndex
+  const songIdOf = useCallback(
+    (title: string) => findSongExact(songIndexRef.current, title)?.title,
+    [],
+  )
+  const applyArchiveBestsById = useCallback(
+    (bests: Map<string, number>) =>
+      applyArchiveBests(bests, (chart) => chart.titleId ?? songIdOf(chart.title)),
+    [applyArchiveBests, songIdOf],
+  )
+  const {
+    archiveBestsRef,
+    archiveMaxCombosRef,
+    syncArchiveBests,
+    refreshArchiveBest,
+    rememberArchiveSent,
+  } = useArchiveBests({
       setupDone: settings.setupDone,
       apiToken: settings.apiToken,
       nickname: settings.nickname,
       setArchiveBest,
-      applyArchiveBests,
+      applyArchiveBests: applyArchiveBestsById,
+      songIdOf,
     })
 
-  // Tauri: drillMax.json 자동 저장 (songs.json 정렬 레이블)
   useEffect(() => {
     if (!hydrated) return
     scheduleAutoPersist(data, {
@@ -82,11 +152,6 @@ export default function App() {
     })
   }, [data, settings.backupDir, settings.nickname, songs, hydrated])
 
-  const openBackup = useCallback(() => {
-    setBackupMsg(null)
-    setBackupOpen(true)
-  }, [])
-
   const openChartTab = useCallback(
     (id: string) => {
       setSelectedId(id)
@@ -95,53 +160,88 @@ export default function App() {
     [setSelectedId],
   )
 
-  useEffect(() => {
-    applyTheme(settings.theme)
-  }, [settings.theme])
+  /** Insert 결과의 V-Archive 현재 기록. 동명곡은 곡 목록에서 정식 이름·번호로 찾는다. */
+  const archiveStanding = (result: CaptureResult) => {
+    const bests = archiveBestsRef.current
+    const maxCombos = archiveMaxCombosRef.current
+    if (!bests || !maxCombos) return null
+    const title = result.title?.trim()
+    const button = captureButtonMode(result.button)
+    const difficulty = result.difficulty
+    if (!title || !button || !difficulty) return null
+    const song = findSongExact(songIndex, title)
+    return lookupArchiveStanding(
+      bests,
+      maxCombos,
+      button,
+      difficulty,
+      song?.name ?? title,
+      song?.title,
+    )
+  }
 
-  const setTheme = useCallback((theme: ThemeMode) => {
-    setSettings((prev) => {
-      const next = { ...prev, theme }
-      saveSettings(next)
-      return next
+  const {
+    captureQueue,
+    unimproved,
+    rejectUnimproved,
+    addUnimprovedToGraph,
+    rejectCapture,
+    acceptCapture,
+    markSentCaptures,
+    clearCaptures,
+    clearUnimproved,
+  } =
+    useCaptureQueue({
+      data,
+      recording,
+      recordCaptureMiss,
+      acceptCaptureAchievement,
+      onNotice: (message) => {
+        const unrecognized = message === '인식할 수 없는 창입니다'
+        void notice({
+          title: unrecognized ? '인식할 수 없는 창' : 'DrillMAX',
+          message: unrecognized
+            ? 'Freestyle 선택/결과 화면으로 보이지 않습니다.'
+            : message,
+        })
+      },
+      setActiveTab,
+      archiveStanding,
     })
-  }, [])
+
+  /** V-Archive 송신 성공: 송신됨으로 표시하고, 보낸 기록을 V-Archive 기준에 바로 반영한다. */
+  const onArchiveSent = (ids: string[]) => {
+    const drop = new Set(ids)
+    rememberArchiveSent(
+      captureQueue.flatMap((item) => {
+        const title = item.title?.trim()
+        const button = captureButtonMode(item.button)
+        const difficulty = item.difficulty
+        const score =
+          item.achievement != null
+            ? Math.round(item.achievement.effectiveRate) / 100
+            : captureAccuracy(item.rate)
+        if (!drop.has(item.id) || !title || !button || !difficulty || score == null) return []
+        const song = findSongExact(songIndex, title)
+        return [
+          {
+            button,
+            difficulty,
+            name: song?.name ?? title,
+            songId: song?.title,
+            score,
+            maxCombo: captureHasMaxCombo(score, item.combo),
+          },
+        ]
+      }),
+    )
+    markSentCaptures(ids)
+  }
 
   const knownTitles = useMemo(
     () => [...new Set(data.charts.map((c) => c.title))],
     [data.charts],
   )
-
-  const onLiveEvent = useCallback(
-    (ev: LiveBridgeEvent) => {
-      const { chartId, archiveBest } = ingestLiveEvent(ev)
-      if (!chartId) return ''
-      // 차트에 PB가 아직 없을 때만. 캐시에 있어도 차트 자신은 비어 있으면 조회한다.
-      if (
-        shouldFetchArchiveBest(ev.status, archiveBest) &&
-        !archivePendingRef.current.has(chartId)
-      ) {
-        archivePendingRef.current.add(chartId)
-        void refreshArchiveBest(
-          chartId,
-          ev.title,
-          ev.button,
-          ev.difficulty,
-          settings.nickname,
-        ).finally(() => {
-          archivePendingRef.current.delete(chartId)
-        })
-      }
-      return chartId
-    },
-    [ingestLiveEvent, refreshArchiveBest, settings.nickname],
-  )
-
-  const { health, bridgeUp } = useLiveBridge({
-    enabled: liveEnabled && settings.setupDone,
-    recording,
-    onEvent: onLiveEvent,
-  })
 
   const playCounts = useMemo(() => {
     const map: Record<string, number> = {}
@@ -152,13 +252,13 @@ export default function App() {
   }, [data.plays])
 
   const sortedCharts = useMemo(
-    () =>
-      [...data.charts].sort(compareChartOrder),
+    () => [...data.charts].sort(compareChartOrder),
     [data.charts],
   )
 
   return (
     <div className="app-shell">
+      {appDialog}
       <div className="bg-grid" aria-hidden />
       <Sidebar
         charts={sortedCharts}
@@ -172,22 +272,6 @@ export default function App() {
         onOpenApiSettings={() => setApiSetupOpen(true)}
         theme={settings.theme}
         onThemeChange={setTheme}
-        liveSlot={
-          <LiveBadge
-            enabled={liveEnabled}
-            onToggle={() => setLiveEnabled((v) => !v)}
-            recording={recording}
-            onRecordingChange={setRecording}
-            bridgeUp={bridgeUp}
-            clientOnline={health.clientOnline}
-            nickname={health.nickname || settings.nickname || null}
-            lastError={
-              !settings.setupDone
-                ? 'API 키 설정 필요'
-                : health.lastError
-            }
-          />
-        }
       />
       <div className="workspace">
         <AppTabs active={activeTab} onChange={setActiveTab} />
@@ -200,13 +284,17 @@ export default function App() {
             onOpenImport={() => setImportOpen(true)}
             onExport={openBackup}
             onReorder={reorderCharts}
+            recording={recording}
+            onRecordingChange={setRecording}
           />
         )}
         {activeTab === 'chart' && (
           <PlayPanel
             chart={selectedChart}
             level={selectedChart ? chartLevel(songIndex, selectedChart) : undefined}
-            floorName={selectedChart ? chartFloorName(songIndex, selectedChart) : undefined}
+            floorName={
+              selectedChart ? chartFloorName(songIndex, selectedChart) : undefined
+            }
             plays={selectedPlays}
             highest={highest}
             latestPlay={latestPlay}
@@ -226,11 +314,37 @@ export default function App() {
                 try {
                   importFromJsonText(String(reader.result ?? ''))
                 } catch {
-                  alert('JSON을 읽지 못했습니다.')
+                  void notice({
+                    title: '가져오기',
+                    message: 'JSON을 읽지 못했습니다.',
+                  })
                 }
               }
               reader.readAsText(file)
             }}
+            recording={recording}
+            onRecordingChange={setRecording}
+          />
+        )}
+        {activeTab === 'capture' && (
+          <CaptureRegisterPanel
+            shortcuts={settings.shortcuts}
+            captureDisplay={settings.captureDisplay}
+            results={captureQueue}
+            unimproved={unimproved}
+            onRejectUnimproved={rejectUnimproved}
+            onAddUnimprovedToGraph={addUnimprovedToGraph}
+            songIndex={songIndex}
+            onRefreshSongs={refreshSongs}
+            backupDir={settings.backupDir || undefined}
+            charts={data.charts}
+            plays={data.plays}
+            onSaveCaptureOptions={saveCaptureOptions}
+            onAccept={acceptCapture}
+            onReject={rejectCapture}
+            onSent={onArchiveSent}
+            onClearCaptures={clearCaptures}
+            onClearUnimproved={clearUnimproved}
           />
         )}
         {activeTab === 'ai' && (
@@ -254,6 +368,7 @@ export default function App() {
               button,
               difficulty,
               title,
+              songIdOf(title),
             )
             if (cached != null) setArchiveBest(id, cached)
             setActiveTab('chart')
@@ -281,6 +396,14 @@ export default function App() {
         }}
       />
 
+      {missingData && !apiSetupOpen && (
+        <DataRequiredModal
+          songsReady={missingData.songs}
+          hangReady={missingData.hang2bot}
+          onDownloadSongs={refreshSongs}
+          onDone={() => setMissingData(null)}
+        />
+      )}
       <ApiSetupModal
         open={apiSetupOpen}
         required={!settings.setupDone}
@@ -291,41 +414,18 @@ export default function App() {
         }
         onSave={async (apiToken, nickname) => {
           const resolved = await syncArchiveBests(apiToken, nickname)
-          const next = {
-            ...settings,
-            apiToken,
-            nickname: resolved || nickname,
-            setupDone: true,
-          }
-          saveSettings(next)
-          setSettings(next)
-          setApiSetupOpen(false)
+          completeApiSetup(apiToken, resolved || nickname)
         }}
+        onDownloadSongs={refreshSongs}
       />
 
       <BackupModal
         open={backupOpen}
         backupDir={settings.backupDir}
         message={backupMsg}
-        onClose={() => {
-          setBackupOpen(false)
-          setBackupMsg(null)
-        }}
+        onClose={closeBackup}
         onPickFolder={() => {
-          void (async () => {
-            try {
-              const dir = await pickBackupDir(settings.backupDir || undefined)
-              if (!dir) return
-              const next = { ...settings, backupDir: dir }
-              saveSettings(next)
-              setSettings(next)
-              setBackupMsg(`자동 저장 폴더: ${dir}\\drillMax.json`)
-            } catch (e) {
-              setBackupMsg(
-                e instanceof Error ? e.message : '폴더를 선택하지 못했습니다.',
-              )
-            }
-          })()
+          void pickBackupFolder()
         }}
       />
     </div>

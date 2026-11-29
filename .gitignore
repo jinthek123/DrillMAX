@@ -19,6 +19,10 @@ settings.cfg
 # local data / dumps
 dev-data/
 data/drillMax.json
+# 앱에서 받은 데이터 (최신 서열표·행이봇 상수)
+data/api-data/
+tmp_*.png
+# 머신 학습 스크린샷은 앱 레포 밖(DrillMAX-dev-data/machine-data)
 
 # logs / temp
 logs
@@ -39,3 +43,5 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+# 루트에 내보낸 기록 사본 (닉네임 포함)
+/drillMax.json

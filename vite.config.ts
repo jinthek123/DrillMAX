@@ -32,18 +32,13 @@ export default defineConfig(({ mode }) => {
       ignored: ['**/src-tauri/**'],
     },
     fs: {
-      allow: [rootDir, path.resolve(rootDir, '../DrillMAX-dev-data')],
+      allow: [rootDir],
     },
     proxy: {
       '/bridge': {
         target: 'http://127.0.0.1:5174',
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/bridge/, ''),
-      },
-      '/hang-proxy': {
-        target: 'https://djmax-bf8a54aa6ab0.herokuapp.com',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/hang-proxy/, ''),
       },
     },
   },

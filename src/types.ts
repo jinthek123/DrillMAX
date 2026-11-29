@@ -70,15 +70,3 @@ export interface ParsedLogPlay {
   maxCombo?: boolean
 }
 
-export interface LiveBridgeEvent {
-  id: string
-  at: string
-  time: string
-  status: '미갱신' | '성공'
-  button: ButtonMode
-  difficulty: Difficulty
-  title: string
-  accuracy: number
-  maxCombo?: boolean
-  raw: string
-}

@@ -1,0 +1,33 @@
+{
+  "titles": [
+    {
+      "title": "Alone",
+      "composers": ["Marshmello", "Nauts"]
+    },
+    {
+      "title": "Right Back",
+      "composers": ["Makou", "TANUKI"]
+    },
+    {
+      "title": "Showdown",
+      "composers": ["LeeZu", "Andy Lee"]
+    },
+    {
+      "title": "STOP",
+      "composers": ["3rd Coast", "SAINT MILLER"]
+    },
+    {
+      "title": "Urban Night",
+      "composers": ["Electronic Boutique", "hYO"]
+    },
+    {
+      "title": "Voyage",
+      "composers": ["makou", "SOPHI"]
+    },
+    {
+      "title": "Burn It Down",
+      "composers": ["Pure 100%", "P'sycho-Remi"],
+      "exactTitles": ["Burn It Down", "Burn it Down"]
+    }
+  ]
+}

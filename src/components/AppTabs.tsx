@@ -1,10 +1,17 @@
+import { Hang2botIcon } from './Hang2botLogo'
 import { Hang2botName } from './Hang2botName'
 
-export type AppTabId = 'overview' | 'chart' | 'ai' | 'info'
+export type AppTabId =
+  | 'overview'
+  | 'chart'
+  | 'capture'
+  | 'ai'
+  | 'info'
 
 const TABS: { id: AppTabId; label: string }[] = [
   { id: 'overview', label: '전체 성과' },
   { id: 'chart', label: '단일 곡 기록' },
+  { id: 'capture', label: '성과 등록' },
   { id: 'ai', label: '행이봇 x DrillMAX' },
   { id: 'info', label: 'INFO' },
 ]
@@ -26,6 +33,7 @@ export function AppTabs({ active, onChange }: AppTabsProps) {
         >
           {tab.id === 'ai' ? (
             <>
+              <Hang2botIcon />
               <Hang2botName />
               {' x DrillMAX'}
             </>

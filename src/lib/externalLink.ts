@@ -7,6 +7,6 @@ export function openExternalLink(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault()
   void openUrl(event.currentTarget.href).catch((error: unknown) => {
     const detail = error instanceof Error ? error.message : String(error)
-    window.alert(`링크를 열지 못했습니다.\n${detail}`)
+    console.warn(`[drillmax] 링크를 열지 못했습니다: ${detail}`)
   })
 }

@@ -1,383 +1,60 @@
+//! 앱 안의 로컬 서버 (127.0.0.1:5174).
+//! - `/proxy/*`: 웹뷰 CORS를 피해 V-ARCHIVE API(기록 조회·송신·곡 목록)를 중계한다.
+//! - `/hang/*`: 행이봇 상수 API를 중계한다 (읽기 전용).
+//! - `/dev/`: 개발자용 이미지 분석 페이지 (DrillMAX-dev-data가 있는 PC에서만).
+//! V-ARCHIVE 클라이언트(프로그램)는 쓰지 않는다: 앱 혼자 동작한다.
 use axum::{
     body::Body,
-    extract::{Path as AxumPath, Query, State},
+    extract::{DefaultBodyLimit, Path as AxumPath},
     http::{header, HeaderMap, Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{any, get},
+    routing::{any, get, post},
     Json, Router,
 };
 use bytes::Bytes;
 use once_cell::sync::Lazy;
-use regex::Regex;
-use serde::Serialize;
-use std::{
-    collections::HashSet,
-    path::{Path as FsPath, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
-use tokio::{process::Command, sync::Mutex, time::interval};
+use std::time::Duration;
 use tower_http::cors::{Any, CorsLayer};
 
 static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
     reqwest::Client::builder()
-        .user_agent("DrillMAX/1.2.2")
+        .user_agent(concat!("DrillMAX/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(30))
         .build()
         .expect("http client")
 });
 
-static PLAY_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(
-        r"\[(\d{2}:\d{2}:\d{2})\]\[(미갱신|성공)\](?:\[[^\]]*\])*(?:\([^)]*\))?\s*(\dB)\s+(NM|HD|MX|SC)\s+(.+?)\s*\((\d+(?:\.\d+)?)\s*%\)",
-    )
-    .expect("play regex")
-});
-
-/// 캡쳐 결과 배너: `4B SC 99.72% (MaxCombo)` / `(PerfectPlay)` 등
-static FLAG_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(
-        r"(?i)(\dB)\s+(NM|HD|MX|SC)\s+(\d+(?:\.\d+)?)\s*%\s*\(\s*(Max\s*Combo|Perfect\s*Play|PP|MC)\s*\)",
-    )
-    .expect("flag regex")
-});
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PlayEvent {
-    pub id: String,
-    pub at: String,
-    pub time: String,
-    pub status: String,
-    pub button: String,
-    pub difficulty: String,
-    pub title: String,
-    pub accuracy: f64,
-    pub max_combo: bool,
-    pub raw: String,
-}
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SnapshotPlay {
-    time: String,
-    status: String,
-    button: String,
-    difficulty: String,
-    title: String,
-    accuracy: f64,
-    max_combo: bool,
-    raw: String,
-}
-
-struct BridgeState {
-    events: Vec<PlayEvent>,
-    last_html: String,
-    last_fingerprint: String,
-    initialized: bool,
-    client_online: bool,
-    last_error: Option<String>,
-    nickname: Option<String>,
-    reader_path: PathBuf,
-}
-
-impl BridgeState {
-    fn new(reader_path: PathBuf) -> Self {
-        Self {
-            events: Vec::new(),
-            last_html: String::new(),
-            last_fingerprint: String::new(),
-            initialized: false,
-            client_online: false,
-            last_error: None,
-            nickname: None,
-            reader_path,
-        }
-    }
-}
-
-type Shared = Arc<Mutex<BridgeState>>;
-
-fn strip_html(html: &str) -> String {
-    let mut s = html.to_string();
-    let patterns = [
-        (r"(?is)<script[\s\S]*?</script>", " "),
-        (r"(?is)<style[\s\S]*?</style>", " "),
-        (r"(?i)<br\s*/?>", "\n"),
-        (r"(?i)</li>", "\n"),
-        (r"(?i)</p>", "\n"),
-        (r"(?i)</div>", "\n"),
-        (r"<[^>]+>", ""),
-    ];
-    for (pat, rep) in patterns {
-        if let Ok(re) = Regex::new(pat) {
-            s = re.replace_all(&s, rep).into_owned();
-        }
-    }
-    s.replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
-        .replace('\r', "")
-}
-
-/// (button, difficulty, accuracy*100 as i32) → max combo
-fn detect_max_combo_flags(text: &str) -> HashSet<(String, String, i32)> {
-    let mut out = HashSet::new();
-    for m in FLAG_RE.captures_iter(text) {
-        let Some(acc) = m.get(3).and_then(|g| g.as_str().parse::<f64>().ok()) else {
-            continue;
-        };
-        let key = (
-            m.get(1).unwrap().as_str().to_uppercase(),
-            m.get(2).unwrap().as_str().to_uppercase(),
-            (acc * 100.0).round() as i32,
-        );
-        out.insert(key);
-    }
-    out
-}
-
-fn parse_plays(text: &str) -> Vec<SnapshotPlay> {
-    let flags = detect_max_combo_flags(text);
-    PLAY_RE
-        .captures_iter(text)
-        .filter_map(|m| {
-            let accuracy = m.get(6)?.as_str().parse::<f64>().ok()?;
-            let accuracy = (accuracy * 100.0).round() / 100.0;
-            if accuracy <= 0.0 {
-                return None;
-            }
-            let button = m.get(3)?.as_str().to_string();
-            let difficulty = m.get(4)?.as_str().to_string();
-            let acc_key = (accuracy * 100.0).round() as i32;
-            let flagged = flags.contains(&(
-                button.to_uppercase(),
-                difficulty.to_uppercase(),
-                acc_key,
-            ));
-            let max_combo = flagged || accuracy >= 100.0;
-            Some(SnapshotPlay {
-                time: m.get(1)?.as_str().to_string(),
-                status: m.get(2)?.as_str().to_string(),
-                button,
-                difficulty,
-                title: m.get(5)?.as_str().trim().to_string(),
-                accuracy,
-                max_combo,
-                raw: m.get(0)?.as_str().to_string(),
-            })
-        })
-        .collect()
-}
-
-fn detect_nickname(text: &str) -> Option<String> {
-    let re1 = Regex::new(r"\[로그인 성공\]\s*([^\s]+)\s*님").ok()?;
-    if let Some(c) = re1.captures(text) {
-        return Some(c.get(1)?.as_str().to_string());
-    }
-    let re2 = Regex::new(r"([A-Za-z0-9_\-]{2,20})\s*님").ok()?;
-    re2.captures(text)
-        .and_then(|c| c.get(1).map(|m| m.as_str().to_string()))
-}
-
-fn fingerprint(plays: &[SnapshotPlay]) -> String {
-    plays
-        .iter()
-        .map(|p| {
-            format!(
-                "{}|{}|{}|{}|{}|{}|{}",
-                p.time,
-                p.status,
-                p.button,
-                p.difficulty,
-                p.title,
-                p.accuracy,
-                if p.max_combo { 1 } else { 0 }
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-async fn run_reader(reader: &FsPath) -> (i32, String, String) {
-    let mut cmd = Command::new(reader);
-    cmd.stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-
-    let mut child = match cmd.spawn() {
-        Ok(c) => c,
-        Err(e) => return (-1, String::new(), e.to_string()),
-    };
-
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
-
-    let (code, out, err) = tokio::join!(
-        async {
-            match child.wait().await {
-                Ok(s) => s.code().unwrap_or(-1),
-                Err(_) => -1,
-            }
-        },
-        async {
-            let mut buf = Vec::new();
-            if let Some(mut s) = stdout {
-                let _ = tokio::io::AsyncReadExt::read_to_end(&mut s, &mut buf).await;
-            }
-            String::from_utf8_lossy(&buf).into_owned()
-        },
-        async {
-            let mut buf = Vec::new();
-            if let Some(mut s) = stderr {
-                let _ = tokio::io::AsyncReadExt::read_to_end(&mut s, &mut buf).await;
-            }
-            String::from_utf8_lossy(&buf).into_owned()
-        }
-    );
-    (code, out, err)
-}
-
-async fn tick(state: &Shared) {
-    let reader = {
-        let g = state.lock().await;
-        g.reader_path.clone()
-    };
-    let (code, html, err) = run_reader(&reader).await;
-    let mut g = state.lock().await;
-    if code != 0 || html.is_empty() {
-        g.client_online = false;
-        g.last_error = Some(if err.is_empty() {
-            "V-ARCHIVE 클라이언트 로그를 읽지 못함".into()
-        } else {
-            err
-        });
-        return;
-    }
-    g.client_online = true;
-    g.last_error = None;
-    if html == g.last_html {
-        return;
-    }
-    g.last_html = html.clone();
-
-    let text = strip_html(&html);
-    if let Some(nick) = detect_nickname(&text) {
-        g.nickname = Some(nick);
-    }
-    let plays = parse_plays(&text);
-    let fp = fingerprint(&plays);
-
-    if !g.initialized {
-        g.initialized = true;
-        g.last_fingerprint = fp;
-        return;
-    }
-    if fp == g.last_fingerprint {
-        return;
-    }
-
-    let prev: HashSet<String> = g
-        .last_fingerprint
-        .split('\n')
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_string())
-        .collect();
-    g.last_fingerprint = fp;
-
-    let fresh: Vec<_> = plays
-        .into_iter()
-        .filter(|p| {
-            let key = format!(
-                "{}|{}|{}|{}|{}|{}|{}",
-                p.time,
-                p.status,
-                p.button,
-                p.difficulty,
-                p.title,
-                p.accuracy,
-                if p.max_combo { 1 } else { 0 }
-            );
-            !prev.contains(&key)
-        })
-        .collect();
-
-    for p in fresh.into_iter().rev() {
-        let id = format!(
-            "{}-{}-{}",
-            chrono::Utc::now().timestamp_millis(),
-            g.events.len(),
-            &uuid::Uuid::new_v4().to_string()[..5]
-        );
-        g.events.push(PlayEvent {
-            id,
-            at: chrono::Utc::now().to_rfc3339(),
-            time: p.time,
-            status: p.status,
-            button: p.button,
-            difficulty: p.difficulty,
-            title: p.title,
-            accuracy: p.accuracy,
-            max_combo: p.max_combo,
-            raw: p.raw,
-        });
-    }
-    if g.events.len() > 500 {
-        let drain = g.events.len() - 500;
-        g.events.drain(0..drain);
-    }
-}
-
-#[derive(serde::Deserialize)]
-struct EventsQuery {
-    since: Option<String>,
-}
-
-async fn health(State(state): State<Shared>) -> impl IntoResponse {
-    let g = state.lock().await;
-    Json(serde_json::json!({
-        "ok": true,
-        "clientOnline": g.client_online,
-        "nickname": g.nickname,
-        "lastError": g.last_error,
-        "eventCount": g.events.len(),
-    }))
-}
-
-async fn events(State(state): State<Shared>, Query(q): Query<EventsQuery>) -> impl IntoResponse {
-    let g = state.lock().await;
-    let list: Vec<_> = if let Some(since) = q.since {
-        g.events.iter().filter(|e| e.at > since).cloned().collect()
-    } else {
-        let start = g.events.len().saturating_sub(20);
-        g.events[start..].to_vec()
-    };
-    Json(serde_json::json!({
-        "clientOnline": g.client_online,
-        "nickname": g.nickname,
-        "lastError": g.last_error,
-        "events": list,
-        "serverTime": chrono::Utc::now().to_rfc3339(),
-    }))
-}
-
-async fn snapshot(State(state): State<Shared>) -> impl IntoResponse {
-    let g = state.lock().await;
-    let plays = parse_plays(&strip_html(&g.last_html));
-    Json(serde_json::json!({
-        "clientOnline": g.client_online,
-        "nickname": g.nickname,
-        "lastError": g.last_error,
-        "plays": plays,
-    }))
-}
-
 /// 웹뷰 CORS를 피하기 위해 V-ARCHIVE 요청을 로컬 브리지로 중계한다.
 async fn proxy_varchive(
     method: Method,
     AxumPath(path): AxumPath<String>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    relay("https://v-archive.net", method, path, uri, headers, body).await
+}
+
+/// 행이봇 상수 API (최신 행이봇 상수 불러오기). 읽기만 한다.
+const HANG2BOT_API: &str = "https://djmax-bf8a54aa6ab0.herokuapp.com";
+
+async fn proxy_hang2bot(
+    method: Method,
+    AxumPath(path): AxumPath<String>,
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
+    if method != Method::GET && method != Method::OPTIONS {
+        return StatusCode::METHOD_NOT_ALLOWED.into_response();
+    }
+    relay(HANG2BOT_API, method, path, uri, headers, Bytes::new()).await
+}
+
+/// `base/{path}?{query}`로 요청을 그대로 넘기고 응답을 돌려준다.
+async fn relay(
+    base: &str,
+    method: Method,
+    path: String,
     uri: Uri,
     headers: HeaderMap,
     body: Bytes,
@@ -402,7 +79,7 @@ async fn proxy_varchive(
         .query()
         .map(|q| format!("?{q}"))
         .unwrap_or_default();
-    let url = format!("https://v-archive.net/{path}{query}");
+    let url = format!("{base}/{path}{query}");
 
     let mut req = HTTP.request(method.clone(), &url);
     if let Some(auth) = headers.get(header::AUTHORIZATION) {
@@ -453,61 +130,78 @@ async fn proxy_varchive(
     }
 }
 
-pub async fn start_bridge(reader_path: PathBuf, port: u16, poll_ms: u64) -> Result<(), String> {
-    let state = Arc::new(Mutex::new(BridgeState::new(reader_path.clone())));
+/// 개발자용 이미지 분석 페이지 (`machine-data/image-solution/index.html`). 개발 PC에서만 열린다.
+async fn dev_page() -> Response {
+    match crate::capture::analyze_solution_page() {
+        Ok(html) => (
+            [
+                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
+            html,
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            "개발용 페이지는 DrillMAX-dev-data가 있는 PC에서만 열립니다.",
+        )
+            .into_response(),
+    }
+}
 
-    let poll_state = state.clone();
-    tokio::spawn(async move {
-        let mut tick_timer = interval(Duration::from_millis(poll_ms));
-        loop {
-            tick_timer.tick().await;
-            tick(&poll_state).await;
+/// 개발 페이지에서만 받는다: 다른 사이트가 이 PC의 인식 엔진을 돌리지 못하게.
+fn from_dev_page(headers: &HeaderMap, port: u16) -> bool {
+    match headers.get(header::ORIGIN).and_then(|o| o.to_str().ok()) {
+        None => true,
+        Some(origin) => {
+            origin == format!("http://localhost:{port}") || origin == format!("http://127.0.0.1:{port}")
         }
-    });
+    }
+}
 
+/// 올린 스크린샷 한 장(본문 = 이미지 파일 그대로)을 앱과 같은 경로로 분석한다.
+async fn dev_analyze(headers: HeaderMap, body: Bytes) -> Response {
+    if !from_dev_page(&headers, BRIDGE_PORT) {
+        return (StatusCode::FORBIDDEN, "개발 페이지에서만 쓸 수 있습니다.").into_response();
+    }
+    let result = tokio::task::spawn_blocking(move || crate::capture::analyze_image_bytes(&body)).await;
+    match result {
+        Ok(Ok(r)) => Json(r).into_response(),
+        Ok(Err(e)) => (StatusCode::BAD_REQUEST, e).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// 브리지 포트 (lib.rs의 start_bridge 호출과 같다)
+const BRIDGE_PORT: u16 = 5174;
+/// 개발 페이지에 올리는 스크린샷 최대 크기 (4K PNG도 들어가게)
+const DEV_UPLOAD_LIMIT: usize = 64 * 1024 * 1024;
+
+pub async fn start_bridge(port: u16) -> Result<(), String> {
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
 
     let app = Router::new()
-        .route("/api/health", get(health))
-        .route("/api/events", get(events))
-        .route("/api/snapshot", get(snapshot))
         .route("/proxy/{*path}", any(proxy_varchive))
-        .layer(cors)
-        .with_state(state);
+        .route("/hang/{*path}", any(proxy_hang2bot))
+        .route("/dev", get(dev_page))
+        .route("/dev/", get(dev_page))
+        .route(
+            "/dev/analyze",
+            post(dev_analyze).layer(DefaultBodyLimit::max(DEV_UPLOAD_LIMIT)),
+        )
+        .layer(cors);
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
         .await
         .map_err(|e| format!("브리지 포트 {port} bind 실패: {e}"))?;
 
-    eprintln!(
-        "[drillmax-bridge] http://127.0.0.1:{port} reader={}",
-        reader_path.display()
-    );
+    eprintln!("[drillmax-bridge] http://127.0.0.1:{port}");
 
     axum::serve(listener, app)
         .await
         .map_err(|e| format!("브리지 서버 오류: {e}"))?;
     Ok(())
-}
-
-pub fn resolve_reader_path(resource_dir: &FsPath) -> PathBuf {
-    let candidates = [
-        resource_dir.join("resources").join("IeHtmlReader.exe"),
-        resource_dir.join("IeHtmlReader.exe"),
-        resource_dir.join("bridge").join("IeHtmlReader.exe"),
-        // `tauri dev` — resource_dir ≈ src-tauri
-        resource_dir
-            .join("..")
-            .join("bridge")
-            .join("IeHtmlReader.exe"),
-    ];
-    for c in &candidates {
-        if c.is_file() {
-            return c.clone();
-        }
-    }
-    candidates[0].clone()
 }

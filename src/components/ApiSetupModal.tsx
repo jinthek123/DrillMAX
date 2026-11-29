@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { validateApiToken } from '../lib/archiveApi'
 import { openExternalLink } from '../lib/externalLink'
+import type { SongSyncStatus } from '../lib/songCatalog'
+import { DataDownloadSection } from './DataDownloadSection'
 
 interface ApiSetupModalProps {
   open: boolean
@@ -9,6 +11,8 @@ interface ApiSetupModalProps {
   required?: boolean
   onClose?: () => void
   onSave: (apiToken: string, nickname: string) => void | Promise<void>
+  /** V-Archive 서열표(songs.json) 받기 → data/api-data/songs.json. force면 1시간 제한 없이 */
+  onDownloadSongs: (force?: boolean) => Promise<SongSyncStatus>
 }
 
 export function ApiSetupModal({
@@ -18,17 +22,27 @@ export function ApiSetupModal({
   required = false,
   onClose,
   onSave,
+  onDownloadSongs,
 }: ApiSetupModalProps) {
   const [token, setToken] = useState(initialToken)
   const [nickname, setNickname] = useState(initialNickname)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
+  // 처음 설정(required)은 서열표·행이봇 상수를 지금 받아야 넘어갈 수 있다 (상수가 수시로 바뀌므로)
+  const [songsDone, setSongsDone] = useState(false)
+  const [hangDone, setHangDone] = useState(false)
+  const downloadsReady = !required || (songsDone && hangDone)
 
   if (!open) return null
 
   async function handleSave() {
     const t = token.trim()
+    if (!downloadsReady) {
+      setMsg('먼저 서열표와 행이봇 상수 데이터를 받아 주세요.')
+      setOk(false)
+      return
+    }
     if (!t) {
       setMsg('Open API 조회 토큰을 입력하세요.')
       setOk(false)
@@ -67,10 +81,9 @@ export function ApiSetupModal({
       >
         <h2 id="api-setup-title">V-ARCHIVE API 연동</h2>
         <p className="modal-hint">
-          클라이언트 로그만으로는 예전에 저장해 둔 최고기록(예: 99.67%)을 알 수
-          없습니다. V-ARCHIVE 마이페이지에서 발급한{' '}
-          <strong>Open API 조회 토큰</strong>을 넣으면 DrillMAX가 PB를
-          불러옵니다.
+          V-ARCHIVE 마이페이지에서 발급한 <strong>Open API 조회 토큰</strong>을
+          넣으면 DrillMAX가 V-ARCHIVE에 저장된 최고기록(PB)과 MC 여부를 불러와
+          성과 판정과 HR에 씁니다.
         </p>
 
         <ol className="setup-steps">
@@ -121,6 +134,20 @@ export function ApiSetupModal({
           <p className={`modal-msg${ok ? '' : ' error'}`}>{msg}</p>
         )}
 
+        <DataDownloadSection
+          required={required}
+          hint={
+            required
+              ? '상수는 수시로 바뀌므로 처음에는 두 가지를 모두 받아야 넘어갈 수 있습니다.'
+              : '받지 않으면 마지막으로 받은 데이터를 씁니다.'
+          }
+          onDownloadSongs={onDownloadSongs}
+          songsDone={songsDone}
+          hangDone={hangDone}
+          onSongsDone={() => setSongsDone(true)}
+          onHangDone={() => setHangDone(true)}
+        />
+
         <div className="modal-actions">
           {!required && onClose && (
             <button type="button" className="btn-ghost" onClick={onClose}>
@@ -130,7 +157,8 @@ export function ApiSetupModal({
           <button
             type="button"
             className="btn-primary"
-            disabled={busy || !token.trim()}
+            disabled={busy || !token.trim() || !downloadsReady}
+            title={downloadsReady ? undefined : '서열표와 행이봇 상수 데이터를 먼저 받아 주세요'}
             onClick={() => void handleSave()}
           >
             {busy ? '확인 중…' : '저장하고 PB 불러오기'}
