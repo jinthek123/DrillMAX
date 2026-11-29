@@ -110,6 +110,8 @@
 
 ### 전체 성과
 
+<img width="1920" height="1040" alt="1" src="https://github.com/user-attachments/assets/02ae4e8b-481a-4b6a-9ba3-e36ee705d13d" />
+
 등록한 모든 채보를 한 화면에서 비교합니다.
 
 | KPI | Description |
@@ -130,6 +132,8 @@
 
 ### 단일 곡 기록
 
+<img width="1920" height="1040" alt="2" src="https://github.com/user-attachments/assets/6d43e457-4f19-41ec-ba87-71f148573b97" />
+
 | Indicator | Description |
 |:--|:--|
 | **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽 |
@@ -142,6 +146,9 @@
 - 채보당 최근 30판 보관
 
 ### 성과 등록
+
+<img width="1920" height="1040" alt="3" src="https://github.com/user-attachments/assets/741b1c9f-ce87-4083-b19b-7144d12b54c1" />
+
 
 게임 화면에서 **Insert**를 누르면 화면을 읽어 카드로 쌓습니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 읽지 못하면 등록하지 않고 알려 줍니다(틀린 값을 기록하지 않습니다).
 
@@ -167,6 +174,9 @@
 - Free Match 결과창 (3인 이상 · 혼자 · 2인)
 
 ### 행이봇 × DrillMAX
+
+<img width="1920" height="1040" alt="4" src="https://github.com/user-attachments/assets/9bd7975f-9b17-4ba0-a6fd-bae96ff895a2" />
+
 
 [행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 패턴 상수로 가운데 채보를 기준으로 추천곡과 쉬는곡을 각각 5곡 보여 줍니다.
 
