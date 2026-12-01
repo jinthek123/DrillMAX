@@ -105,6 +105,10 @@ export function CaptureRegisterPanel({
   // 이미 송신한 카드는 남겨 두되(성과 이미지용) 다시 보내지 않는다
   const pendingCards = cards.filter((card) => !card.sent)
   const canSend = pendingCards.length > 0 && !sending
+  // 지금 성과 목록의 기록 갱신 수 (BEST 전체, 그중 MC·PP)
+  const bestCount = cards.filter((card) => card.isBest).length
+  const mcCount = cards.filter((card) => card.isBest && card.comboKind === 'MaxCombo').length
+  const ppCount = cards.filter((card) => card.isBest && card.comboKind === 'PerfectPlay').length
   const mainRef = useRef<HTMLElement>(null)
   const [exporting, setExporting] = useState(false)
   // 지금 보이는 목록(성과 또는 미갱신)을 그대로 한 장으로
@@ -268,6 +272,20 @@ export function CaptureRegisterPanel({
           <p className="eyebrow">DrillMAX → V-Archive</p>
           <h1>성과 등록</h1>
         </div>
+        <div className="capture-stats" aria-label="기록 갱신 수">
+          <div className="overview-kpi accent-best">
+            <span className="score-label">BEST</span>
+            <span className="score-value mono">{bestCount}</span>
+          </div>
+          <div className="overview-kpi accent-mc">
+            <span className="score-label">MC</span>
+            <span className="score-value mono">{mcCount}</span>
+          </div>
+          <div className="overview-kpi accent-pp">
+            <span className="score-label">PP</span>
+            <span className="score-value mono">{ppCount}</span>
+          </div>
+        </div>
         <div className="main-actions capture-register-actions">
           <button
             type="button"
@@ -305,7 +323,7 @@ export function CaptureRegisterPanel({
             type="button"
             className="btn-ghost"
             disabled={exporting || shownCards.length === 0}
-            title="지금 보이는 성과 카드를 한 장의 이미지(.jfif)로 성과 폴더에 저장"
+            title="지금 보이는 성과 카드를 한 장의 이미지(.png)로 성과 폴더에 저장"
             onClick={() => void exportImage()}
           >
             {exporting ? '저장 중…' : '이미지로 저장'}

@@ -4,6 +4,7 @@ import {
   captureAccuracy,
   captureButtonMode,
   captureHasMaxCombo,
+  type CaptureQueueItem,
   type CaptureResult,
 } from './lib/capture'
 import { compareChartOrder } from './lib/chartIdentity'
@@ -134,6 +135,7 @@ export default function App() {
     syncArchiveBests,
     refreshArchiveBest,
     rememberArchiveSent,
+    refreshButtonBests,
   } = useArchiveBests({
       setupDone: settings.setupDone,
       apiToken: settings.apiToken,
@@ -161,6 +163,8 @@ export default function App() {
   )
 
   /** Insert 결과의 V-Archive 현재 기록. 동명곡은 곡 목록에서 정식 이름·번호로 찾는다. */
+  // 성과 목록에 이미 있는 카드 (아직 V-Archive로 안 보낸 것 포함). 판정 때 V-Archive 기록과 함께 본다.
+  const captureQueueRef = useRef<CaptureQueueItem[]>([])
   const archiveStanding = (result: CaptureResult) => {
     const bests = archiveBestsRef.current
     const maxCombos = archiveMaxCombosRef.current
@@ -170,7 +174,7 @@ export default function App() {
     const difficulty = result.difficulty
     if (!title || !button || !difficulty) return null
     const song = findSongExact(songIndex, title)
-    return lookupArchiveStanding(
+    const standing = lookupArchiveStanding(
       bests,
       maxCombos,
       button,
@@ -178,6 +182,27 @@ export default function App() {
       song?.name ?? title,
       song?.title,
     )
+    // 같은 패턴의 앞선 성과 카드가 더 높으면(아직 송신 전이어도) 그 점수를 넘어야 달성이다.
+    // 예: 99.66% 카드가 있는데 98.37%를 또 Insert하면 미갱신.
+    const sameSong = (item: CaptureQueueItem) => {
+      if (captureButtonMode(item.button) !== button || item.difficulty !== difficulty) return false
+      const itemTitle = item.title?.trim()
+      if (!itemTitle) return false
+      const itemSong = findSongExact(songIndex, itemTitle)
+      return song && itemSong ? itemSong.title === song.title : itemTitle === title
+    }
+    let best = standing.best
+    let maxCombo = standing.maxCombo
+    for (const item of captureQueueRef.current) {
+      if (!sameSong(item)) continue
+      const rate = item.achievement?.effectiveRate ?? item.rate
+      if (typeof rate === 'number' && Number.isFinite(rate)) {
+        const accuracy = Math.round(rate) / 100
+        if (best == null || accuracy > best) best = accuracy
+        if (captureHasMaxCombo(accuracy, item.combo)) maxCombo = true
+      }
+    }
+    return { best, maxCombo }
   }
 
   const {
@@ -207,7 +232,13 @@ export default function App() {
       },
       setActiveTab,
       archiveStanding,
+      // 판정 전에 그 버튼의 V-Archive 기록을 다시 읽는다 (V-Archive에서 지운 기록도 바로 반영)
+      beforeJudge: (result) => {
+        const button = captureButtonMode(result.button)
+        return button ? refreshButtonBests(button) : Promise.resolve()
+      },
     })
+  captureQueueRef.current = captureQueue
 
   /** V-Archive 송신 성공: 송신됨으로 표시하고, 보낸 기록을 V-Archive 기준에 바로 반영한다. */
   const onArchiveSent = (ids: string[]) => {

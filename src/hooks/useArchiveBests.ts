@@ -4,6 +4,7 @@ import {
   fetchAllArchiveBests,
   lookupBest,
   archiveIdKey,
+  fetchButtonBests,
   resolveArchiveBest,
   type ArchiveBestMap,
   type ArchiveMaxComboSet,
@@ -89,6 +90,29 @@ export function useArchiveBests({
     [setArchiveBest, nickname],
   )
 
+  /**
+   * 버튼 하나의 V-Archive 기록을 다시 읽어 바꿔 끼운다.
+   * Insert 판정 직전에 불러, V-Archive에서 지우거나 바꾼 기록이 바로 반영되게 한다.
+   */
+  const tokenRef = useRef(apiToken)
+  tokenRef.current = apiToken
+  const nicknameRef = useRef(nickname)
+  nicknameRef.current = nickname
+  const refreshButtonBests = useCallback(async (button: ButtonMode) => {
+    const bests = archiveBestsRef.current
+    const mcs = archiveMaxCombosRef.current
+    if (!bests || !mcs || !tokenRef.current) return
+    const fresh = await fetchButtonBests(button, {
+      token: tokenRef.current,
+      nickname: nicknameRef.current || undefined,
+    })
+    const prefix = `${button}|`
+    for (const key of [...bests.keys()]) if (key.startsWith(prefix)) bests.delete(key)
+    for (const key of [...mcs]) if (key.startsWith(prefix)) mcs.delete(key)
+    for (const [key, score] of fresh.bests) bests.set(key, score)
+    for (const key of fresh.maxCombos) mcs.add(key)
+  }, [])
+
   /** V-Archive 송신에 성공한 기록을 바로 반영한다 (같은 플레이를 다시 달성으로 보지 않게). */
   const rememberArchiveSent = useCallback(
     (
@@ -125,5 +149,6 @@ export function useArchiveBests({
     syncArchiveBests,
     refreshArchiveBest,
     rememberArchiveSent,
+    refreshButtonBests,
   }
 }

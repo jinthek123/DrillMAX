@@ -21,6 +21,11 @@ const HEAD_H = HEAD_BASE + 26
 /** 마지막 카드 아래 ~ 바닥 출처 ~ 끝 */
 const FOOT_H = 58
 const JACKET = 64
+/** 제목 옆 DrillMAX 로고 (사이드바와 같은 앱 아이콘, public/app-icon.png) */
+const APP_ICON_URL = './app-icon.png'
+const LOGO_SIZE = 32
+/** 이미지 전체 모서리 둥글기 (1배 기준 px) */
+const IMAGE_RADIUS = 24
 const SCALE = 2
 
 interface Look {
@@ -126,7 +131,7 @@ function stamp(d: Date) {
 }
 
 /**
- * 성과 카드 전부를 한 장의 JPEG로 그린다.
+ * 성과 카드 전부를 한 장의 PNG(둥근 모서리)로 그린다.
  * `host`는 테마가 적용된 화면 안의 요소 (색을 읽을 때만 잠깐 붙였다 뗀다).
  */
 export async function renderAchievementImage(
@@ -146,17 +151,34 @@ export async function renderAchievementImage(
   ctx.scale(SCALE, SCALE)
   ctx.textBaseline = 'alphabetic'
 
-  // 바탕 (JPEG는 투명이 없으니 화면 바탕색으로 채운다)
+  // 바탕: 모서리를 둥글게 자른다 (PNG라 모서리 밖은 투명). 이후 그리는 것도 이 안에만 그려진다.
+  roundRect(ctx, 0, 0, WIDTH, height, IMAGE_RADIUS)
+  ctx.clip()
   ctx.fillStyle = isClear(look.page) ? '#1a1326' : look.page
   ctx.fillRect(0, 0, WIDTH, height)
 
-  // 머리: "with DrillMAX" (DrillMAX는 노란 강조색) · 오른쪽에 날짜·곡 수, 같은 기준선
+  // 머리: "Achievement with [로고] DrillMAX" · 오른쪽에 날짜·곡 수, 같은 기준선
   const when = stamp(now)
+  const logo = await loadImage(APP_ICON_URL)
   let hx = PAD + 2
+  ctx.fillStyle = look.get('title').color
+  ctx.font = `800 30px ${look.family}`
+  ctx.fillText('Achievement', hx, HEAD_BASE)
+  hx += ctx.measureText('Achievement').width + 10
   ctx.fillStyle = look.get('sub').color
   ctx.font = `500 20px ${look.family}`
   ctx.fillText('with', hx, HEAD_BASE)
-  hx += ctx.measureText('with').width + 9
+  hx += ctx.measureText('with').width + 10
+  if (logo) {
+    // 앱 아이콘 (사이드바 로고와 같은 그림), 글자 높이 가운데에 맞춘다
+    const top = HEAD_BASE - 26
+    ctx.save()
+    roundRect(ctx, hx, top, LOGO_SIZE, LOGO_SIZE, 8)
+    ctx.clip()
+    ctx.drawImage(logo, hx, top, LOGO_SIZE, LOGO_SIZE)
+    ctx.restore()
+    hx += LOGO_SIZE + 8
+  }
   ctx.fillStyle = look.get('eyebrow').color
   ctx.font = `800 30px ${look.family}`
   ctx.fillText('DrillMAX', hx, HEAD_BASE)
@@ -291,8 +313,7 @@ export async function renderAchievementImage(
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('이미지를 만들지 못했습니다'))),
-      'image/jpeg',
-      0.92,
+      'image/png',
     ),
   )
 }
@@ -306,7 +327,7 @@ export async function saveAchievementImage(
   backupDir?: string,
   now = new Date(),
 ): Promise<string> {
-  const name = `DrillMAX_성과_${stamp(now).file}.jfif`
+  const name = `DrillMAX_성과_${stamp(now).file}.png`
   if (!isTauri()) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')

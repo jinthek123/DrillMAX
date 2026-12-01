@@ -189,7 +189,7 @@ export function InfoPanel() {
             Insert로 읽었지만 달성이 아니었던 곡(최근 50개)을 보여 줍니다. ✓는 그래프에 [미갱신]으로 추가, ✕는 삭제입니다. 다시 누르면 성과 카드로 돌아갑니다.
           </Shot>
           <Shot demo={<ButtonDemo label="이미지로 저장" />} title="이미지로 저장">
-            지금 보이는 카드(성과 또는 미갱신)를 한 장의 이미지(.jfif)로 만들어 데이터 폴더의 성과 폴더에 저장하고, 탐색기에서 그 파일을 보여 줍니다.
+            지금 보이는 카드(성과 또는 미갱신)를 한 장의 이미지(.png)로 만들어 데이터 폴더의 성과 폴더에 저장하고, 탐색기에서 그 파일을 보여 줍니다.
           </Shot>
           <Shot demo={<ButtonDemo label="V-Archive 송신" primary />} title="V-Archive 송신">
             아직 보내지 않은 성과 카드를 V-ARCHIVE에 올립니다. API 키와 별개로 account.txt가 필요합니다. 동명곡(Alone 등)은 작곡가까지 맞춰 보냅니다.

@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.0-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.1-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -60,8 +60,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.0">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.0-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.1">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.1-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -70,7 +70,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.0_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.1_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -169,7 +169,7 @@
 |:--|:--|
 | ✓ / ✕ | 그래프에 등록 / 카드 삭제 |
 | **미갱신** | 달성이 아니었던 최근 50개. ✓로 그래프에 `[미갱신]` 추가 |
-| **이미지로 저장** | 보이는 카드 전체를 한 장의 `.jfif`로 데이터 폴더의 `성과` 폴더에 저장 |
+| **이미지로 저장** | 보이는 카드 전체를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
 | **V-Archive 송신** | 아직 보내지 않은 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
 | **톱니바퀴** | 성과 등록 단축키(기본 Insert), 캡쳐할 모니터, `account.txt` |
 | **휴지통** | 보이는 목록(성과 또는 미갱신) 일괄 삭제 |
@@ -190,7 +190,7 @@
 - 양옆 화살표, 끌기, 키보드 ← → 로 기준 곡을 넘깁니다.
 - 층 표기: `13.1 · 13.2 · 13.3` = 13층 하·중·상. 괄호는 기준 곡과의 칸 차이입니다. 예: 13.3에서 14.1은 `(+1)`, 13.1은 `(-2)`.
 - **추천곡**: 기준 층에서 3칸 이내, 패턴 태그(상수) 구성이 비슷한 곡
-- **쉬는곡**: 기준보다 2칸 아래 층 근처. 연타 1 이상, 따닥 2 이상인 곡은 제외
+- **쉬는곡**: 기준보다 5칸 아래 층(없으면 그보다 낮은 가장 가까운 층). 기준 곡이 2.2층 이하면 1층부터. 연타 1 이상, 따닥 2 이상인 곡은 제외
 - 상수가 없는 채보는 추천에서 빠지고 안내가 표시됩니다.
 - 목록 제목 옆 버튼으로 그 목록만 다시 뽑기
 - **최신 행이봇 상수 불러오기**: 하루 한 번, 마지막 반영 이후 바뀐 상수·설명과 새 곡만 받아 갱신
@@ -204,7 +204,7 @@
 | `drillMax.json` | 채보·플레이 기록 |
 | `api-data/songs.json` | 받은 V-ARCHIVE 서열표(곡 목록) |
 | `api-data/hang2bot_constant.json` | 받은 행이봇 상수 |
-| `성과/*.jfif` | 이미지로 저장한 성과 |
+| `성과/*.png` | 이미지로 저장한 성과 |
 
 데이터 폴더의 기본값은 설치 폴더 기준 `data/`이며, 전체 성과의 **데이터 폴더**에서 바꿀 수 있습니다.
 

@@ -47,7 +47,9 @@ export function CaptureCard({
 
   return (
     <article
-      className={`capture-card${card.isNewBest ? ' is-new-best' : ''}`}
+      className={`capture-card${card.isNewBest ? ' is-new-best' : ''}${
+        card.comboKind === 'PerfectPlay' ? ' is-pp' : card.comboKind === 'MaxCombo' ? ' is-mc' : ''
+      }`}
       aria-label="캡쳐 결과"
     >
       <div className="capture-card-song">

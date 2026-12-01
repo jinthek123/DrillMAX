@@ -185,25 +185,38 @@ export async function fetchAllArchiveBests(opts: {
   let nickname: string | null = null
 
   for (const button of BUTTONS) {
-    const result = await fetchButtonRecords(button, opts)
+    const result = await fetchButtonBests(button, opts)
     if (result.nickname) nickname = result.nickname
-    for (const r of result.records) {
-      const diff = String(r.pattern || '').toUpperCase() as Difficulty
-      if (!r.name || typeof r.score !== 'number') continue
-      if (!['NM', 'HD', 'MX', 'SC'].includes(diff)) continue
-      const score = Math.round(r.score * 100) / 100
-      const keys = [archiveKey(button, diff, r.name)]
-      if (typeof r.title === 'number') keys.push(archiveIdKey(button, diff, r.title))
-      const mc = Boolean(r.maxCombo) || score >= 100
-      for (const key of keys) {
-        const prev = bests.get(key)
-        if (prev == null || score > prev) bests.set(key, score)
-        if (mc) maxCombos.add(key)
-      }
-    }
+    for (const [key, score] of result.bests) bests.set(key, score)
+    for (const key of result.maxCombos) maxCombos.add(key)
   }
 
   return { nickname, bests, maxCombos }
+}
+
+/** 버튼 하나의 V-Archive 기록 (키는 모두 `버튼|…`로 시작). */
+export async function fetchButtonBests(
+  button: ButtonMode,
+  opts: { token?: string; nickname?: string },
+): Promise<{ nickname: string | null; bests: ArchiveBestMap; maxCombos: ArchiveMaxComboSet }> {
+  const bests: ArchiveBestMap = new Map()
+  const maxCombos: ArchiveMaxComboSet = new Set()
+  const result = await fetchButtonRecords(button, opts)
+  for (const r of result.records) {
+    const diff = String(r.pattern || '').toUpperCase() as Difficulty
+    if (!r.name || typeof r.score !== 'number') continue
+    if (!['NM', 'HD', 'MX', 'SC'].includes(diff)) continue
+    const score = Math.round(r.score * 100) / 100
+    const keys = [archiveKey(button, diff, r.name)]
+    if (typeof r.title === 'number') keys.push(archiveIdKey(button, diff, r.title))
+    const mc = Boolean(r.maxCombo) || score >= 100
+    for (const key of keys) {
+      const prev = bests.get(key)
+      if (prev == null || score > prev) bests.set(key, score)
+      if (mc) maxCombos.add(key)
+    }
+  }
+  return { nickname: result.nickname, bests, maxCombos }
 }
 
 export async function fetchArchiveBest(

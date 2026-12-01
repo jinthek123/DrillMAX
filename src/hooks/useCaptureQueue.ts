@@ -15,6 +15,9 @@ import {
   type CaptureResult,
 } from '../lib/capture'
 import type { ArchiveStandingLookup } from '../lib/capture/captureRouting'
+
+/** 판정 전에 V-Archive 기록을 다시 읽을 때 최대로 기다리는 시간 */
+const BEFORE_JUDGE_TIMEOUT_MS = 3000
 import type { AppData } from '../types'
 
 interface UseCaptureQueueOptions {
@@ -26,6 +29,8 @@ interface UseCaptureQueueOptions {
   setActiveTab: (tab: AppTabId) => void
   /** V-Archive 기준 달성 판정에 쓰는 현재 기록 (못 받았으면 null → 로컬 기준) */
   archiveStanding: ArchiveStandingLookup
+  /** 판정 직전에 할 일 (그 버튼의 V-Archive 기록 다시 읽기). 실패하거나 늦으면 그냥 판정한다. */
+  beforeJudge?: (result: CaptureResult) => Promise<void>
 }
 
 export function useCaptureQueue({
@@ -36,6 +41,7 @@ export function useCaptureQueue({
   onNotice,
   setActiveTab,
   archiveStanding,
+  beforeJudge,
 }: UseCaptureQueueOptions) {
   const [captureQueue, setCaptureQueue] = useState<CaptureQueueItem[]>(() =>
     loadCaptureQueue(),
@@ -56,9 +62,23 @@ export function useCaptureQueue({
   setTabRef.current = setActiveTab
   const standingRef = useRef(archiveStanding)
   standingRef.current = archiveStanding
+  const beforeJudgeRef = useRef(beforeJudge)
+  beforeJudgeRef.current = beforeJudge
 
   useEffect(() => {
     return subscribeCaptureResult((result) => {
+      void judgeAfterRefresh(result)
+    })
+
+    async function judgeAfterRefresh(result: CaptureResult) {
+      // V-Archive에서 지우거나 바꾼 기록이 있을 수 있으니 그 버튼 기록을 먼저 다시 읽는다 (최대 3초)
+      const before = beforeJudgeRef.current
+      if (before) {
+        await Promise.race([
+          before(result).catch(() => {}),
+          new Promise<void>((resolve) => setTimeout(resolve, BEFORE_JUDGE_TIMEOUT_MS)),
+        ])
+      }
       const { charts, plays } = dataRef.current
       const recordingNow = recordingRef.current
       const graphChartId = recordingNow
@@ -101,7 +121,7 @@ export function useCaptureQueue({
         )
         setTabRef.current(action.tab)
       }
-    })
+    }
   }, [])
 
   useEffect(() => {

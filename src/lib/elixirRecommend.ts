@@ -5,12 +5,14 @@ import type { ButtonMode, Difficulty } from '../types'
 // 층 거리는 모두 "칸" 단위다. 층 이름 12.1·12.2·12.3은 12층 하·중·상이고 13.3 다음 칸은 14.1이다.
 /** 추천곡: 기준 곡에서 위아래 이 칸 수까지 */
 const FLOOR_LIMIT = 3
-/** 쉬는곡: 기준 곡보다 이 칸 수 아래에서 고른다 */
-const REST_FLOOR_DROP = 2
+/** 쉬는곡: 기준 곡보다 이 칸 수 아래(또는 그보다 낮은 가장 가까운 층)에서 고른다 */
+const REST_FLOOR_DROP = 5
+/** 기준 곡이 이 층 이하(22 = 2.2층)면 쉬는곡을 가장 낮은 층(1층)부터 고른다 (-5칸이 1.1층 아래로 내려가서) */
+const REST_FROM_BOTTOM_FLOOR = 22
 const PICK_SIZE = 5
 const REST_SIZE = 5
 const REST_LOWER_COUNT = 2
-/** 쉬는곡 보조 층: 쉬는곡 층에서 이 칸 수 안의 더 낮은 층만 */
+/** 쉬는곡 보조 층: 쉬는곡 층에서 이 칸 수 안의 다음 층 (보통 더 낮은 층, 1층부터 고를 때는 바로 위 층) */
 const REST_LOWER_SPAN = 3
 
 /** 층 값(131 = 13.1층) → 칸 번호. 12.3 다음이 13.1이 되도록 하·중·상 세 칸씩 센다. */
@@ -208,6 +210,16 @@ function toPick(seedTags: Map<string, number>, row: RankedSong): RecommendPick {
   }
 }
 
+/** `step`보다 높은 칸 중 가장 낮은 칸. */
+function nextStepAbove(rows: RankedSong[], step: number): number | null {
+  let nearest: number | null = null
+  for (const row of rows) {
+    if (row.step <= step) continue
+    if (nearest == null || row.step < nearest) nearest = row.step
+  }
+  return nearest
+}
+
 /** `step` 이하(below면 미만)인 칸 중 가장 높은 칸. */
 function nearestStep(rows: RankedSong[], step: number, below: boolean): number | null {
   let nearest: number | null = null
@@ -255,15 +267,29 @@ export function recommendForChart(
           rollRandom(seedSong.title, seedSong.pattern, pickRoll, 1),
         )
   ).slice(0, PICK_SIZE)
-  const restAnchor = nearestStep(ranked, floorStep(seedSong.floor) - REST_FLOOR_DROP, false)
-  const restFloor =
-    restAnchor == null ? null : (nearestStep(ranked, restAnchor, true) ?? restAnchor)
-  const lowerCandidate = restFloor == null ? null : nearestStep(ranked, restFloor, true)
+  // 쉬는곡 층: 기준에서 5칸 아래(없으면 그보다 낮은 가장 가까운 층).
+  // 기준이 2.2층 이하면 5칸 아래가 1층보다 낮아서 가장 낮은 층(1층)부터 고르고, 보조 층은 그 바로 위 층.
+  const fromBottom = seedSong.floor <= REST_FROM_BOTTOM_FLOOR
+  const bottomStep = ranked.reduce<number | null>(
+    (low, row) => (low == null || row.step < low ? row.step : low),
+    null,
+  )
+  const restFloor = fromBottom
+    ? bottomStep
+    : nearestStep(ranked, floorStep(seedSong.floor) - REST_FLOOR_DROP, false)
+  const otherCandidate =
+    restFloor == null
+      ? null
+      : fromBottom
+        ? nextStepAbove(ranked, restFloor)
+        : nearestStep(ranked, restFloor, true)
   const lowerFloor =
     restFloor != null &&
-    lowerCandidate != null &&
-    restFloor - lowerCandidate <= REST_LOWER_SPAN
-      ? lowerCandidate
+    otherCandidate != null &&
+    Math.abs(restFloor - otherCandidate) <= REST_LOWER_SPAN &&
+    // 바닥부터 고를 때 보조 층이 기준 곡 층에 닿으면 쉬는곡이 아니다
+    !(fromBottom && otherCandidate >= floorStep(seedSong.floor))
+      ? otherCandidate
       : null
   const restRoll = rolls?.rests ?? 0
   const pickRest = (pool: RankedSong[], count: number, salt: number) => {
