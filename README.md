@@ -193,7 +193,10 @@
 | 버서스 라운드 결과 | 가운데 패널 | 왼쪽 패널 | 가운데 패널 |
 | 버서스 최종 결과 | 왼쪽 점수 | 왼쪽 점수 | 오른쪽 점수 |
 
-### HJMJ 성과
+### HARD JUDGEMENT, MAX JUDGEMENT 성과
+
+<img width="2560" height="1390" alt="image" src="https://github.com/user-attachments/assets/819e9a4e-8d30-46d1-8d2c-1a772417ca81" />
+
 
 하드 판정(**하판**, HJ) · 맥스 판정(**맥저**, MJ) 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서 일반 성과 · V-ARCHIVE 송신과 섞지 않습니다. 난이도 HD(HARD)와는 다른 것입니다.
 
