@@ -3,6 +3,8 @@ import type { ButtonMode, Difficulty } from '../../types'
 import { isTauri } from '../bridgeUrl'
 
 export type CaptureCombo = 'PerfectPlay' | 'MaxCombo' | 'None'
+/** 판정 모드. 판정 뱃지가 있는 화면(라운드 결과)에서만 온다. 없으면 노말. */
+export type CaptureJudgement = 'NORMAL' | 'HARD' | 'MAX'
 
 /** 네이티브 캡쳐 인식 결과 (`capture-result` 이벤트). Type1/Type2 공통 페이로드. */
 export interface CaptureResult {
@@ -14,6 +16,7 @@ export interface CaptureResult {
   /** 정확도 × 100 (`99.86%` → 9986) */
   rate: number | null
   combo: CaptureCombo | null
+  judgement?: CaptureJudgement
 }
 
 /** 로컬 그래프 [달성] 또는 V-Archive 미송신으로 큐에 들어온 캡쳐 메타. */
@@ -40,6 +43,8 @@ export const CAPTURE_NOTICE_EVENT = 'capture-notice'
 const CAPTURE_QUEUE_KEY = 'drillmax-capture-queue-v1'
 /** Insert로 인식했지만 기록 갱신이 아니었던 캡쳐 (미갱신 목록). */
 const CAPTURE_UNIMPROVED_KEY = 'drillmax-capture-unimproved-v1'
+/** 하드(HJ) · 맥스(MJ) 판정 캡쳐. 노말 그래프·V-Archive 송신과 따로 둔다. */
+const CAPTURE_JUDGED_KEY = 'drillmax-capture-judged-v1'
 /** 등록 대기 큐 상한. 넘치면 오래된 것부터 자른다. */
 export const CAPTURE_QUEUE_LIMIT = 50
 
@@ -107,6 +112,10 @@ function asCombo(value: unknown): CaptureCombo | null {
     : null
 }
 
+function asJudgement(value: unknown): CaptureJudgement | undefined {
+  return value === 'HARD' || value === 'MAX' || value === 'NORMAL' ? value : undefined
+}
+
 function asQueueItem(value: unknown): CaptureQueueItem | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Record<string, unknown>
@@ -148,6 +157,7 @@ function asQueueItem(value: unknown): CaptureQueueItem | null {
         : undefined,
     rate,
     combo: asCombo(row.combo),
+    judgement: asJudgement(row.judgement),
     achievement,
     alreadyOnGraph: row.alreadyOnGraph === true ? true : undefined,
     archiveSent: row.archiveSent === true ? true : undefined,
@@ -162,6 +172,30 @@ export function saveCaptureQueue(queue: CaptureQueueItem[]): void {
   saveQueue(CAPTURE_QUEUE_KEY, queue)
 }
 
+/** 하드 · 맥스 판정이면 true. 이런 캡쳐는 노말 그래프에 넣거나 V-Archive로 보내지 않는다. */
+export function isJudgedCapture(item: Pick<CaptureResult, 'judgement'>): boolean {
+  return item.judgement === 'HARD' || item.judgement === 'MAX'
+}
+
+export function loadJudgedCaptures(): CaptureQueueItem[] {
+  return loadQueue(CAPTURE_JUDGED_KEY)
+}
+
+export function saveJudgedCaptures(queue: CaptureQueueItem[]): void {
+  saveQueue(CAPTURE_JUDGED_KEY, queue)
+}
+
+/** 하드 · 맥스 판정 미갱신 캡쳐 */
+const CAPTURE_JUDGED_UNIMPROVED_KEY = 'drillmax-capture-judged-unimproved-v1'
+
+export function loadJudgedUnimproved(): CaptureQueueItem[] {
+  return loadQueue(CAPTURE_JUDGED_UNIMPROVED_KEY)
+}
+
+export function saveJudgedUnimproved(queue: CaptureQueueItem[]): void {
+  saveQueue(CAPTURE_JUDGED_UNIMPROVED_KEY, queue)
+}
+
 export function loadUnimprovedCaptures(): CaptureQueueItem[] {
   return loadQueue(CAPTURE_UNIMPROVED_KEY)
 }
@@ -170,7 +204,21 @@ export function saveUnimprovedCaptures(queue: CaptureQueueItem[]): void {
   saveQueue(CAPTURE_UNIMPROVED_KEY, queue)
 }
 
-function loadQueue(key: string): CaptureQueueItem[] {
+/**
+ * HJ · MJ 보관함: ✓로 등록한 하판 · 맥저 성과 카드.
+ * V-Archive가 판정 모드 기록을 받게 될 때까지 임시로 모아 둔다. 개수 제한 없음.
+ */
+const CAPTURE_JUDGED_ARCHIVE_KEY = 'drillmax-capture-judged-archive-v1'
+
+export function loadJudgedArchive(): CaptureQueueItem[] {
+  return loadQueue(CAPTURE_JUDGED_ARCHIVE_KEY, Number.POSITIVE_INFINITY)
+}
+
+export function saveJudgedArchive(items: CaptureQueueItem[]): void {
+  saveQueue(CAPTURE_JUDGED_ARCHIVE_KEY, items, Number.POSITIVE_INFINITY)
+}
+
+function loadQueue(key: string, limit: number = CAPTURE_QUEUE_LIMIT): CaptureQueueItem[] {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return []
@@ -179,17 +227,17 @@ function loadQueue(key: string): CaptureQueueItem[] {
     return parsed
       .map(asQueueItem)
       .filter((item): item is CaptureQueueItem => item != null)
-      .slice(0, CAPTURE_QUEUE_LIMIT)
+      .slice(0, limit)
   } catch {
     return []
   }
 }
 
-function saveQueue(key: string, queue: CaptureQueueItem[]): void {
+function saveQueue(key: string, queue: CaptureQueueItem[], limit: number = CAPTURE_QUEUE_LIMIT): void {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify(queue.slice(0, CAPTURE_QUEUE_LIMIT)),
+      JSON.stringify(queue.slice(0, limit)),
     )
   } catch (e) {
     console.warn('[drillmax] capture queue save:', e)

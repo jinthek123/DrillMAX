@@ -66,6 +66,87 @@ pub fn read_roi6(engine: &Engine, frame: &RoiFrame, screen: Option<&RgbaImage>) 
     read_roi_fields(engine, frame, screen, COMPOSER_ROI6)
 }
 
+pub fn read_roi8(engine: &Engine, frame: &RoiFrame, screen: Option<&RgbaImage>) -> Roi1Values {
+    read_roi_fields(engine, frame, screen, COMPOSER_ROI8)
+}
+
+pub fn read_roi8_c(engine: &Engine, frame: &RoiFrame, screen: Option<&RgbaImage>) -> Roi1Values {
+    read_roi_fields(engine, frame, screen, COMPOSER_ROI8_C)
+}
+
+/// 라운드 결과(versus 인게임) 패널인지. 빨간 `ROUND N` 띠(색)를 먼저 보고, 맞을 때만 `ROUND` 글자를 OCR한다.
+/// `left_panel`: 기어 C 화면처럼 패널이 왼쪽에 있으면 true.
+pub fn looks_like_round_result(engine: &Engine, screen: &RgbaImage, left_panel: bool) -> bool {
+    let rect = if left_panel { roi::ROUND_HEADER_LEFT } else { roi::ROUND_HEADER_CENTER };
+    round_band_red_ratio(screen, rect) >= ROUND_BAND_RED_MIN && header_contains(engine, screen, rect, "ROUND")
+}
+
+/// 판정 뱃지 색 비율 문턱. 뱃지가 있으면 0.2~0.5, 없으면 0이었다.
+const JUDGEMENT_COLOR_MIN: f64 = 0.08;
+
+/// 판정 뱃지: 빨간 바탕 `HARD JUDGEMENT` → HARD, 보라 바탕 `MAX JUDGEMENT` → MAX, 없으면 NORMAL.
+/// BGA가 빨갛거나 보라색으로 비칠 때가 있어, 색이 걸리면 글자도 읽어 확인한다 (색이 없으면 OCR 없음).
+pub(crate) fn judgement_from_badge(engine: &Engine, crop: &RgbaImage) -> &'static str {
+    let Some(by_color) = judgement_color(crop) else {
+        return "NORMAL";
+    };
+    // 원본 → 2배 순으로 읽는다. 둘 다 `HARD`·`MAX`·`JUDG*`가 안 보이면 뱃지가 아니라 BGA 색이다.
+    first_at_scales(crop, &[1, 2], |image| {
+        let text: String = engine
+            .general_text(image)?
+            .to_ascii_uppercase()
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .collect();
+        if text.contains("HARD") {
+            Some("HARD")
+        } else if text.contains("MAX") {
+            Some("MAX")
+        } else if text.contains("JUDG") || text.contains("EMENT") {
+            // 판정 글자는 보이는데 HARD/MAX만 깨졌으면 색을 따른다.
+            Some(by_color)
+        } else {
+            None
+        }
+    })
+    .unwrap_or("NORMAL")
+}
+
+/// 판정 뱃지 색만 본 결과. 빨강·보라가 문턱 아래면 None.
+fn judgement_color(crop: &RgbaImage) -> Option<&'static str> {
+    let total = (crop.width() * crop.height()).max(1) as f64;
+    let (mut red, mut purple) = (0_u32, 0_u32);
+    for p in crop.pixels() {
+        let (r, g, b) = (p[0] as f64 / 255.0, p[1] as f64 / 255.0, p[2] as f64 / 255.0);
+        let max = r.max(g).max(b);
+        let min = r.min(g).min(b);
+        if max < 0.45 || max - min < 0.5 * max {
+            continue; // 어둡거나 채도가 낮다
+        }
+        let d = max - min;
+        let hue = if max == r {
+            60.0 * (((g - b) / d).rem_euclid(6.0))
+        } else if max == g {
+            60.0 * ((b - r) / d + 2.0)
+        } else {
+            60.0 * ((r - g) / d + 4.0)
+        };
+        if !(15.0..330.0).contains(&hue) {
+            red += 1;
+        } else if (270.0..330.0).contains(&hue) {
+            purple += 1;
+        }
+    }
+    let (red, purple) = (red as f64 / total, purple as f64 / total);
+    if red.max(purple) < JUDGEMENT_COLOR_MIN {
+        None
+    } else if red > purple {
+        Some("HARD")
+    } else {
+        Some("MAX")
+    }
+}
+
 /// Free Match 2인 결과창 Type6. 왼쪽 위에 `4B TUNES`처럼 버튼 헤더가 있다.
 /// Freestyle 결과창의 `5 BUTTON TUNES`와 헷갈리지 않게 `BUTTON`이 있으면 제외한다.
 /// 왼쪽 헤더가 마우스 커서 등에 가려지면 오른쪽 플레이어 헤더도 본다.

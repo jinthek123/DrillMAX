@@ -12,6 +12,8 @@
     "allow-list-capture-displays",
     "allow-set-capture-display",
     "allow-use-song-catalog-file",
+    "allow-set-gear",
+    "allow-set-hard-judgement",
     "global-shortcut:allow-is-registered",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",

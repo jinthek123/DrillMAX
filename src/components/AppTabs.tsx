@@ -1,3 +1,4 @@
+import { JudgementChip } from './JudgementChips'
 import { Hang2botIcon } from './Hang2botLogo'
 import { Hang2botName } from './Hang2botName'
 
@@ -7,11 +8,14 @@ export type AppTabId =
   | 'capture'
   | 'ai'
   | 'info'
+  /** HJMJ 성과: 하판 · 맥저 성과 (일반 성과 등록과 따로) */
+  | 'judgement'
 
 const TABS: { id: AppTabId; label: string }[] = [
   { id: 'overview', label: '전체 성과' },
   { id: 'chart', label: '단일 곡 기록' },
-  { id: 'capture', label: '성과 등록' },
+  { id: 'capture', label: '일반 성과 등록' },
+  { id: 'judgement', label: 'HJMJ 성과' },
   { id: 'ai', label: '행이봇 x DrillMAX' },
   { id: 'info', label: 'INFO' },
 ]
@@ -28,7 +32,9 @@ export function AppTabs({ active, onChange }: AppTabsProps) {
         <button
           key={tab.id}
           type="button"
-          className={`app-tab${tab.id === 'info' ? ' app-tab-end' : ''}${active === tab.id ? ' active' : ''}`}
+          className={`app-tab${tab.id === 'info' ? ' app-tab-end' : ''}${
+            active === tab.id ? ' active' : ''
+          }`}
           onClick={() => onChange(tab.id)}
         >
           {tab.id === 'ai' ? (
@@ -37,6 +43,12 @@ export function AppTabs({ active, onChange }: AppTabsProps) {
               <Hang2botName />
               {' x DrillMAX'}
             </>
+          ) : tab.id === 'judgement' ? (
+            <span className="app-tab-judgement">
+              <JudgementChip kind="HARD" />
+              <JudgementChip kind="MAX" />
+              성과
+            </span>
           ) : (
             tab.label
           )}

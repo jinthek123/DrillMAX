@@ -1,14 +1,24 @@
-import type { ButtonMode, Chart, Difficulty } from '../types'
+import type { ButtonMode, Chart, Difficulty, JudgementCode } from '../types'
 
+/** 차트의 판정 모드 (0 = 노말, 1 = 하판, 2 = 맥저) */
+export function chartJudgement(chart: Pick<Chart, 'judgement'>): JudgementCode {
+  return chart.judgement === 1 || chart.judgement === 2 ? chart.judgement : 0
+}
+
+/** 곡·버튼·난이도·판정 모드가 같은 차트. 판정 모드를 안 주면 노말 차트만 찾는다. */
 export function findChart(
   charts: Chart[],
   title: string,
   button: ButtonMode,
   difficulty: Difficulty,
+  judgement: JudgementCode = 0,
 ): Chart | undefined {
   return charts.find(
     (c) =>
-      c.title === title && c.button === button && c.difficulty === difficulty,
+      c.title === title &&
+      c.button === button &&
+      c.difficulty === difficulty &&
+      chartJudgement(c) === judgement,
   )
 }
 
@@ -27,14 +37,17 @@ export function createChart(
   button: ButtonMode,
   difficulty: Difficulty,
   id: string = crypto.randomUUID(),
+  judgement: JudgementCode = 0,
 ): Chart {
-  return {
+  const chart: Chart = {
     id,
     title,
     button,
     difficulty,
     createdAt: new Date().toISOString(),
   }
+  if (judgement === 1 || judgement === 2) chart.judgement = judgement
+  return chart
 }
 
 /** 동일 곡·점수·근접 시각 플레이인지 (로그/LIVE 중복 스킵) */

@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 import { AppTabs, type AppTabId } from './AppTabs'
 import { CaptureCard } from './CaptureCard'
 import { GearIcon } from './CaptureRegisterPanel'
+import { GearSwitch } from './GearSwitch'
+import { JudgementChip } from './JudgementChips'
 import { jacketSrcForId } from '../lib/jacketSrc'
 import type { CaptureCardView } from '../lib/capture'
 import { RecordToggle } from './RecordToggle'
@@ -232,6 +234,39 @@ export function GearDemo() {
       <button type="button" className="btn-icon">
         <GearIcon />
       </button>
+    </Demo>
+  )
+}
+
+/** 성과 등록: GEAR L · C · R 스위치 */
+export function GearSwitchDemo() {
+  return (
+    <Demo>
+      <GearSwitch gear="L" onChange={noop} />
+    </Demo>
+  )
+}
+
+/** HJMJ 성과: HARD JUDGEMENT 체크(켜진 모습) */
+export function HardJudgementDemo() {
+  return (
+    <Demo>
+      <label className="right-gear-check hard-judgement-check">
+        <input type="checkbox" checked readOnly />
+        HARD JUDGEMENT
+      </label>
+    </Demo>
+  )
+}
+
+/** HJMJ 성과: HJ · MJ 뱃지 */
+export function JudgementChipsDemo() {
+  return (
+    <Demo>
+      <span className="app-tab-judgement">
+        <JudgementChip kind="HARD" />
+        <JudgementChip kind="MAX" />
+      </span>
     </Demo>
   )
 }

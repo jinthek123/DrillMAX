@@ -94,6 +94,10 @@ pub enum Method {
     Presence,
     /// FREE MATCH 뱃지 왼쪽 흰 원형 F (색·밝기 Presence).
     FreeMatchF,
+    /// 판정 뱃지 색: 빨간 `HARD JUDGEMENT`, 보라 `MAX JUDGEMENT`, 없으면 NORMAL (ROI8).
+    Judgement,
+    /// 자켓 칸. 제목이 잘리는 화면에서 제목을 확인하는 데 쓴다 (ROI8). 칸 자체는 읽지 않는다.
+    Jacket,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -415,6 +419,262 @@ pub const ROI6: &[RoiField] = &[
     },
 ];
 
+/// Online Free Match 2인 결과창, 내 기록이 **오른쪽**인 경우 (Type 7). 좌표: `roi-roi7.json` @ 1920×1080.
+/// ROI6과 같은 화면이며 내 구역만 오른쪽이다. 어느 쪽을 읽을지는 설정(체크박스)으로 고른다.
+pub const ROI7: &[RoiField] = &[
+    RoiField {
+        name: "button",
+        rect: Rect::new(1292, 828, 150, 46),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrButton,
+    },
+    RoiField {
+        // 오른쪽 정렬(SC 짧음 / MAXIMUM 김).
+        name: "difficulty",
+        rect: Rect::new(1455, 832, 148, 38),
+        prep: Prep::OcrText { scale: 3 },
+        method: Method::OcrDifficulty,
+    },
+    RoiField {
+        name: "title",
+        rect: Rect::new(772, 3, 595, 45),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrTitle,
+    },
+    // ambiguous일 때만 사용 (헤더 작곡가 줄).
+    RoiField {
+        name: "composer",
+        rect: Rect::new(771, 47, 752, 35),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrTitle,
+    },
+    RoiField {
+        // SCORE 숫자.
+        name: "rate",
+        rect: Rect::new(1295, 750, 315, 75),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrScore,
+    },
+    RoiField {
+        name: "max_combo",
+        rect: Rect::new(1480, 555, 150, 150),
+        prep: Prep::Color,
+        method: Method::Presence,
+    },
+    RoiField {
+        name: "break",
+        // ROI6과 같은 이유로 왼쪽으로 넓혀 폭 161 (json은 1553, 폭 110 → 오른쪽 끝 1663).
+        // 폭 110이면 `10`의 `1`이 잘려 `0`→MC로 읽힌다. 오른쪽 끝은 ROI6처럼 json보다 8px 바깥.
+        rect: Rect::new(1510, 250, 161, 65),
+        prep: Prep::OcrText { scale: 3 },
+        method: Method::OcrBreak,
+    },
+];
+
+/// 라운드 결과(versus 인게임, `ROUND N` 패널) 칸. 좌표: `roi-roi8-l/c/r.json` @ 1920×1080.
+/// 패널이 가운데(L·R)거나 왼쪽(C)이다. 내 구역이 어느 쪽인지는 화면만으로 모를 수 있어 GEAR 설정으로 고른다.
+/// 제목은 패널 폭에서 뒷글자가 잘리므로 자켓으로 확인한다. MAX COMBO 칸은 없고 BREAK 수치로 정한다.
+const fn roi8(rate_x: u32, break_x: u32) -> [RoiField; 8] {
+    [
+        RoiField {
+            name: "button",
+            rect: Rect::new(743, 259, 121, 42),
+            prep: Prep::OcrText { scale: 2 },
+            method: Method::OcrButton,
+        },
+        RoiField {
+            name: "difficulty",
+            rect: Rect::new(1049, 260, 127, 38),
+            prep: Prep::OcrText { scale: 3 },
+            method: Method::OcrDifficulty,
+        },
+        RoiField {
+            name: "title",
+            rect: Rect::new(837, 163, 343, 37),
+            prep: Prep::OcrText { scale: 2 },
+            method: Method::OcrTitle,
+        },
+        // ambiguous일 때만 사용.
+        RoiField {
+            name: "composer",
+            rect: Rect::new(832, 198, 347, 32),
+            prep: Prep::OcrText { scale: 2 },
+            method: Method::OcrTitle,
+        },
+        RoiField {
+            name: "rate",
+            rect: Rect::new(rate_x, 767, 134, 46),
+            prep: Prep::OcrText { scale: 3 },
+            method: Method::OcrRate,
+        },
+        RoiField {
+            name: "break",
+            rect: Rect::new(break_x, 834, 124, 57),
+            prep: Prep::OcrText { scale: 3 },
+            method: Method::OcrBreakDigits,
+        },
+        RoiField {
+            name: "judgement",
+            rect: Rect::new(862, 665, 197, 32),
+            prep: Prep::Color,
+            method: Method::Judgement,
+        },
+        RoiField {
+            name: "jacket",
+            rect: Rect::new(749, 169, 82, 82),
+            prep: Prep::Color,
+            method: Method::Jacket,
+        },
+    ]
+}
+
+/// 라운드 결과, 패널 가운데 · 내 기록 왼쪽 (Type8-L).
+pub const ROI8_L: &[RoiField] = &roi8(775, 782);
+/// 라운드 결과, 패널 가운데 · 내 기록 오른쪽 (Type8-R).
+pub const ROI8_R: &[RoiField] = &roi8(1011, 1014);
+/// 라운드 결과, 패널 왼쪽 (기어 C, Type8-C). 내 기록은 패널 왼쪽 값.
+/// 위치는 versus 1796114668.jpg · 1796114724.jpg에서 다시 잰 값 (처음 json은 아래로 20~30px 어긋났다).
+pub const ROI8_C: &[RoiField] = &[
+    RoiField {
+        name: "button",
+        rect: Rect::new(86, 264, 121, 36),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrButton,
+    },
+    RoiField {
+        name: "difficulty",
+        rect: Rect::new(396, 262, 116, 36),
+        prep: Prep::OcrText { scale: 3 },
+        method: Method::OcrDifficulty,
+    },
+    RoiField {
+        name: "title",
+        rect: Rect::new(176, 166, 345, 34),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrTitle,
+    },
+    RoiField {
+        name: "composer",
+        rect: Rect::new(176, 199, 345, 28),
+        prep: Prep::OcrText { scale: 2 },
+        method: Method::OcrTitle,
+    },
+    RoiField {
+        name: "rate",
+        rect: Rect::new(112, 770, 140, 46),
+        prep: Prep::OcrText { scale: 3 },
+        method: Method::OcrRate,
+    },
+    RoiField {
+        name: "break",
+        rect: Rect::new(126, 840, 110, 50),
+        prep: Prep::OcrText { scale: 3 },
+        method: Method::OcrBreakDigits,
+    },
+    RoiField {
+        name: "judgement",
+        rect: Rect::new(200, 664, 197, 34),
+        prep: Prep::Color,
+        method: Method::Judgement,
+    },
+    RoiField {
+        name: "jacket",
+        rect: Rect::new(89, 169, 82, 82),
+        prep: Prep::Color,
+        method: Method::Jacket,
+    },
+];
+/// 라운드 결과 패널 맨 위 빨간 `ROUND N` 띠. 가운데 패널(L·R).
+pub const ROUND_HEADER_CENTER: Rect = Rect::new(745, 104, 430, 50);
+/// 같은 띠, 왼쪽 패널(C).
+pub const ROUND_HEADER_LEFT: Rect = Rect::new(85, 105, 425, 45);
+
+/// 버서스 최종 결과(`RESULT`, 라운드 3줄) 한 줄의 칸. 좌표: `roi-roi9.json` @ 1920×1080.
+/// 한 곡을 두 사람이 친다: 왼쪽 점수(`rate_l`)는 GEAR L·C, 오른쪽 점수(`rate_r`)는 GEAR R의 내 기록.
+#[derive(Debug, Clone, Copy)]
+pub struct Roi9Row {
+    /// 빨간 `ROUND N` / `FINAL ROUND` 띠 (제목 바로 위).
+    pub header: Rect,
+    pub title: Rect,
+    pub bpm: Rect,
+    pub button: Rect,
+    pub difficulty: Rect,
+    /// 자켓에서 보이는 부분 (테두리 안쪽). 정사각형 자켓의 아래쪽이 버튼·난이도 띠에 가려
+    /// 폭 전체 · 위쪽 일부만 보인다. 한 변은 `jacket_side`.
+    pub jacket: Rect,
+    /// 자켓 한 변 (정사각형). 화면 배치마다 조금 다르다.
+    pub jacket_side: u32,
+    pub rate_l: Rect,
+    pub rate_r: Rect,
+}
+
+/// ROI9 줄 수와 줄 간격 (줄 1 → 2 → 3, y +280).
+pub const ROI9_ROWS: u32 = 3;
+pub const ROI9_ROW_STEP: u32 = 280;
+/// 라운드 사이 화면: 줄 1이 RESULT보다 71 위, 줄 간격 300.
+pub const ROI9_MID_SHIFT_UP: i32 = 71;
+pub const ROI9_MID_ROW_STEP: u32 = 300;
+/// ROI9 자켓(테두리 안쪽): RESULT 화면은 한 변 120, 보이는 높이 97 (x 900~1020, y 270~367).
+/// 라운드 사이 화면은 자켓이 조금 커서 한 변 124, 보이는 높이 102 (x 898~1022, y 198~300).
+/// 둘 다 1920×1080 캡처에서 테두리·띠 경계를 픽셀로 잰 값.
+pub const ROI9_JACKET_SIDE: u32 = 120;
+pub const ROI9_JACKET_VISIBLE: u32 = 97;
+pub const ROI9_MID_JACKET_SIDE: u32 = 124;
+pub const ROI9_MID_JACKET_VISIBLE: u32 = 102;
+
+/// ROI9 화면 배치. 줄 위치가 다르고, 자켓은 라운드 사이 화면에서 조금 크다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Roi9Layout {
+    /// 경기가 끝난 `RESULT` 화면. 줄 1 띠 y 198, 줄 간격 280.
+    Result,
+    /// 라운드 사이 화면 (다음 라운드 곡 고르기 전). 끝난 라운드만 띠가 있다.
+    /// 줄 1 띠 y 127 (RESULT보다 71 위), 줄 간격 300. versus 1796122982.jpg 등에서 맞춘 값.
+    Between,
+}
+
+impl Roi9Layout {
+    /// 보고용 화면 유형 이름.
+    pub const fn screen_type(self) -> &'static str {
+        match self {
+            Self::Result => "type9",
+            Self::Between => "type9-mid",
+        }
+    }
+}
+
+const fn roi9_y(base: u32, shift: i32) -> u32 {
+    (base as i32 + shift) as u32
+}
+
+/// ROI9 `n`번째 줄 (0부터).
+pub const fn roi9_row(layout: Roi9Layout, n: u32) -> Roi9Row {
+    // RESULT 줄 1 기준 y에 더할 값 (Between은 위로 71, 줄마다 300)
+    let shift: i32 = match layout {
+        Roi9Layout::Result => (n * ROI9_ROW_STEP) as i32,
+        Roi9Layout::Between => (n * ROI9_MID_ROW_STEP) as i32 - ROI9_MID_SHIFT_UP,
+    };
+    Roi9Row {
+        header: Rect::new(805, roi9_y(198, shift), 310, 24),
+        title: Rect::new(799, roi9_y(225, shift), 321, 28),
+        bpm: Rect::new(903, roi9_y(271, shift), 115, 16),
+        button: Rect::new(900, roi9_y(369, shift), 47, 19),
+        difficulty: Rect::new(958, roi9_y(371, shift), 57, 15),
+        jacket: match layout {
+            Roi9Layout::Result => Rect::new(900, roi9_y(270, shift), ROI9_JACKET_SIDE, ROI9_JACKET_VISIBLE),
+            // RESULT 기준 y 270 - 71 = 199인데, 실제 테두리 안쪽은 198
+            Roi9Layout::Between => {
+                Rect::new(898, roi9_y(269, shift), ROI9_MID_JACKET_SIDE, ROI9_MID_JACKET_VISIBLE)
+            }
+        },
+        jacket_side: match layout {
+            Roi9Layout::Result => ROI9_JACKET_SIDE,
+            Roi9Layout::Between => ROI9_MID_JACKET_SIDE,
+        },
+        rate_l: Rect::new(674, roi9_y(307, shift), 188, 47),
+        rate_r: Rect::new(1057, roi9_y(307, shift), 188, 47),
+    }
+}
+
 /// 2인 결과창 왼쪽 위 `4B TUNES` 헤더. 다른 화면에는 이 자리에 `nB TUNES`가 없다.
 pub const TWO_PLAYER_HEADER: Rect = Rect::new(60, 12, 180, 42);
 /// 같은 헤더의 오른쪽 짝(오른쪽 플레이어 `4B TUNES`). 왼쪽이 마우스 커서 등에 가려질 때 쓴다.
@@ -444,6 +704,10 @@ pub fn fields_for_type(screen_type: &str) -> Option<&'static [RoiField]> {
         "type4" => ROI4,
         "type5" => ROI5,
         "type6" => ROI6,
+        "type7" => ROI7,
+        "type8-l" => ROI8_L,
+        "type8-c" => ROI8_C,
+        "type8-r" => ROI8_R,
         _ => return None,
     })
 }
@@ -562,7 +826,7 @@ mod tests {
     #[test]
     fn rois_scale_inside_the_frame() {
         for (w, h) in [(1280, 720), (1920, 1080), (2560, 1440), (3840, 2160)] {
-            for fields in [ROI1, ROI2, ROI3, ROI4, ROI5, ROI6] {
+            for fields in [ROI1, ROI2, ROI3, ROI4, ROI5, ROI6, ROI7, ROI8_L, ROI8_C, ROI8_R] {
                 for field in fields {
                     let px = field.rect.scaled(w, h);
                     assert!(

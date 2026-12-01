@@ -1,3 +1,4 @@
+import type { GearSide } from './settings'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from './bridgeUrl'
 
@@ -31,6 +32,24 @@ export async function resumeCaptureShortcut(): Promise<void> {
 export async function applyCaptureDisplay(display: number): Promise<void> {
   if (!isTauri()) return
   await invoke('set_capture_display', { display: Math.max(0, Math.floor(display)) })
+}
+
+/**
+ * 기어 위치 L / C / R. R: 2인 결과 ROI7, 1인·3인 이상은 Type5 우선.
+ * 라운드 결과(ROUND N 패널)는 L → ROI8-L, C → ROI8-C, R → ROI8-R.
+ */
+export async function applyGear(gear: GearSide): Promise<void> {
+  if (!isTauri()) return
+  await invoke('set_gear', { gear })
+}
+
+/**
+ * HARD JUDGEMENT(하판). 판정 뱃지가 없는 버서스 결과(ROI9)의 판정을 정한다.
+ * ROI1~7은 켜져 있어도 일반 플레이다.
+ */
+export async function applyHardJudgement(on: boolean): Promise<void> {
+  if (!isTauri()) return
+  await invoke('set_hard_judgement', { on })
 }
 
 export async function listCaptureDisplays(): Promise<CaptureDisplayInfo[]> {

@@ -1,3 +1,4 @@
+import { judgementCode, judgementLabel } from '../judgement'
 import {
   achievementRate,
   chartHadMaxCombo,
@@ -38,6 +39,8 @@ export interface CaptureCardView {
   isNewBest: boolean
   /** V-Archive로 이미 송신함 */
   sent?: boolean
+  /** 하드(HJ) · 맥스(MJ) 판정. 노말은 없음 */
+  judgement?: 'HARD' | 'MAX'
 }
 
 /** chartId → 로컬 그래프 PB (브이아카 archiveBest 제외). */
@@ -144,7 +147,18 @@ function buildCardView(
     isBest: best,
     isNewBest: best,
     sent: result.archiveSent || undefined,
+    judgement: judgementLabel(judgementCode(result.judgement)) ?? undefined,
   }
+}
+
+/** HJ · MJ 성과 목록: 판정 모드별 기록보다 나았던 캡쳐 (모두 BEST). */
+export function deriveJudgedCards(
+  results: CaptureQueueItem[],
+  songIndex: SongIndex,
+): CaptureCardView[] {
+  return results.map((item) =>
+    buildCardView(item, songIndex, item.achievement?.effectiveRate ?? item.rate ?? 0, true),
+  )
 }
 
 /** 미갱신 목록: 기록 갱신이 아니었던 캡쳐를 인식한 점수 그대로 보여 준다. */

@@ -5,6 +5,7 @@ import type {
   DailyBest,
   Difficulty,
   Play,
+  JudgementCode,
 } from '../types'
 import { normalizeSongKey, type SongEntry } from './songCatalog'
 import { isDiscardAccuracy } from './dailyBest'
@@ -77,6 +78,8 @@ export interface RecordChart {
   order?: number
   archiveBest?: number
   createdAt: string
+  /** 판정 모드 차트: 1 = 하드(하판), 2 = 맥스(맥저). 없으면 노말 */
+  judgement?: 1 | 2
 }
 
 export interface RecordPlay {
@@ -87,6 +90,12 @@ export interface RecordPlay {
   maxCombo?: boolean
   status?: '미갱신' | '성공'
   source?: Play['source']
+  /** 판정 모드: 0 또는 없음 = 노말, 1 = 하드(하판), 2 = 맥스(맥저). 그 플레이의 차트 판정 모드와 같다. */
+  judgement?: JudgementCode
+  /** 예전 형식(차트 없이 저장한 하판·맥저 플레이)을 읽을 때만 쓴다 */
+  title?: string
+  button?: ButtonMode
+  difficulty?: Difficulty
 }
 
 export interface RecordFile {
@@ -105,8 +114,9 @@ function stableChartId(
   name: string,
   button: ButtonMode,
   difficulty: Difficulty,
+  judgement: JudgementCode = 0,
 ): string {
-  return `rf:${button}|${difficulty}|${name}`
+  return judgement ? `rf:${button}|${difficulty}|${name}|J${judgement}` : `rf:${button}|${difficulty}|${name}`
 }
 
 function catalogByName(songs: SongEntry[]): Map<string, SongEntry> {
@@ -150,8 +160,12 @@ export function toRecordFile(
     if (floorName) row.floorName = floorName
     if (typeof chart.order === 'number') row.order = chart.order
     if (typeof chart.archiveBest === 'number') row.archiveBest = round2(chart.archiveBest)
+    if (chart.judgement === 1 || chart.judgement === 2) row.judgement = chart.judgement
     return row
   })
+  const judgementOf = new Map(
+    data.charts.filter((chart) => chart.judgement).map((chart) => [chart.id, chart.judgement!]),
+  )
   charts.sort(
     (a, b) =>
       (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
@@ -170,6 +184,9 @@ export function toRecordFile(
     }
     if (play.maxCombo) row.maxCombo = true
     if (play.status) row.status = play.status
+    // 판정 모드: 하판 1 · 맥저 2 (노말은 적지 않는다 = 0)
+    const judgement = judgementOf.get(play.chartId)
+    if (judgement) row.judgement = judgement
     return row
   })
   plays.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
@@ -325,11 +342,36 @@ export function fromRecordFile(file: RecordFile): AppData {
       floor: typeof row.floor === 'number' && Number.isFinite(row.floor) ? row.floor : undefined,
       floorName: row.floorName || undefined,
       archiveBest: typeof row.archiveBest === 'number' ? row.archiveBest : undefined,
+      judgement: row.judgement === 1 || row.judgement === 2 ? row.judgement : undefined,
     })
   }
-  const chartIds = new Set(charts.map((chart) => chart.id))
+  const chartById = new Map(charts.map((chart) => [chart.id, chart]))
   for (const row of file.plays ?? []) {
-    if (!row || typeof row.id !== 'string' || !chartIds.has(row.chartId)) continue
+    // 예전 형식: 판정 모드 차트 없이 저장한 하판(1)·맥저(2) 플레이 → 그 판정 모드 차트로 옮긴다.
+    if (row && (row.judgement === 1 || row.judgement === 2)) {
+      const owner = chartById.get(row.chartId)
+      if (!owner || owner.judgement !== row.judgement) {
+        const title = (typeof row.title === 'string' ? row.title : owner?.title)?.trim()
+        const button = isButton(row.button) ? row.button : owner?.button
+        const difficulty = isDifficulty(row.difficulty) ? row.difficulty : owner?.difficulty
+        if (!title || !button || !difficulty) continue
+        const id = stableChartId(title, button, difficulty, row.judgement)
+        if (!chartById.has(id)) {
+          const chart: Chart = {
+            id,
+            title,
+            button,
+            difficulty,
+            createdAt: row.at || file.updatedAt || new Date().toISOString(),
+            judgement: row.judgement,
+          }
+          charts.push(chart)
+          chartById.set(id, chart)
+        }
+        row.chartId = id
+      }
+    }
+    if (!row || typeof row.id !== 'string' || !chartById.has(row.chartId)) continue
     if (typeof row.score !== 'number' || !Number.isFinite(row.score)) continue
     const score = round2(row.score)
     if (isDiscardAccuracy(score)) continue

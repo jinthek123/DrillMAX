@@ -16,6 +16,7 @@ import { clearLegacyStorage } from './lib/legacyStorage'
 import { BackupModal } from './components/BackupModal'
 import { ImportLogModal } from './components/ImportLogModal'
 import { AppTabs, type AppTabId } from './components/AppTabs'
+import { JudgementPanel } from './components/JudgementPanel'
 import { Sidebar } from './components/Sidebar'
 import { InfoPanel } from './components/InfoPanel'
 import { AiRecommendPanel } from './components/AiRecommendPanel'
@@ -27,6 +28,7 @@ import { useAppData } from './hooks/useAppData'
 import { useAppSettings } from './hooks/useAppSettings'
 import { useArchiveBests } from './hooks/useArchiveBests'
 import { useCaptureQueue } from './hooks/useCaptureQueue'
+import { useJudgedCaptures } from './hooks/useJudgedCaptures'
 import { useConfirmDialog } from './hooks/useConfirmDialog'
 import { useRecordFile } from './hooks/useRecordFile'
 import { useSongCatalog } from './hooks/useSongCatalog'
@@ -34,7 +36,7 @@ import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
 import './App.css'
 
 const LAST_TAB_KEY = 'drillmax-last-tab'
-const TAB_IDS: AppTabId[] = ['overview', 'chart', 'capture', 'ai', 'info']
+const TAB_IDS: AppTabId[] = ['overview', 'chart', 'capture', 'ai', 'info', 'judgement']
 
 function loadLastTab(): AppTabId {
   try {
@@ -58,6 +60,7 @@ export default function App() {
     deleteChart,
     reorderCharts,
     addPlay,
+    addJudgedPlays,
     acceptCaptureAchievement,
     recordCaptureMiss,
     deletePlay,
@@ -76,6 +79,8 @@ export default function App() {
   const {
     settings,
     setTheme,
+    setGear,
+    setHardJudgement,
     saveCaptureOptions,
     apiSetupOpen,
     setApiSetupOpen,
@@ -205,6 +210,14 @@ export default function App() {
     return { best, maxCombo }
   }
 
+  // 하드 · 맥스 판정 성과 ([HJ][MJ] 성과 탭)
+  const judgedCaptures = useJudgedCaptures({
+    charts: data.charts,
+    plays: data.plays,
+    addJudgedPlays,
+    recording,
+  })
+
   const {
     captureQueue,
     unimproved,
@@ -221,6 +234,7 @@ export default function App() {
       recording,
       recordCaptureMiss,
       acceptCaptureAchievement,
+      onJudgedCapture: judgedCaptures.addJudgedCapture,
       onNotice: (message) => {
         const unrecognized = message === '인식할 수 없는 창입니다'
         void notice({
@@ -367,6 +381,8 @@ export default function App() {
             onAddUnimprovedToGraph={addUnimprovedToGraph}
             songIndex={songIndex}
             onRefreshSongs={refreshSongs}
+            gear={settings.gear}
+            onGearChange={setGear}
             backupDir={settings.backupDir || undefined}
             charts={data.charts}
             plays={data.plays}
@@ -376,6 +392,17 @@ export default function App() {
             onSent={onArchiveSent}
             onClearCaptures={clearCaptures}
             onClearUnimproved={clearUnimproved}
+          />
+        )}
+        {activeTab === 'judgement' && (
+          <JudgementPanel
+            captures={judgedCaptures}
+            songIndex={songIndex}
+            gear={settings.gear}
+            onGearChange={setGear}
+            hardJudgement={settings.hardJudgement}
+            onHardJudgementChange={setHardJudgement}
+            backupDir={settings.backupDir || undefined}
           />
         )}
         {activeTab === 'ai' && (

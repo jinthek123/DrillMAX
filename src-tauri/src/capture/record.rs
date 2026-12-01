@@ -10,6 +10,10 @@ pub const NOT_REGULAR_RESULT_MESSAGE: &str = "정규 곡 결과창이 아닙니�
 pub const CAPTURE_FAILED_MESSAGE: &str = "캡쳐에 실패했습니다";
 /// Freestyle 선택/결과로 보기 어려운 화면(잡음·다른 창 등).
 pub const UNRECOGNIZED_WINDOW_MESSAGE: &str = "인식할 수 없는 창입니다";
+/// 버서스 결과(ROI9)인데 내 점수가 있는 라운드가 하나도 없다.
+pub const VERSUS_NO_ROUND_MESSAGE: &str = "버서스 결과에서 내 기록이 있는 라운드가 없습니다";
+/// 버서스 결과(ROI9)인데 내 기록이 있는 라운드를 하나도 다 읽지 못했다.
+pub const VERSUS_FAILED_MESSAGE: &str = "버서스 결과 화면이지만 라운드를 읽지 못했습니다";
 
 /// Rate가 0.00%면 플레이 기록이 없는 패턴이므로 저장하지 않는다.
 pub(crate) fn has_record(rate_hundredths: Option<u32>) -> bool {
@@ -22,17 +26,33 @@ pub(crate) fn has_record(rate_hundredths: Option<u32>) -> bool {
 /// 기록은 틀리면 안 되므로 네 칸(곡 목록 제목·버튼·난이도·레이트)을 모두 읽었을 때만 받는다.
 /// 하나라도 못 읽으면(버튼 가림, 창 모드, 다른 화면 등) 기록하지 않는다.
 pub(crate) fn recognition_failed(values: &Roi1Values) -> bool {
-    let has_button = values.button.is_some();
-    let has_diff = values.difficulty.is_some();
+    !missing_fields(values).is_empty()
+}
+
+/// 기록에 꼭 필요한 네 칸 중 못 읽은 칸 이름.
+pub(crate) fn missing_fields(values: &Roi1Values) -> Vec<&'static str> {
+    let mut missing = Vec::new();
     // OCR 쓰레기 글자가 곡 목록에 억지로 붙는 경우(가려진 제목 등)를 막는다.
-    let has_catalog_title = values.title_score.is_some_and(|s| s >= recognize::RECORD_MIN_TITLE_SCORE);
-    let has_rate = values.rate.is_some();
-    !(has_catalog_title && has_button && has_diff && has_rate)
+    if !values.title_score.is_some_and(|s| s >= recognize::RECORD_MIN_TITLE_SCORE) {
+        missing.push("제목");
+    }
+    if values.button.is_none() {
+        missing.push("버튼");
+    }
+    if values.difficulty.is_none() {
+        missing.push("난이도");
+    }
+    if values.rate.is_none() {
+        missing.push("레이트");
+    }
+    missing
 }
 
 #[derive(Debug)]
 pub enum Outcome {
     Recognized(Roi1Values),
+    /// 버서스 결과(ROI9): 내 점수가 있는 라운드마다 한 건. `failed`는 내 점수는 있는데 칸을 다 못 읽은 라운드 번호.
+    Versus { records: Vec<Roi1Values>, failed: Vec<u32> },
     NoRecord,
     RandomSelect,
     Failed,
@@ -93,6 +113,9 @@ pub fn process_capture(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, S
     if kind == ScreenKind::FreestyleResult && recognize::is_point_only_result(engine, screen) {
         return Ok(Outcome::Failed);
     }
+    if let ScreenKind::VersusResult(layout) = kind {
+        return Ok(versus_outcome(engine, screen, layout));
+    }
     let values = if kind == ScreenKind::OpenMatchLobby {
         match analyze_roi3(engine, screen) {
             Ok(fields) => roi3_values(engine, &fields),
@@ -107,6 +130,66 @@ pub fn process_capture(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, S
         (spec.read)(engine, &frame, Some(screen))
     };
     Ok(finalize_values(values))
+}
+
+/// 버서스 결과(ROI9) 등록: 내 점수(GEAR L·C 왼쪽, R 오른쪽)가 있는 라운드마다 기록 한 건.
+/// - 내 점수가 `-`(치지 않음)인 라운드는 성과 없음 → 건너뛴다.
+/// - 기록은 틀리면 안 되므로 네 칸(곡 목록 제목·버튼·난이도·레이트)을 다 읽은 라운드만 넣는다.
+/// - 판정은 화면에 뱃지가 없어 하판 설정 + 라운드로 정한다 (`versus_round_judgement`).
+/// - 화면에 MAX COMBO 표시가 없어 콤보는 점수로만 정한다 (1,000,000이면 PP, 아니면 없음).
+fn versus_outcome(engine: &Engine, screen: &RgbaImage, layout: roi::Roi9Layout) -> Outcome {
+    let right = current_gear() == Gear::Right;
+    let mut records = Vec::new();
+    let mut failed = Vec::new();
+    for n in 0..roi::ROI9_ROWS {
+        let row = recognize::read_versus_row(engine, screen, layout, n, recognize::VersusRead::Insert { right });
+        match versus_round(&row, right, n + 1) {
+            VersusRound::Skip => {}
+            VersusRound::Failed(_) => failed.push(n + 1),
+            VersusRound::Record(values) => records.push(values),
+        }
+    }
+    Outcome::Versus { records, failed }
+}
+
+/// 버서스 결과 한 라운드를 기록으로 쓸지. Insert 등록과 개발자 분석이 같은 판단을 쓴다.
+pub(crate) enum VersusRound {
+    /// 띠 없음 · 내 점수 `-`(치지 않음) · 레이트 0 → 성과 없음
+    Skip,
+    /// 내 점수는 있는데(또는 못 읽었는데) 기록에 필요한 칸을 다 못 읽음. 못 읽은 칸 이름.
+    Failed(Vec<&'static str>),
+    Record(Roi1Values),
+}
+
+/// `round`는 1부터. `right`: GEAR R이면 내 점수가 오른쪽.
+pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32) -> VersusRound {
+    if !row.present {
+        return VersusRound::Skip;
+    }
+    let rate = match if right { &row.rate_r } else { &row.rate_l } {
+        recognize::VersusScore::Score { rate, .. } => Some(*rate),
+        recognize::VersusScore::Unplayed => return VersusRound::Skip,
+        recognize::VersusScore::Unread(_) => None,
+    };
+    let values = Roi1Values {
+        button: row.button,
+        difficulty: row.difficulty,
+        title: row.title.clone(),
+        title_ocr: row.title_ocr.clone(),
+        title_score: row.title_score,
+        rate,
+        // 화면에 MAX COMBO 표시가 없어 점수로만 정한다 (1,000,000이면 PP)
+        combo: rate.map(|r| roi::combo_mark(r, || false)),
+        judgement: Some(recognize::versus_round_judgement(current_hard_judgement(), round)),
+    };
+    let missing = missing_fields(&values);
+    if !missing.is_empty() {
+        VersusRound::Failed(missing)
+    } else if !has_record(values.rate) {
+        VersusRound::Skip
+    } else {
+        VersusRound::Record(values)
+    }
 }
 
 /// Type3(Open Match 로비) 분석 칸을 등록용 값으로 바꾼다.
@@ -139,5 +222,6 @@ pub(crate) fn roi3_values(engine: &Engine, fields: &[AnalyzeField]) -> Roi1Value
         title_score,
         rate,
         combo: rate.map(|r| roi::combo_mark(r, || max_combo)),
+        judgement: None,
     }
 }

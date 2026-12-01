@@ -1,18 +1,27 @@
 import type { CaptureCardView } from '../lib/capture'
 import { ChartBadges } from './ChartBadges'
-import { EMPTY_FLOOR, FloorMark } from './FloorMark'
+import { JUDGE_CHIP } from '../lib/judgement'
+import { FloorOrJudgement, JudgementChip } from './JudgementChips'
 
 function CaptureMarks({ card }: { card: CaptureCardView }) {
   return (
     <div className="capture-card-marks">
-      {card.comboKind === 'PerfectPlay' && <span className="badge pp">PP</span>}
-      {card.comboKind === 'MaxCombo' && <span className="badge mc">MC</span>}
-      {card.isBest && <span className="badge record">BEST</span>}
-      {card.sent && (
-        <span className="badge sent" title="V-Archive로 송신함">
-          송신됨
-        </span>
+      {/* Sent·HJ·MJ는 위, MC/PP/BEST는 정확도 숫자와 같은 아래 줄. 노말 판정은 표시하지 않는다 */}
+      {(card.sent || card.judgement) && (
+        <div className="capture-card-marks-top">
+          {card.judgement && <JudgementChip kind={card.judgement} />}
+          {card.sent && (
+            <span className="badge sent" title="V-Archive로 송신함">
+              Sent
+            </span>
+          )}
+        </div>
       )}
+      <div className="capture-card-marks-row">
+        {card.comboKind === 'PerfectPlay' && <span className="badge pp">PP</span>}
+        {card.comboKind === 'MaxCombo' && <span className="badge mc">MC</span>}
+        {card.isBest && <span className="badge record">BEST</span>}
+      </div>
     </div>
   )
 }
@@ -49,7 +58,7 @@ export function CaptureCard({
     <article
       className={`capture-card${card.isNewBest ? ' is-new-best' : ''}${
         card.comboKind === 'PerfectPlay' ? ' is-pp' : card.comboKind === 'MaxCombo' ? ' is-mc' : ''
-      }`}
+      }${card.judgement ? ` is-${JUDGE_CHIP[card.judgement].cls}` : ''}`}
       aria-label="캡쳐 결과"
     >
       <div className="capture-card-song">
@@ -84,7 +93,8 @@ export function CaptureCard({
                 ].join(' · ')}
               </span>
             )}
-            <FloorMark floorName={card.floorName || EMPTY_FLOOR} />
+            {/* 하판·맥저는 서열표를 따르지 않는다: 층 대신 판정 뱃지 */}
+            <FloorOrJudgement judgement={card.judgement} floorName={card.floorName} />
             {capturedLabel ? (
               <span className="capture-card-time mono" title="캡쳐 시각">
                 {capturedLabel}
@@ -98,7 +108,9 @@ export function CaptureCard({
         <span className="capture-card-acc-label">Acc.</span>
         <div className="capture-card-score-row">
           <CaptureMarks card={card} />
-          <span className="capture-card-rate">{card.accuracyLabel}</span>
+          <span className="capture-card-rate">
+            <span>{card.accuracyLabel}</span>
+          </span>
         </div>
       </div>
 

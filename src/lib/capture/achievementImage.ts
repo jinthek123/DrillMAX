@@ -1,3 +1,4 @@
+import { JUDGE_CHIP } from '../judgement'
 import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { difficultyTone } from '../difficultyTone'
@@ -61,6 +62,8 @@ function probeLooks(host: HTMLElement) {
       <span class="badge pp" data-k="pp">A</span>
       <span class="badge mc" data-k="mc">A</span>
       <span class="badge record" data-k="record">A</span>
+      <span class="judge-chip hj" data-k="hj">A</span>
+      <span class="judge-chip mj" data-k="mj">A</span>
       <span class="eyebrow" data-k="eyebrow">A</span>
     </article></main>`
   host.appendChild(box)
@@ -225,13 +228,15 @@ export async function renderAchievementImage(
     ctx.textAlign = 'right'
     const rateBase = y + ROW_H / 2 + 19
     ctx.fillText(c.accuracyLabel, right, rateBase)
-    const rateW = ctx.measureText(c.accuracyLabel).width
+    // 딱지 위치는 항상 100.00% 폭 기준 (정확도마다 흔들리지 않게)
+    const rateW = Math.max(ctx.measureText(c.accuracyLabel).width, ctx.measureText('100.00%').width)
     ctx.font = `700 11px ${look.family}`
     ctx.fillStyle = look.get('acc').color
     ctx.fillText('ACC.', right, rateBase - 32)
     ctx.textAlign = 'left'
 
     const marks: Array<[string, string]> = []
+    if (c.judgement) marks.push([JUDGE_CHIP[c.judgement].text, JUDGE_CHIP[c.judgement].cls])
     if (c.comboKind === 'PerfectPlay') marks.push(['PP', 'pp'])
     if (c.comboKind === 'MaxCombo') marks.push(['MC', 'mc'])
     if (c.isBest) marks.push(['BEST', 'record'])

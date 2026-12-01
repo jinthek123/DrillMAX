@@ -29,6 +29,7 @@ import type {
   Difficulty,
   ParsedLogPlay,
   Play,
+  JudgedPlay,
 } from '../types'
 import {
   captureAccuracy,
@@ -247,6 +248,8 @@ export function useAppData() {
       setData((prev) => ({
         ...prev,
         charts: prev.charts.map((c) => {
+          // 하판·맥저 차트는 V-Archive(노말 기록)와 무관하다
+          if (c.judgement) return c
           const songId = songIdOf?.(c) ?? c.titleId
           if (typeof songId === 'number') {
             const score = bests.get(`${c.button}|${c.difficulty}|#${songId}`)
@@ -421,6 +424,29 @@ export function useAppData() {
     })
   }, [])
 
+  /**
+   * 하판 · 맥저 플레이를 그 판정 모드 차트 그래프에 [성공]으로 넣는다 (차트가 없으면 만든다).
+   * 노말 차트와 따로라 노말 그래프·V-Archive에는 영향이 없다. 파일에는 judgement 1·2로 저장된다.
+   */
+  const addJudgedPlays = useCallback((rows: JudgedPlay[]) => {
+    if (rows.length === 0) return
+    let next = dataRef.current
+    for (const row of rows) {
+      const ensured = ensureChart(next.charts, row.title, row.button, row.difficulty, true, row.judgement)
+      if (!ensured) continue
+      next = upsertChartPlay(next, ensured.charts, ensured.chart.id, {
+        accuracy: row.accuracy,
+        playedAt: row.playedAt || new Date().toISOString(),
+        maxCombo: captureHasMaxCombo(row.accuracy, row.maxCombo ? 'MaxCombo' : null),
+        source: 'manual',
+        status: '성공',
+      }).data
+    }
+    if (next === dataRef.current) return
+    dataRef.current = next
+    setData(next)
+  }, [])
+
   const replaceAll = useCallback((next: AppData) => {
     const normalized = normalizeAppData(next)
     setData(normalized)
@@ -446,6 +472,7 @@ export function useAppData() {
     deleteChart,
     reorderCharts,
     addPlay,
+    addJudgedPlays,
     acceptCaptureAchievement,
     recordCaptureMiss,
     deletePlay,

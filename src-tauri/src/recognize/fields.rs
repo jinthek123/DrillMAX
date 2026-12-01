@@ -55,6 +55,9 @@ pub(crate) fn read_roi_fields(
             Method::Presence => max_combo = Some(&crop.raw),
             // type3 판별은 `looks_like_free_match`에서 별도 처리.
             Method::FreeMatchF => {}
+            Method::Judgement => values.judgement = Some(judgement_from_badge(engine, &crop.raw)),
+            // 자켓은 제목 읽기에서 화면을 직접 자른다.
+            Method::Jacket => {}
         }
         // 기록에 꼭 필요한 칸(버튼·난이도·레이트·제목)을 못 읽었으면 어차피 기록하지 않는다.
         // 나머지 칸 OCR을 건너뛰어 거절을 빨리 낸다 (다른 화면에서 OCR이 수십 번 돌던 문제).

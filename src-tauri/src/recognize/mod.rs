@@ -18,6 +18,7 @@ mod fields;
 mod text;
 mod difficulty;
 mod combo;
+mod versus;
 
 pub use ocr::*;
 pub use signals::*;
@@ -27,6 +28,7 @@ pub use fields::*;
 pub use text::*;
 use difficulty::*;
 pub use combo::*;
+pub use versus::*;
 
 /// 일반(영·일·특수문자). Tiny는 일본어 미지원·복잡 한자·Ø·6버튼에서 자주 실패한다.
 pub const SMALL_MODEL: &str = "pp-ocrv6_small_rec.onnx";
@@ -61,6 +63,9 @@ const COMPOSER_ROI4: Rect = Rect::new(771, 47, 752, 35);
 /// Type6 2인 결과 헤더 작곡가. ambiguous일 때만 OCR.
 const COMPOSER_ROI5: Rect = Rect::new(771, 47, 752, 35);
 const COMPOSER_ROI6: Rect = Rect::new(771, 47, 555, 35);
+/// 라운드 결과(ROI8) 패널 작곡가 줄. 가운데 패널(L·R)과 왼쪽 패널(C).
+const COMPOSER_ROI8: Rect = Rect::new(832, 198, 347, 32);
+const COMPOSER_ROI8_C: Rect = Rect::new(176, 199, 345, 28);
 
 /// PP-OCRv6 Small(범용) + 한국어 v5(한글) + 행이봇 제목 fuzzy.
 /// OCR 세션당 연산 스레드. 측정용으로 `DRILLMAX_OCR_THREADS`로 바꿀 수 있다.
@@ -146,6 +151,9 @@ pub struct Roi1Values {
     /// 정확도 × 100 (`99.86%` → 9986).
     pub rate: Option<u32>,
     pub combo: Option<ComboMark>,
+    /// 판정 모드 `NORMAL` / `HARD` / `MAX`. 화면에 판정 뱃지가 있는 유형(ROI8)에서만 읽는다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub judgement: Option<&'static str>,
 }
 
 impl Roi1Values {
@@ -234,6 +242,11 @@ pub fn is_catalog_title(engine: &Engine, title: &str) -> bool {
 
 pub fn is_ambiguous_title(engine: &Engine, title: &str) -> bool {
     engine.catalog.is_ambiguous_title(title)
+}
+
+/// 동명곡 후보 (작곡가, BPM 표기). 동명곡이 아니면 빈 목록.
+pub fn ambiguous_versions(engine: &Engine, title: &str) -> Vec<(String, Option<String>)> {
+    engine.catalog.ambiguous_versions(title)
 }
 
 /// 동명곡 제목 + 작곡가 → 앱이 저장하는 제목 표기 (`Title (Composer)` 또는 작곡가별 정식 제목).

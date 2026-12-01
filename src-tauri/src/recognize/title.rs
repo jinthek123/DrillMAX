@@ -50,9 +50,9 @@ pub(crate) fn read_title(
         return (Some(title), Some(format!("제목 분류 모델 {:.1}%", p * 100.0)), Some(p));
     }
     // 결과창: 모델 1순위가 애매해도 머리줄 자켓이 같은 곡이면 그 제목 (증거 두 개).
-    if let Some(screen) = screen.filter(|_| has_header_jacket(composer_roi)) {
+    if let Some((screen, jacket)) = screen.zip(jacket_rect_for(composer_roi)) {
         if let Some((title, p)) = engine.title_cls.as_ref().and_then(|m| m.classify(image)) {
-            if p >= TITLE_MODEL_JACKET_MIN_PROB && header_jacket_confirms(screen, title).is_some() {
+            if p >= TITLE_MODEL_JACKET_MIN_PROB && jacket_confirms_at(screen, jacket, title).is_some() {
                 let title = disambiguate_duplicate_title(engine, Some(screen), title.to_string(), composer_roi);
                 let note = format!("제목 분류 모델 {:.1}% + 자켓 일치", p * 100.0);
                 return (Some(title), Some(note), Some(TITLE_MODEL_JACKET_SCORE));
@@ -63,12 +63,72 @@ pub(crate) fn read_title(
     if composer_roi == COMPOSER_ROI3 {
         return read_title_type3(engine, image, screen, composer_roi);
     }
-    read_title_progressive(engine, image, screen, composer_roi, /*deep*/ true)
+    let read = read_title_progressive(engine, image, screen, composer_roi, /*deep*/ true);
+    // 라운드 결과(ROI8)는 패널 폭에서 제목 뒷글자가 잘린다. 자켓이 가리키는 곡의 앞부분과 OCR이 맞으면 그 곡.
+    if let Some(rect) = roi8_jacket_rect(composer_roi) {
+        if let Some(confirmed) = screen.and_then(|s| truncated_title_by_jacket(engine, s, rect, composer_roi, &read)) {
+            return confirmed;
+        }
+    }
+    read
 }
 
-/// 화면 위쪽 머리줄에 자켓(ROI2_JACKET)이 있는 결과창 (Type2/4/5/6).
-fn has_header_jacket(composer_roi: Rect) -> bool {
-    [COMPOSER_ROI2, COMPOSER_ROI4, COMPOSER_ROI5, COMPOSER_ROI6].contains(&composer_roi)
+/// 제목 칸 옆에 자켓이 있는 화면의 자켓 자리 (결과창 머리줄 · 라운드 결과 패널).
+fn jacket_rect_for(composer_roi: Rect) -> Option<Rect> {
+    if [COMPOSER_ROI2, COMPOSER_ROI4, COMPOSER_ROI5, COMPOSER_ROI6].contains(&composer_roi) {
+        Some(roi::ROI2_JACKET)
+    } else {
+        roi8_jacket_rect(composer_roi)
+    }
+}
+
+fn roi8_jacket_rect(composer_roi: Rect) -> Option<Rect> {
+    let fields = if composer_roi == COMPOSER_ROI8 {
+        roi::ROI8_L
+    } else if composer_roi == COMPOSER_ROI8_C {
+        roi::ROI8_C
+    } else {
+        return None;
+    };
+    fields.iter().find(|f| f.name == "jacket").map(|f| f.rect)
+}
+
+/// 비교용: 영숫자·한글만 남기고 소문자로.
+pub(crate) fn title_key(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// 잘린(또는 약하게 읽힌) 제목 OCR이 자켓으로 고른 곡 제목의 앞부분인지.
+/// 너무 짧은 조각(4글자 미만)은 우연히 맞을 수 있어 받지 않는다.
+pub(crate) fn ocr_is_jacket_title_prefix(ocr: &str, jacket_title: &str) -> bool {
+    let ocr_key = title_key(ocr);
+    ocr_key.chars().count() >= 4 && title_key(jacket_title).starts_with(&ocr_key)
+}
+
+/// 잘린 제목 OCR이 자켓으로 고른 곡 제목의 앞부분이면 그 곡으로 정한다 (증거 두 개).
+/// OCR이 이미 같은 곡이면 점수만 올린다. 둘이 어긋나면 None (OCR 결과 그대로).
+fn truncated_title_by_jacket(
+    engine: &Engine,
+    screen: &RgbaImage,
+    jacket: Rect,
+    composer_roi: Rect,
+    read: &(Option<String>, Option<String>, Option<f32>),
+) -> Option<(Option<String>, Option<String>, Option<f32>)> {
+    let (by_jacket, d) = jacket_best_at(screen, jacket)?;
+    let note = |what: &str| Some(format!("{what} + 자켓 일치 (차 {d:.1})"));
+    if read.0.as_deref() == Some(by_jacket) {
+        let score = read.2.unwrap_or(0.0).max(TITLE_MODEL_JACKET_SCORE);
+        return Some((read.0.clone(), note(read.1.as_deref().unwrap_or("OCR")), Some(score)));
+    }
+    let ocr = read.1.as_deref()?;
+    if !ocr_is_jacket_title_prefix(ocr, by_jacket) {
+        return None;
+    }
+    let title = disambiguate_duplicate_title(engine, Some(screen), by_jacket.to_string(), composer_roi);
+    Some((Some(title), note(&format!("잘린 제목 '{ocr}'")), Some(TITLE_MODEL_JACKET_SCORE)))
 }
 
 /// Type3: 좌측 패널 → (부족할 때만) 리스트. OCR 횟수를 최소화한다.

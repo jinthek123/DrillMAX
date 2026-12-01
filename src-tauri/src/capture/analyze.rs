@@ -83,6 +83,14 @@ pub(crate) fn values_to_fields(values: &Roi1Values) -> Vec<AnalyzeField> {
         present_conf(values.combo.is_some()),
         None,
     ));
+    if let Some(judgement) = values.judgement {
+        fields.push(analyze_field(
+            "judgement",
+            Some(judgement.to_string()),
+            Some(1.0),
+            Some("판정 뱃지 색 (빨강 HARD · 보라 MAX · 없음 NORMAL)".into()),
+        ));
+    }
     fields
 }
 
@@ -230,6 +238,182 @@ pub(crate) fn analyze_roi3(engine: &Engine, screen: &RgbaImage) -> Result<Vec<An
     Ok(fields)
 }
 
+/// 버서스 최종 결과(ROI9): 라운드 줄마다 제목·BPM·버튼·난이도·자켓·두 사람 점수.
+/// 내 점수(`rate_N`)는 GEAR L·C면 왼쪽, R이면 오른쪽 칸이고 상대 점수는 `rate_N_opp`.
+/// 내 점수가 `-`(치지 않은 라운드)면 그 줄은 성과가 없다 (`result_N` = 없음, 다른 칸이 비어도 실패로 치지 않는다).
+/// 기록할지는 Insert와 같은 `versus_round`로 정한다. 돌려주는 두 번째 값: 다 읽었으면 None, 아니면 실패 문구.
+pub(crate) fn analyze_roi9(
+    engine: &Engine,
+    screen: &RgbaImage,
+    layout: roi::Roi9Layout,
+) -> (Vec<AnalyzeField>, Option<String>) {
+    let right = current_gear() == Gear::Right;
+    let side = if right { "오른쪽 (GEAR R)" } else { "왼쪽 (GEAR L·C)" };
+    let other_side = if right { "왼쪽" } else { "오른쪽" };
+    let mut fields = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
+    let mut with_rect = |mut f: AnalyzeField, rect: Rect| {
+        f.rect = Some(rect);
+        fields.push(f);
+    };
+    for n in 0..roi::ROI9_ROWS {
+        let rect = roi::roi9_row(layout, n);
+        let row = recognize::read_versus_row(engine, screen, layout, n, recognize::VersusRead::Report);
+        let k = n + 1;
+        if !row.present {
+            with_rect(
+                analyze_field(&format!("round_{k}"), None, None, Some("ROUND 띠 없음 → 이 줄 건너뜀".into())),
+                rect.header,
+            );
+            continue;
+        }
+        with_rect(
+            analyze_field(&format!("round_{k}"), row.header_text.clone(), Some(1.0), Some("ROUND 띠".into())),
+            rect.header,
+        );
+        with_rect(
+            analyze_field(
+                &format!("title_{k}"),
+                row.title.clone(),
+                row.title_score.or_else(|| row.title.as_ref().map(|_| 0.5)),
+                row.title_ocr.clone(),
+            ),
+            rect.title,
+        );
+        let jacket_note = match row.jacket {
+            Some((_, c, d, second)) if row.jacket_used => {
+                format!("제목 확인에 씀 · 작곡가 {c} (차 {d:.1} · 다른 곡 {second:.1})")
+            }
+            Some((_, c, d, second))
+                if d <= recognize::VERSUS_JACKET_MAX_DIFF && second - d >= recognize::VERSUS_JACKET_MARGIN =>
+            {
+                format!("가장 가까운 곡 · 작곡가 {c} (차 {d:.1} · 다른 곡 {second:.1}) · 제목과 다름")
+            }
+            Some((_, c, d, second)) => format!(
+                "문턱 밖 · 작곡가 {c} (차 {d:.1} · 다른 곡 {second:.1}, 문턱 {} · 간격 {})",
+                recognize::VERSUS_JACKET_MAX_DIFF,
+                recognize::VERSUS_JACKET_MARGIN
+            ),
+            None => "곡별 자켓 없음".into(),
+        };
+        with_rect(
+            analyze_field(
+                &format!("jacket_{k}"),
+                row.jacket.map(|(t, _, _, _)| t.to_string()),
+                row.jacket_used.then_some(1.0),
+                Some(jacket_note),
+            ),
+            rect.jacket,
+        );
+        if let Some(note) = &row.composer_note {
+            with_rect(
+                analyze_field(
+                    &format!("composer_{k}"),
+                    row.title.clone(),
+                    present_conf(!note.contains("보류") && !note.contains("못 정함")),
+                    Some(note.clone()),
+                ),
+                rect.title,
+            );
+        }
+        with_rect(
+            analyze_field(
+                &format!("bpm_{k}"),
+                if row.bpm_checked { row.bpm.clone() } else { Some("(skipped)".into()) },
+                if row.bpm_checked { present_conf(row.bpm.is_some()) } else { Some(1.0) },
+                Some(match (&row.bpm, &row.bpm_ocr) {
+                    _ if !row.bpm_checked => "동명곡이 아님 → BPM OCR 생략".into(),
+                    (Some(_), ocr) => format!("형식 맞음 · OCR {}", ocr.as_deref().unwrap_or("")),
+                    (None, Some(ocr)) => format!("정수 BPM / 정수~정수 BPM 형식 아님 · OCR {ocr}"),
+                    (None, None) => "OCR 결과 없음".into(),
+                }),
+            ),
+            rect.bpm,
+        );
+        with_rect(
+            analyze_field(
+                &format!("button_{k}"),
+                row.button.map(|b| format!("{b}B")),
+                present_conf(row.button.is_some()),
+                row.button_ocr.clone(),
+            ),
+            rect.button,
+        );
+        with_rect(
+            analyze_field(
+                &format!("difficulty_{k}"),
+                row.difficulty.map(str::to_string),
+                present_conf(row.difficulty.is_some()),
+                None,
+            ),
+            rect.difficulty,
+        );
+        let (mine, mine_rect, other, other_rect) = if right {
+            (&row.rate_r, rect.rate_r, &row.rate_l, rect.rate_l)
+        } else {
+            (&row.rate_l, rect.rate_l, &row.rate_r, rect.rate_r)
+        };
+        let score_field = |name: String, score: &recognize::VersusScore, who: String| match score {
+            recognize::VersusScore::Score { score, rate } => analyze_field(
+                &name,
+                Some(format!("{} ({score})", recognize::format_rate(*rate))),
+                Some(1.0),
+                Some(who),
+            ),
+            recognize::VersusScore::Unplayed => {
+                analyze_field(&name, Some("-".into()), Some(1.0), Some(format!("{who} · 치지 않은 라운드")))
+            }
+            recognize::VersusScore::Unread(text) => analyze_field(
+                &name,
+                None,
+                None,
+                Some(format!("{who} · 못 읽음{}", text.as_deref().map(|t| format!(" (OCR {t})")).unwrap_or_default())),
+            ),
+        };
+        with_rect(score_field(format!("rate_{k}"), mine, format!("내 기록 · {side}")), mine_rect);
+        with_rect(score_field(format!("rate_{k}_opp"), other, format!("상대 · {other_side}")), other_rect);
+
+        // 판정: 화면에 판정 뱃지가 없어 하판 설정 + 라운드로 정한다 (`versus_round_judgement`).
+        let hard = current_hard_judgement();
+        let judgement = recognize::versus_round_judgement(hard, k);
+        let why = format!(
+            "하판 설정 {} · {}",
+            if hard { "켜짐" } else { "꺼짐" },
+            if k == roi::ROI9_ROWS { "마지막 라운드".to_string() } else { format!("{k}라운드") },
+        );
+        with_rect(
+            analyze_field(
+                &format!("judgement_{k}"),
+                Some(judgement.into()),
+                Some(1.0),
+                Some(format!("화면에 판정 뱃지 없음 → {why}")),
+            ),
+            rect.header,
+        );
+        // 성과: 내 점수가 있어야 있다. `-`면 이 줄은 성과 없음 (제목 등을 못 읽어도 실패가 아니다).
+        let result = match mine {
+            recognize::VersusScore::Score { .. } => {
+                analyze_field(&format!("result_{k}"), Some("있음".into()), Some(1.0), Some("내 점수 있음".into()))
+            }
+            recognize::VersusScore::Unplayed => analyze_field(
+                &format!("result_{k}"),
+                Some("없음".into()),
+                Some(1.0),
+                Some("내 점수 없음 (-) → 성과 없음".into()),
+            ),
+            recognize::VersusScore::Unread(_) => {
+                analyze_field(&format!("result_{k}"), None, None, Some("내 점수를 못 읽음".into()))
+            }
+        };
+        with_rect(result, mine_rect);
+        if let VersusRound::Failed(lost) = versus_round(&row, right, k) {
+            missing.push(format!("{k}줄 {}", lost.join("·")));
+        }
+    }
+    let failed = (!missing.is_empty()).then(|| format!("못 읽은 칸: {}", missing.join(", ")));
+    (fields, failed)
+}
+
 pub(crate) fn analyze_report(
     ok: bool,
     message: Option<String>,
@@ -254,8 +438,41 @@ pub(crate) fn analyze_report(
 /// 칸마다 읽은 위치를 붙인다 (개발자 페이지에서 화면 위에 박스로 그린다).
 fn decorate_report(report: &mut AnalyzeReport) {
     for field in &mut report.fields {
-        field.rect = roi::field_rect_for_type(&report.screen_type, &field.name);
+        // 자켓처럼 칸 목록에 없는 자리는 만들 때 넣어 둔 위치를 그대로 쓴다.
+        if field.rect.is_none() {
+            field.rect = roi::field_rect_for_type(&report.screen_type, &field.name);
+        }
     }
+}
+
+/// 제목을 자켓으로 확인하는 화면이면 자켓 칸도 보고서에 넣는다 (개발자 페이지에서 읽은 자리를 박스로 그린다).
+/// 라운드 결과(Type8)는 늘 자켓을 보고, 결과창 머리줄 자켓은 제목 확인에 썼을 때만 넣는다.
+fn jacket_field(screen_type: &str, screen: &RgbaImage, values: &Roi1Values) -> Option<AnalyzeField> {
+    let round = screen_type.starts_with("type8");
+    let rect = if round {
+        roi::field_rect_for_type(screen_type, "jacket")?
+    } else if matches!(screen_type, "type2" | "type4" | "type5" | "type6" | "type7") {
+        roi::ROI2_JACKET
+    } else {
+        return None;
+    };
+    let used = values.title_ocr.as_deref().is_some_and(|n| n.contains("자켓"));
+    if !round && !used {
+        return None;
+    }
+    let best = recognize::jacket_best_at(screen, rect);
+    let mut field = analyze_field(
+        "jacket",
+        Some(best.map_or_else(|| "일치 없음".to_string(), |(t, _)| t.to_string())),
+        used.then_some(1.0),
+        Some(match best {
+            Some((_, d)) if used => format!("제목 확인에 씀 (차 {d:.1})"),
+            Some((_, d)) => format!("가장 가까운 곡 (차 {d:.1}) · 제목 확인에는 안 씀"),
+            None => format!("문턱 {} 안에 곡 없음", recognize::HEADER_JACKET_MAX_DIFF),
+        }),
+    );
+    field.rect = Some(rect);
+    Some(field)
 }
 
 pub(crate) fn base64_encode(bytes: &[u8]) -> String {
@@ -271,6 +488,19 @@ pub(crate) fn base64_encode(bytes: &[u8]) -> String {
         out.push(if chunk.len() > 2 { TABLE[n as usize & 63] as char } else { '=' });
     }
     out
+}
+
+/// 하판이 켜져 있어도 ROI1~7(type1~type7)은 일반 플레이다. 켜져 있을 때만 그 판정을 보고서에 적는다.
+fn normal_play_judgement(screen_type: &str) -> Option<AnalyzeField> {
+    let roi1_to_7 = matches!(screen_type, "type1" | "type2" | "type3" | "type4" | "type5" | "type6" | "type7");
+    (roi1_to_7 && current_hard_judgement()).then(|| {
+        analyze_field(
+            "judgement",
+            Some("NORMAL".into()),
+            Some(1.0),
+            Some("하판 켜짐이지만 ROI1~7은 일반 플레이".into()),
+        )
+    })
 }
 
 pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
@@ -298,11 +528,16 @@ pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
     };
 
     let kind = classify_screen(engine, screen);
+    if let ScreenKind::VersusResult(layout) = kind {
+        let (fields, failed) = analyze_roi9(engine, screen, layout);
+        return report(failed.is_none(), failed, layout.screen_type(), fields);
+    }
     if kind == ScreenKind::OpenMatchLobby {
         return match analyze_roi3(engine, screen) {
             // 등록(Insert)과 같은 기준: 네 칸을 모두 읽어야 성공.
-            Ok(fields) => {
+            Ok(mut fields) => {
                 let weak = recognition_failed(&roi3_values(engine, &fields));
+                fields.extend(normal_play_judgement("type3"));
                 report(!weak, weak.then(|| ROI3_WEAK_MESSAGE.into()), "type3", fields)
             }
             Err(e) => report(false, Some(e), "type3", Vec::new()),
@@ -326,5 +561,8 @@ pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
         return report(false, Some(RANDOM_MESSAGE.into()), spec.screen_type, values_to_fields(&values));
     }
     let weak = recognition_failed(&values);
-    report(!weak, weak.then(|| spec.weak_message.into()), spec.screen_type, values_to_fields(&values))
+    let mut fields = values_to_fields(&values);
+    fields.extend(jacket_field(spec.screen_type, screen, &values));
+    fields.extend(normal_play_judgement(spec.screen_type));
+    report(!weak, weak.then(|| spec.weak_message.into()), spec.screen_type, fields)
 }

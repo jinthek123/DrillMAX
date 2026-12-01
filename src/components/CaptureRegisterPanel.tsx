@@ -1,8 +1,11 @@
+import { GearSwitch } from './GearSwitch'
+import type { GearSide } from '../lib/settings'
 import { useMemo, useRef, useState } from 'react'
 import { useConfirmDialog } from '../hooks/useConfirmDialog'
 import { loadWriteAccount, uploadCaptureQueue } from '../lib/archiveUpload'
 import { confirmDelete } from '../lib/confirmDelete'
 import {
+  isJudgedCapture,
   deriveCaptureCards,
   deriveUnimprovedCards,
   type CaptureCardView,
@@ -52,6 +55,9 @@ interface CaptureRegisterPanelProps {
   songIndex: SongIndex
   /** 최신 서열표 상수 불러오기 (V-Archive songs.json, 1시간에 한 번) */
   onRefreshSongs: () => Promise<SongSyncStatus>
+  /** 기어 위치 L / C / R */
+  gear: GearSide
+  onGearChange: (gear: GearSide) => void
   /** 데이터 폴더 (성과 이미지는 그 옆 `성과` 폴더에 저장) */
   backupDir?: string
   charts: Chart[]
@@ -84,6 +90,8 @@ export function CaptureRegisterPanel({
   onAddUnimprovedToGraph,
   songIndex,
   onRefreshSongs,
+  gear,
+  onGearChange,
   backupDir,
   charts,
   plays,
@@ -95,11 +103,21 @@ export function CaptureRegisterPanel({
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const { confirm, notice, dialog } = useConfirmDialog()
   const cards = useMemo(
-    () => deriveCaptureCards(results, songIndex, charts, plays),
+    () =>
+      deriveCaptureCards(
+        results.filter((item) => !isJudgedCapture(item)),
+        songIndex,
+        charts,
+        plays,
+      ),
     [results, songIndex, charts, plays],
   )
   const unimprovedCards = useMemo(
-    () => deriveUnimprovedCards(unimproved, songIndex),
+    () =>
+      deriveUnimprovedCards(
+        unimproved.filter((item) => !isJudgedCapture(item)),
+        songIndex,
+      ),
     [unimproved, songIndex],
   )
   // 이미 송신한 카드는 남겨 두되(성과 이미지용) 다시 보내지 않는다
@@ -271,6 +289,9 @@ export function CaptureRegisterPanel({
         <div>
           <p className="eyebrow">DrillMAX → V-Archive</p>
           <h1>성과 등록</h1>
+        </div>
+        <div className="capture-options">
+          <GearSwitch gear={gear} onChange={onGearChange} />
         </div>
         <div className="capture-stats" aria-label="기록 갱신 수">
           <div className="overview-kpi accent-best">

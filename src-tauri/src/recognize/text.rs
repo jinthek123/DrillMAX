@@ -48,6 +48,22 @@ pub(crate) fn has_ascii_word(text: &str) -> bool {
         .any(|w| w.len() >= 3)
 }
 
+/// 원본(배율 1)부터 `scales` 순으로 `f`를 돌려 처음 Some이 나오면 멈춘다.
+/// 확대 이미지는 앞 배율이 실패했을 때만 만든다 (첫 시도에 읽히면 확대 비용이 없다).
+pub(crate) fn first_at_scales<T>(
+    image: &RgbaImage,
+    scales: &[u32],
+    mut f: impl FnMut(&RgbaImage) -> Option<T>,
+) -> Option<T> {
+    scales.iter().find_map(|&scale| {
+        if scale <= 1 {
+            f(image)
+        } else {
+            f(&upscale_rgba(image, scale))
+        }
+    })
+}
+
 pub(crate) fn upscale_rgba(image: &RgbaImage, scale: u32) -> RgbaImage {
     let (w, h) = image.dimensions();
     let scale = scale.max(1);

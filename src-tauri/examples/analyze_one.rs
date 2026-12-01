@@ -6,6 +6,10 @@ use drillmax_lib::roi;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Engine::load(&capture::ocr_models_dir()?)?;
+    // 기어 위치 GEAR=L|C|R (기본 L)
+    if let Some(gear) = std::env::var("GEAR").ok().as_deref().and_then(capture::Gear::parse) {
+        capture::set_gear(gear);
+    }
     for path in std::env::args().skip(1) {
         let img = image::open(&path)?.to_rgba8();
         let screen = roi::normalize_screen(&img).into_owned();

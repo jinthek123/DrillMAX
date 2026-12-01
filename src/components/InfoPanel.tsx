@@ -4,6 +4,8 @@ import captureRoi3 from '../assets/info/capture-roi3.webp'
 import captureRoi4 from '../assets/info/capture-roi4.webp'
 import captureRoi5 from '../assets/info/capture-roi5.webp'
 import captureRoi6 from '../assets/info/capture-roi6.webp'
+import captureRoi8 from '../assets/info/capture-roi8.webp'
+import captureRoi9 from '../assets/info/capture-roi9.webp'
 import type { ReactNode } from 'react'
 import {
   AddChartDemo,
@@ -11,6 +13,9 @@ import {
   CaptureCardDemo,
   DataDownloadDemo,
   GearDemo,
+  GearSwitchDemo,
+  HardJudgementDemo,
+  JudgementChipsDemo,
   KeyDemo,
   UnimprovedDemo,
   ButtonFilterDemo,
@@ -83,9 +88,19 @@ const CAPTURE_SCREENS: { image: string; title: string; note: string }[] = [
   { image: captureRoi1, title: 'Freestyle 선곡창', note: '곡을 고른 상태. 선택한 패턴의 기록을 읽습니다.' },
   { image: captureRoi2, title: 'Freestyle 결과창', note: '곡을 끝낸 뒤 결과 화면입니다.' },
   { image: captureRoi3, title: 'Open Match 로비', note: 'FREE MATCH 방에서 곡을 고른 상태입니다.' },
-  { image: captureRoi4, title: 'Free Match 결과 (3인 이상)', note: '내 기록이 왼쪽 큰 카드인 화면입니다.' },
-  { image: captureRoi5, title: 'Free Match 결과 (혼자)', note: '내 기록만 오른쪽에 나오는 화면입니다.' },
-  { image: captureRoi6, title: 'Free Match 결과 (2인)', note: '두 사람이 좌우로 나뉜 화면입니다. 내 기록은 왼쪽입니다.' },
+  { image: captureRoi4, title: 'Free Match 결과 (3인 이상 왼쪽)', note: '내 기록이 왼쪽 큰 카드인 화면입니다.' },
+  { image: captureRoi5, title: 'Free Match 결과 (3인 이상 오른쪽)', note: '내 기록이 오른쪽 큰 카드인 화면입니다.' },
+  { image: captureRoi6, title: 'Free Match 결과 (2인)', note: '두 사람이 좌우로 나뉜 화면입니다. 내 기록은 GEAR가 L·C면 왼쪽, R이면 오른쪽에서 읽습니다.' },
+  {
+    image: captureRoi8,
+    title: '버서스 라운드 결과',
+    note: '라운드가 끝난 뒤 ROUND 패널입니다. 패널 위치와 내 기록은 GEAR로 정합니다(L·R은 가운데 패널, C는 왼쪽 패널). HARD JUDGEMENT · MAX JUDGEMENT 뱃지가 있으면 HJMJ 성과 탭으로 갑니다.',
+  },
+  {
+    image: captureRoi9,
+    title: '버서스 최종 결과 (RESULT)',
+    note: '라운드별 곡과 점수를 한 번에 등록합니다. 라운드 사이 화면도 끝난 라운드만 읽습니다. 내 점수는 GEAR가 L·C면 왼쪽, R이면 오른쪽이고, -인 라운드는 등록하지 않습니다. 판정 뱃지가 없어 HJMJ 성과 탭의 HARD JUDGEMENT로 정합니다: 꺼짐이면 1·2라운드 노말 · 마지막 하판, 켜짐이면 1·2라운드 하판 · 마지막 맥저.',
+  },
 ]
 
 function CaptureScreens() {
@@ -172,18 +187,21 @@ export function InfoPanel() {
           </Shot>
         </Group>
 
-        <Group title="성과 등록">
-          <Shot demo={<TabDemo active="capture" />} title="성과 등록">
+        <Group title="일반 성과 등록">
+          <Shot demo={<TabDemo active="capture" />} title="일반 성과 등록">
             Insert로 읽은 결과를 확인하고 그래프·V-ARCHIVE에 올리는 탭입니다. 위 오른쪽은 캡쳐 옵션(톱니바퀴)과 일괄 삭제(휴지통), 가운데 줄은 미갱신·이미지로 저장·V-Archive 송신, 아래 오른쪽은 최신 서열표 상수 불러오기입니다.
           </Shot>
           <Shot demo={<KeyDemo label="Insert" />} title="Insert로 성과 등록">
             게임 화면에서 Insert를 누르면 화면을 읽어 곡, 버튼, 난이도, 정확도, 콤보(PP·MC)를 알아냅니다. 게임은 16:9 전체화면이나 테두리 없는 창이어야 합니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 못 읽으면 등록하지 않고 알려 줍니다. 읽을 수 있는 화면은 아래 '캡쳐 가능한 화면'에 있습니다.
           </Shot>
+          <Shot demo={<GearSwitchDemo />} title="GEAR (L · C · R)">
+            게임에서 내 자리(기어 위치)를 고르는 스위치입니다. 누를 때마다 L → C → R로 바뀝니다. 화면만으로는 내 기록이 어느 쪽인지 알 수 없는 경우가 있어서, GEAR에 맞춰 캡쳐할 위치를 옮겨 읽습니다. 2인 Free Match 결과는 L·C면 왼쪽, R이면 오른쪽 기록을 읽고, 버서스 라운드 결과는 L·R이면 가운데 패널, C면 왼쪽 패널을 읽습니다. 버서스 최종 결과는 L·C면 왼쪽, R이면 오른쪽 점수가 내 기록입니다. 게임에서 기어를 바꿨다면 여기도 같이 바꿔 주세요.
+          </Shot>
           <Shot demo={<CaptureCardDemo />} title="달성 기준">
             V-ARCHIVE 기록과 비교합니다. 기존 V-ARCHIVE 정확도보다 높거나, V-ARCHIVE에 MC가 없던 패턴의 첫 MC면 달성으로 카드가 쌓입니다. 둘 다 아니면 미갱신으로 갑니다. 첫 MC로 달성했지만 점수가 더 낮으면 기록 점수는 V-ARCHIVE의 높은 점수를 유지합니다.
           </Shot>
           <Shot demo={<CaptureCardDemo sent />} title="성과 카드">
-            ✓는 그래프에 등록, ✕는 삭제입니다. 그래프에 등록하거나 V-ARCHIVE로 보내도 카드는 남습니다(성과 이미지용). 보낸 카드에는 송신됨이 붙습니다.
+            ✓는 그래프에 등록, ✕는 삭제입니다. 그래프에 등록하거나 V-ARCHIVE로 보내도 카드는 남습니다(성과 이미지용). 보낸 카드에는 Sent가 붙습니다.
           </Shot>
           <Shot demo={<UnimprovedDemo />} title="미갱신">
             Insert로 읽었지만 달성이 아니었던 곡(최근 50개)을 보여 줍니다. ✓는 그래프에 [미갱신]으로 추가, ✕는 삭제입니다. 다시 누르면 성과 카드로 돌아갑니다.
@@ -202,6 +220,27 @@ export function InfoPanel() {
           </Shot>
           <Shot demo={<SyncButtonDemo label="최신 서열표 상수 불러오기" />} title="최신 서열표 상수 불러오기">
             아래쪽 버튼입니다. 1시간에 한 번 V-ARCHIVE 곡 목록(서열표)을 받아 통째로 바꿉니다. 곡 정보·층·자켓과 화면 인식에 쓰는 곡 이름이 바로 바뀝니다.
+          </Shot>
+        </Group>
+
+        <Group title="HJMJ 성과">
+          <Shot demo={<TabDemo active="judgement" />} title="HJMJ 성과">
+            하드 판정(하판, HJ) · 맥스 판정(맥저, MJ)으로 친 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서, 일반 성과와 섞지 않고 여기서 따로 관리합니다. Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 바로 옮겨집니다.
+          </Shot>
+          <Shot demo={<JudgementChipsDemo />} title="HJ · MJ 뱃지">
+            HJ는 하판, MJ는 맥저입니다. 난이도 HD(HARD)와는 다른 것입니다. 하판 · 맥저는 서열표를 따르지 않아서, 카드 · 왼쪽 목록 · 전체 성과 · 단일 곡 기록에서 층 대신 HJ · MJ 뱃지가 붙습니다.
+          </Shot>
+          <Shot demo={<HardJudgementDemo />} title="HARD JUDGEMENT">
+            하판으로 플레이할 때 켭니다. 판정 뱃지가 화면에 없는 버서스 최종 결과(RESULT)의 판정을 정합니다: 꺼짐이면 1·2라운드 노말 · 마지막 라운드 하판, 켜짐이면 1·2라운드 하판 · 마지막 라운드 맥저입니다. 버서스 라운드 결과는 화면의 HARD · MAX JUDGEMENT 뱃지를 읽고, Freestyle · Open Match · Free Match 결과는 켜져 있어도 일반 플레이로 칩니다.
+          </Shot>
+          <Shot demo={<CaptureCardDemo />} title="달성 기준과 ✓">
+            판정 모드마다 내 기록과 따로 비교합니다. 그 판정 모드의 기존 최고 정확도보다 높거나 첫 MC면 성과 카드가 쌓이고, 아니면 미갱신으로 갑니다. ✓를 누르면 카드가 보관함으로 옮겨지고, 등록 시작 중이면 하판 · 맥저 차트 그래프(전체 성과 · 단일 곡 기록)에도 들어갑니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
+          </Shot>
+          <Shot demo={<ButtonDemo label="보관함 2" />} title="보관함">
+            ✓로 등록한 카드가 옮겨지는 곳입니다. V-ARCHIVE에 판정 모드 등록 기능이 생길 때까지 임시로 모아 둡니다. 개수 제한이 없고, 다음 성과 판단의 기준에도 들어갑니다. 여기서 지워도 그래프에 등록한 기록은 남습니다.
+          </Shot>
+          <Shot demo={<UnimprovedDemo />} title="미갱신 · 이미지로 저장">
+            미갱신은 하판 · 맥저로 읽었지만 기록 갱신이 아니었던 곡입니다. 이미지로 저장은 지금 보이는 목록(성과 · 미갱신 · 보관함)을 한 장의 이미지로 성과 폴더에 저장합니다.
           </Shot>
         </Group>
 

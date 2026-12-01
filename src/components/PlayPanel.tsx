@@ -7,7 +7,7 @@ import { confirmDelete } from '../lib/confirmDelete'
 import { jacketSrcForChart } from '../lib/jacketSrc'
 import { formatChartLabel, formatDateTime } from '../lib/parseLog'
 import { ChartBadges } from './ChartBadges'
-import { EMPTY_FLOOR, FloorMark } from './FloorMark'
+import { FloorOrJudgement } from './JudgementChips'
 import { ProgressChart } from './ProgressChart'
 import { RecordToggle } from './RecordToggle'
 import { TrashIcon } from './TrashIcon'
@@ -130,7 +130,7 @@ export function PlayPanel({
                 difficulty={chart.difficulty}
                 level={level}
               />
-              <FloorMark floorName={floorName || EMPTY_FLOOR} />
+              <FloorOrJudgement chart={chart} floorName={floorName} />
             </div>
             <h1 className="song-title" ref={titleRef}>
               {jacket ? <img className="song-jacket" src={jacket} alt="" loading="lazy" decoding="async" /> : null}

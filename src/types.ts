@@ -21,6 +21,11 @@ export interface Chart {
   floorName?: string
   /** V-ARCHIVE에 저장된 최고기록 (미갱신 시 기준선용) */
   archiveBest?: number
+  /**
+   * 판정 모드 차트: 1 = 하드(하판), 2 = 맥스(맥저). 없으면 노말.
+   * 같은 곡·버튼·난이도라도 판정 모드마다 따로 차트(그래프)를 둔다. 서열표·V-Archive와 무관하다.
+   */
+  judgement?: 1 | 2
 }
 
 export interface Play {
@@ -46,6 +51,25 @@ export interface DailyBest {
   accuracy: number
   playId?: string
   updatedAt: string
+}
+
+/**
+ * 판정 모드. drillMax.json 플레이의 `judgement`: 0 또는 없음 = 노말, 1 = 하드(하판), 2 = 맥스(맥저).
+ * 난이도 HD와는 무관하다.
+ */
+export type JudgementCode = 0 | 1 | 2
+
+/**
+ * 하판(1) · 맥저(2) 플레이 입력. 같은 곡·버튼·난이도의 그 판정 모드 차트(없으면 만든다)에 넣는다.
+ */
+export interface JudgedPlay {
+  judgement: 1 | 2
+  title: string
+  button: ButtonMode
+  difficulty: Difficulty
+  accuracy: number
+  playedAt: string
+  maxCombo?: boolean
 }
 
 export interface AppData {

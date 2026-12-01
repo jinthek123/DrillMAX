@@ -9,6 +9,7 @@ export {
 } from './captureAchievement'
 export {
   deriveCaptureCards,
+  deriveJudgedCards,
   deriveUnimprovedCards,
   type CaptureCardView,
 } from './captureCard'
@@ -20,7 +21,14 @@ export {
   captureButtonMode,
   formatCaptureRate,
   formatDlcCode,
+  isJudgedCapture,
   loadCaptureQueue,
+  loadJudgedCaptures,
+  loadJudgedUnimproved,
+  loadJudgedArchive,
+  saveJudgedCaptures,
+  saveJudgedUnimproved,
+  saveJudgedArchive,
   loadUnimprovedCaptures,
   saveCaptureQueue,
   saveUnimprovedCaptures,
@@ -29,6 +37,7 @@ export {
   toCaptureQueueItem,
   type CaptureAchievementMeta,
   type CaptureCombo,
+  type CaptureJudgement,
   type CaptureQueueItem,
   type CaptureResult,
 } from './captureResult'

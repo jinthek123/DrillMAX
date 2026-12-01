@@ -66,6 +66,21 @@ fn set_capture_display(display: i32) -> Result<(), String> {
     Ok(())
 }
 
+/// HARD JUDGEMENT(하판) 설정. 판정 뱃지가 없는 버서스 결과(ROI9)의 판정을 정한다.
+#[tauri::command]
+fn set_hard_judgement(on: bool) -> Result<(), String> {
+    capture::set_hard_judgement(on);
+    Ok(())
+}
+
+/// 기어 위치 `L` / `C` / `R` (앱 설정 GEAR 스위치).
+#[tauri::command]
+fn set_gear(gear: String) -> Result<(), String> {
+    let gear = capture::Gear::parse(&gear).ok_or_else(|| format!("알 수 없는 기어: {gear}"))?;
+    capture::set_gear(gear);
+    Ok(())
+}
+
 /// 인식용 곡 목록을 `data/api-data/songs.json`(최신 서열표)으로 바꾼다. 반환: 곡 수
 #[tauri::command]
 fn use_song_catalog_file(path: String) -> Result<usize, String> {
@@ -120,6 +135,8 @@ pub fn run() {
             update::install_app_update,
             set_capture_shortcut,
             use_song_catalog_file,
+            set_gear,
+            set_hard_judgement,
             pause_capture_shortcut,
             resume_capture_shortcut,
             list_capture_displays,

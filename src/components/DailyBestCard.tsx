@@ -5,7 +5,7 @@ import { jacketSrcForChart } from '../lib/jacketSrc'
 import { formatDateTime } from '../lib/parseLog'
 import { ChartBadges } from './ChartBadges'
 import { DailyBestSparkline, dailySparkAxisWidth } from './DailyBestSparkline'
-import { EMPTY_FLOOR, FloorMark } from './FloorMark'
+import { FloorOrJudgement } from './JudgementChips'
 import { OrderHandle } from './OrderHandle'
 
 const TITLE_FONT_MIN_PX = 11
@@ -153,7 +153,7 @@ export function DailyBestCard({
               difficulty={chart.difficulty}
               level={chart.level}
             />
-            <FloorMark floorName={floorName || EMPTY_FLOOR} />
+            <FloorOrJudgement chart={chart} floorName={floorName} />
           </span>
           <span className="daily-best-card-meta mono">
             {latest ? formatDateTime(latest.playedAt) : '—'}

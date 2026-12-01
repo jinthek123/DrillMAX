@@ -6,7 +6,7 @@ import { chartFloorName, chartLevel, type SongIndex } from '../lib/songCatalog'
 import type { Chart } from '../types'
 import { cardShift, useListReorder } from '../hooks/useListReorder'
 import { ChartBadges } from './ChartBadges'
-import { EMPTY_FLOOR, FloorMark } from './FloorMark'
+import { FloorOrJudgement } from './JudgementChips'
 import { OrderHandle } from './OrderHandle'
 import { ThemeToggle } from './ThemeToggle'
 import { UpdateCheckButton } from './UpdateCheckButton'
@@ -116,7 +116,7 @@ export function Sidebar({
                       difficulty={c.difficulty}
                       level={chartLevel(songIndex, c)}
                     />
-                    <FloorMark floorName={chartFloorName(songIndex, c) || EMPTY_FLOOR} />
+                    <FloorOrJudgement chart={c} floorName={chartFloorName(songIndex, c)} />
                   </span>
                   <span className="chart-item-label">{c.title}</span>
                   <span className="chart-item-meta">

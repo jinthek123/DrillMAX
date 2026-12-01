@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppTabId } from '../components/AppTabs'
 import {
   CAPTURE_QUEUE_LIMIT,
+  isJudgedCapture,
   loadCaptureQueue,
   loadUnimprovedCaptures,
   refreshCaptureQueueAchievements,
@@ -31,6 +32,8 @@ interface UseCaptureQueueOptions {
   archiveStanding: ArchiveStandingLookup
   /** 판정 직전에 할 일 (그 버튼의 V-Archive 기록 다시 읽기). 실패하거나 늦으면 그냥 판정한다. */
   beforeJudge?: (result: CaptureResult) => Promise<void>
+  /** 하드 · 맥스 판정 캡쳐는 노말 그래프·V-Archive 대신 여기로 ([HJ][MJ] 성과 탭) */
+  onJudgedCapture: (result: CaptureResult) => void
 }
 
 export function useCaptureQueue({
@@ -42,6 +45,7 @@ export function useCaptureQueue({
   setActiveTab,
   archiveStanding,
   beforeJudge,
+  onJudgedCapture,
 }: UseCaptureQueueOptions) {
   const [captureQueue, setCaptureQueue] = useState<CaptureQueueItem[]>(() =>
     loadCaptureQueue(),
@@ -64,6 +68,8 @@ export function useCaptureQueue({
   standingRef.current = archiveStanding
   const beforeJudgeRef = useRef(beforeJudge)
   beforeJudgeRef.current = beforeJudge
+  const judgedRef = useRef(onJudgedCapture)
+  judgedRef.current = onJudgedCapture
 
   useEffect(() => {
     return subscribeCaptureResult((result) => {
@@ -71,6 +77,12 @@ export function useCaptureQueue({
     })
 
     async function judgeAfterRefresh(result: CaptureResult) {
+      // V-Archive는 하드 · 맥스 판정을 손으로만 넣는다. 노말 기록으로 보내지 않게 따로 모은다.
+      if (isJudgedCapture(result)) {
+        judgedRef.current(result)
+        setTabRef.current('judgement')
+        return
+      }
       // V-Archive에서 지우거나 바꾼 기록이 있을 수 있으니 그 버튼 기록을 먼저 다시 읽는다 (최대 3초)
       const before = beforeJudgeRef.current
       if (before) {
@@ -143,6 +155,7 @@ export function useCaptureQueue({
   useEffect(() => {
     saveUnimprovedCaptures(unimproved)
   }, [unimproved])
+
 
   const unimprovedRef = useRef(unimproved)
   unimprovedRef.current = unimproved

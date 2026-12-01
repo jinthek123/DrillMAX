@@ -58,6 +58,8 @@ struct AmbiguousTitle {
     composers: Vec<String>,
     /// `composers`와 같은 길이. 대소문자만 다른 동명곡은 정식 표기가 작곡가마다 다르다.
     exact_titles: Vec<String>,
+    /// 선택. `composers`와 같은 길이의 BPM 표기 (`188 BPM`, `160~230 BPM`). 작곡가가 안 보이는 화면(ROI9)에서 쓴다.
+    bpms: Vec<String>,
 }
 
 /// 전체 곡 목록 (`songs/songs.json`, V-ARCHIVE 곡 DB). 인식할 곡 이름은 이것만 쓴다.
@@ -107,6 +109,9 @@ struct AmbiguousEntry {
     /// 선택. 있으면 composers와 1:1로 정식 제목(대소문자 구분)을 지정한다.
     #[serde(default, rename = "exactTitles")]
     exact_titles: Vec<String>,
+    /// 선택. 있으면 composers와 1:1 BPM (`188` 또는 `160~230`, 뒤 `BPM`은 있어도 없어도 된다).
+    #[serde(default)]
+    bpms: Vec<String>,
 }
 
 impl TitleCatalog {
@@ -170,6 +175,19 @@ impl TitleCatalog {
     pub fn match_composer(&self, title: &str, composer_ocr: &str) -> Option<String> {
         let entry = self.ambiguous.get(&normalize_title(title))?;
         pick_composer(&entry.composers, composer_ocr)
+    }
+
+    /// 동명곡 후보: (작곡가, BPM 표기). BPM은 ambiguous-titles.json에 `bpms`가 있을 때만.
+    pub fn ambiguous_versions(&self, title: &str) -> Vec<(String, Option<String>)> {
+        let Some(entry) = self.ambiguous.get(&normalize_title(title)) else {
+            return Vec::new();
+        };
+        entry
+            .composers
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (c.clone(), entry.bpms.get(i).cloned()))
+            .collect()
     }
 
     /// 동명 확정 후 표시 제목. exactTitles가 갈리면 작곡가별 정식 표기만, 같으면 `Title (Composer)`.
@@ -627,12 +645,26 @@ fn load_ambiguous(hang2bot_dir: &Path) -> Result<BTreeMap<String, AmbiguousTitle
         } else {
             Vec::new()
         };
+        // `188` · `188 BPM` · `160~230` → `188 BPM` / `160~230 BPM` (화면 BPM 읽기와 같은 표기)
+        let bpms = if entry.bpms.len() == composers.len() {
+            entry
+                .bpms
+                .iter()
+                .map(|b| {
+                    let core: String = b.chars().filter(|c| c.is_ascii_digit() || *c == '~').collect();
+                    format!("{core} BPM")
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         out.insert(
             normalize_title(&title),
             AmbiguousTitle {
                 title,
                 composers,
                 exact_titles,
+                bpms,
             },
         );
     }

@@ -2,32 +2,39 @@
   "titles": [
     {
       "title": "Alone",
-      "composers": ["Marshmello", "Nauts"]
+      "composers": ["Marshmello", "Nauts"],
+      "bpms": ["142", "115"]
     },
     {
       "title": "Right Back",
-      "composers": ["Makou", "TANUKI"]
+      "composers": ["Makou", "TANUKI"],
+      "bpms": ["120", "175"]
     },
     {
       "title": "Showdown",
-      "composers": ["LeeZu", "Andy Lee"]
+      "composers": ["LeeZu", "Andy Lee"],
+      "bpms": ["145", "130"]
     },
     {
       "title": "STOP",
-      "composers": ["3rd Coast", "SAINT MILLER"]
+      "composers": ["3rd Coast", "SAINT MILLER"],
+      "bpms": ["90~162", "100~132"]
     },
     {
       "title": "Urban Night",
-      "composers": ["Electronic Boutique", "hYO"]
+      "composers": ["Electronic Boutique", "hYO"],
+      "bpms": ["124", "93"]
     },
     {
       "title": "Voyage",
-      "composers": ["makou", "SOPHI"]
+      "composers": ["makou", "SOPHI"],
+      "bpms": ["125", "160"]
     },
     {
       "title": "Burn It Down",
       "composers": ["Pure 100%", "P'sycho-Remi"],
-      "exactTitles": ["Burn It Down", "Burn it Down"]
+      "exactTitles": ["Burn It Down", "Burn it Down"],
+      "bpms": ["174", "150"]
     }
   ]
 }

@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.1-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.2-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -49,6 +49,8 @@
 | **Insert 성과 등록** | 게임 화면을 읽어 곡·버튼·난이도·정확도·콤보(PP·MC)를 자동 인식 |
 | **V-ARCHIVE 기준 판정** | 기존 V-ARCHIVE 기록보다 높거나 첫 MC면 달성, 아니면 미갱신으로 분류 |
 | **V-ARCHIVE 송신** | 달성한 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
+| **HJMJ 성과** | 하드 판정(하판) · 맥스 판정(맥저) 기록을 일반 기록과 따로 모아 관리 |
+| **GEAR (L · C · R)** | 내 기어 위치에 맞춰 캡쳐 위치를 옮겨 읽음 (2인 결과 · 버서스) |
 | **성과 이미지** | 성과 카드 전체를 한 장의 이미지로 저장해 공유 |
 | **Accuracy Graph** | 정확도 변화와 일일 최고기록을 그래프로 시각화 |
 | **Performance Overview** | 플레이 수, PP, MC, 99.9%·99.8% 달성 현황 |
@@ -60,8 +62,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.1">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.1-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.2">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.2-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -70,7 +72,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.1_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.2_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -152,7 +154,7 @@
 - 플레이 추가(직접 입력), 기록 옆 휴지통으로 삭제
 - 채보당 최근 30판 보관
 
-### 성과 등록
+### 일반 성과 등록
 
 <img width="1920" height="1040" alt="3" src="https://github.com/user-attachments/assets/741b1c9f-ce87-4083-b19b-7144d12b54c1" />
 
@@ -171,6 +173,7 @@
 | **미갱신** | 달성이 아니었던 최근 50개. ✓로 그래프에 `[미갱신]` 추가 |
 | **이미지로 저장** | 보이는 카드 전체를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
 | **V-Archive 송신** | 아직 보내지 않은 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
+| **GEAR (L · C · R)** | 누를 때마다 L → C → R. 화면만으로 내 기록 쪽을 알 수 없는 화면에서 캡쳐 위치를 정함 |
 | **톱니바퀴** | 성과 등록 단축키(기본 Insert), 캡쳐할 모니터, `account.txt` |
 | **휴지통** | 보이는 목록(성과 또는 미갱신) 일괄 삭제 |
 | **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체 |
@@ -178,7 +181,27 @@
 **캡쳐 가능한 화면**
 - Freestyle 선곡창 · 결과창
 - Open Match 로비 (FREE MATCH 방)
-- Free Match 결과창 (3인 이상 · 혼자 · 2인)
+- Free Match 결과창 (3인 이상 왼쪽 · 3인 이상 오른쪽 · 2인)
+- 버서스 라운드 결과 (ROUND 패널, 판정 뱃지 포함)
+- 버서스 최종 결과 (RESULT, 라운드 사이 화면 포함)
+
+**GEAR와 캡쳐 위치**
+
+| 화면 | L | C | R |
+|:--|:--|:--|:--|
+| Free Match 2인 결과 | 왼쪽 기록 | 왼쪽 기록 | 오른쪽 기록 |
+| 버서스 라운드 결과 | 가운데 패널 | 왼쪽 패널 | 가운데 패널 |
+| 버서스 최종 결과 | 왼쪽 점수 | 왼쪽 점수 | 오른쪽 점수 |
+
+### HJMJ 성과
+
+하드 판정(**하판**, HJ) · 맥스 판정(**맥저**, MJ) 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서 일반 성과 · V-ARCHIVE 송신과 섞지 않습니다. 난이도 HD(HARD)와는 다른 것입니다.
+
+- Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 갑니다. 같은 판정 모드의 내 기존 기록보다 높거나 첫 MC면 성과, 아니면 미갱신입니다.
+- ✓는 카드를 **보관함**으로 옮기고, **등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
+- 하판 · 맥저는 서열표를 따르지 않아 층 대신 **HJ · MJ** 뱃지가 붙습니다.
+- **HARD JUDGEMENT** 체크: 판정 뱃지가 없는 버서스 최종 결과의 판정을 정합니다. 꺼짐이면 1·2라운드 노말 · 마지막 라운드 하판, 켜짐이면 1·2라운드 하판 · 마지막 라운드 맥저입니다. Freestyle · Open Match · Free Match 결과는 켜져 있어도 일반 플레이입니다.
+- **보관함**: V-ARCHIVE에 판정 모드 등록이 생길 때까지 ✓한 카드를 모아 둡니다. 개수 제한이 없습니다.
 
 ### 행이봇 × DrillMAX
 
@@ -235,6 +258,7 @@
 | `difficulty` | `NM` `HD` `MX` `SC` |
 | `level`, `floor`, `floorName` | 레벨과 상수. 없는 값은 생략 |
 | `archiveBest` | V-ARCHIVE 최고기록 |
+| `judgement` | 판정 모드 차트: `1` 하드(하판), `2` 맥스(맥저). 없으면 노말 |
 | `order` | 사용자 지정 순서. 작을수록 위 |
 | `createdAt` | 채보를 넣은 시각 |
 
@@ -249,6 +273,7 @@
 | `status` | `미갱신` 또는 `성공` |
 | `source` | `manual`, `log` (이전 버전의 `live`도 그대로 읽음) |
 | `maxCombo` | Max Combo일 때만 존재 |
+| `judgement` | 판정 모드: `0` 또는 없음 노말, `1` 하드(하판), `2` 맥스(맥저). 채보의 `judgement`와 같음 |
 
 `0.00%` 플레이는 저장하지 않습니다.
 

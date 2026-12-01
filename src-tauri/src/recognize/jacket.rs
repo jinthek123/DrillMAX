@@ -23,13 +23,23 @@ pub fn jacket_thumb(image: &RgbaImage) -> RgbaImage {
 }
 
 pub fn jacket_diff(a: &RgbaImage, b: &RgbaImage) -> f64 {
-    let mut sum = 0_u64;
-    for (p, q) in a.pixels().zip(b.pixels()) {
+    jacket_diff_except(a, b, |_, _| false)
+}
+
+/// `a` 픽셀마다 `b`의 같은 자리와 RGB 평균 절대 차. `skip(x, y)`인 자리는 뺀다 (`b`는 `a`보다 크거나 같아야 한다).
+fn jacket_diff_except(a: &RgbaImage, b: &RgbaImage, skip: impl Fn(u32, u32) -> bool) -> f64 {
+    let (mut sum, mut n) = (0_u64, 0_u64);
+    for (x, y, p) in a.enumerate_pixels() {
+        if skip(x, y) {
+            continue;
+        }
+        let q = b.get_pixel(x, y);
         for c in 0..3 {
             sum += (p[c] as i32 - q[c] as i32).unsigned_abs() as u64;
         }
+        n += 3;
     }
-    sum as f64 / (a.width() * a.height() * 3) as f64
+    sum as f64 / n.max(1) as f64
 }
 
 pub(crate) fn two_line_jacket_thumbs() -> &'static [(&'static str, RgbaImage)] {
@@ -85,18 +95,91 @@ fn header_jacket_refs() -> &'static [(String, RgbaImage)] {
     })
 }
 
-/// 1920×1080 정규화된 결과창의 머리줄 자켓이 `title` 곡 대표와 가깝고, 다른 어느 곡보다도 가까우면 그 거리.
-pub fn header_jacket_confirms(screen: &RgbaImage, title: &str) -> Option<f64> {
-    let thumb = jacket_thumb(&roi::crop_ref(screen, roi::ROI2_JACKET));
-    let mut mine = None;
-    let mut other = f64::INFINITY;
+/// `rect` 자리 자켓이 `title` 곡 대표와 가깝고, 다른 어느 곡보다도 가까우면 그 거리.
+pub fn jacket_confirms_at(screen: &RgbaImage, rect: Rect, title: &str) -> Option<f64> {
+    jacket_best_at(screen, rect).filter(|&(best, _)| best == title).map(|(_, d)| d)
+}
+
+/// 곡별 자켓 썸네일 (V-ARCHIVE 자켓, 동명곡도 곡마다 따로). `assets/jackets/build_song_jackets.py`로 만든다.
+const SONG_JACKETS: &[u8] = include_bytes!("../../assets/jackets/song_jackets.bin");
+
+/// 곡별 자켓 하나: 제목, 작곡가, 16×16 썸네일.
+pub struct SongJacket {
+    pub title: String,
+    pub composer: String,
+    pub thumb: RgbaImage,
+}
+
+pub(crate) fn song_jacket_refs() -> &'static [SongJacket] {
+    static REFS: std::sync::OnceLock<Vec<SongJacket>> = std::sync::OnceLock::new();
+    REFS.get_or_init(|| {
+        let mut out = Vec::new();
+        let mut b = SONG_JACKETS;
+        let px = (JACKET_THUMB * JACKET_THUMB * 3) as usize;
+        let take_str = |b: &mut &[u8]| -> Option<String> {
+            let n = u16::from_le_bytes([*b.first()?, *b.get(1)?]) as usize;
+            let s = String::from_utf8_lossy(b.get(2..2 + n)?).into_owned();
+            *b = &b[2 + n..];
+            Some(s)
+        };
+        while b.len() >= 2 {
+            b = &b[2..]; // 곡 id
+            let (Some(title), Some(composer)) = (take_str(&mut b), take_str(&mut b)) else {
+                break;
+            };
+            let Some(rgb) = b.get(..px) else {
+                break;
+            };
+            let thumb = RgbaImage::from_fn(JACKET_THUMB, JACKET_THUMB, |x, y| {
+                let i = ((y * JACKET_THUMB + x) * 3) as usize;
+                image::Rgba([rgb[i], rgb[i + 1], rgb[i + 2], 255])
+            });
+            out.push(SongJacket { title, composer, thumb });
+            b = &b[px..];
+        }
+        out
+    })
+}
+
+/// 아래가 가려진 정사각형 자켓. `rect`는 보이는 부분(자켓 폭 전체 · 위쪽), `side`는 자켓 한 변.
+/// 곡별 자켓도 같은 비율의 위쪽 줄만 비교한다. 오른쪽 위 BPM 글자가 덮는 자리는 비교에서 뺀다.
+/// 곡별 (자켓, 거리)를 가까운 순으로 돌려준다. 문턱은 부르는 쪽이 본다.
+/// 버서스 결과 화면 30장 남짓에서 맞는 곡은 5~11, 2위는 33 이상이었다.
+pub fn jacket_rank_top_at(screen: &RgbaImage, rect: Rect, side: u32) -> Vec<(&'static SongJacket, f64)> {
+    let rows = ((JACKET_THUMB as f64 * rect.height as f64 / side.max(1) as f64).round() as u32)
+        .clamp(1, JACKET_THUMB);
+    let thumb = image::imageops::resize(
+        &roi::crop_ref(screen, rect),
+        JACKET_THUMB,
+        rows,
+        image::imageops::FilterType::Triangle,
+    );
+    // BPM 글자: 썸네일 위 2줄의 오른쪽 절반
+    let covered = |x: u32, y: u32| y < 2 && x >= JACKET_THUMB / 2;
+    let mut ranked: Vec<(&'static SongJacket, f64)> = song_jacket_refs()
+        .iter()
+        .map(|song| (song, jacket_diff_except(&thumb, &song.thumb, covered)))
+        .collect();
+    ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+    ranked
+}
+
+/// `rect` 자리 자켓과 가장 가까운 곡 (문턱 안이고 2위와 겹치지 않을 때만). (제목, 거리)
+pub fn jacket_best_at(screen: &RgbaImage, rect: Rect) -> Option<(&'static str, f64)> {
+    let thumb = jacket_thumb(&roi::crop_ref(screen, rect));
+    let mut best: Option<(&'static str, f64)> = None;
+    let mut second = f64::INFINITY;
     for (t, reference) in header_jacket_refs() {
         let d = jacket_diff(&thumb, reference);
-        if t == title {
-            mine = Some(d);
-        } else {
-            other = other.min(d);
+        match best {
+            Some((_, bd)) if d >= bd => second = second.min(d),
+            _ => {
+                if let Some((_, bd)) = best {
+                    second = second.min(bd);
+                }
+                best = Some((t.as_str(), d));
+            }
         }
     }
-    mine.filter(|&d| d <= HEADER_JACKET_MAX_DIFF && d < other)
+    best.filter(|&(_, d)| d <= HEADER_JACKET_MAX_DIFF && d < second)
 }

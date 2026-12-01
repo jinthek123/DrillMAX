@@ -130,7 +130,7 @@ async fn relay(
     }
 }
 
-/// 개발자용 이미지 분석 페이지 (`machine-data/image-solution/index.html`). 개발 PC에서만 열린다.
+/// 개발자용 이미지 분석 페이지 (`DrillMAX-dev-data/IMAGE-SOLUTION/index.html`). 개발 PC에서만 열린다.
 async fn dev_page() -> Response {
     match crate::capture::analyze_solution_page() {
         Ok(html) => (
@@ -160,11 +160,24 @@ fn from_dev_page(headers: &HeaderMap, port: u16) -> bool {
 }
 
 /// 올린 스크린샷 한 장(본문 = 이미지 파일 그대로)을 앱과 같은 경로로 분석한다.
-async fn dev_analyze(headers: HeaderMap, body: Bytes) -> Response {
+async fn dev_analyze(uri: Uri, headers: HeaderMap, body: Bytes) -> Response {
     if !from_dev_page(&headers, BRIDGE_PORT) {
         return (StatusCode::FORBIDDEN, "개발 페이지에서만 쓸 수 있습니다.").into_response();
     }
-    let result = tokio::task::spawn_blocking(move || crate::capture::analyze_image_bytes(&body)).await;
+    // `?gear=L|C|R` (페이지에서 고른 기어). 없으면 L.
+    let gear = uri
+        .query()
+        .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("gear=")))
+        .and_then(crate::capture::Gear::parse)
+        .unwrap_or(crate::capture::Gear::Left);
+    // `?hj=1` (페이지의 하판 켜기). 없으면 끔.
+    let hard_judgement = uri
+        .query()
+        .is_some_and(|q| q.split('&').any(|kv| kv == "hj=1"));
+    let result = tokio::task::spawn_blocking(move || {
+        crate::capture::analyze_image_bytes(&body, gear, hard_judgement)
+    })
+    .await;
     match result {
         Ok(Ok(r)) => Json(r).into_response(),
         Ok(Err(e)) => (StatusCode::BAD_REQUEST, e).into_response(),
