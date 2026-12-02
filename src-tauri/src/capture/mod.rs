@@ -186,31 +186,6 @@ pub(crate) fn with_gear<T>(gear: Gear, f: impl FnOnce() -> T) -> T {
     with_override(&GEAR_OVERRIDE, gear, f)
 }
 
-/// HARD JUDGEMENT(하판) 설정. 판정 모드이며 난이도 HD와 무관하다.
-/// 판정 뱃지가 화면에 없는 버서스 결과(ROI9)는 이 값으로 판정을 정한다. ROI1~7은 켜져 있어도 일반 플레이.
-static HARD_JUDGEMENT: AtomicBool = AtomicBool::new(false);
-
-pub fn set_hard_judgement(on: bool) {
-    HARD_JUDGEMENT.store(on, Ordering::Relaxed);
-}
-
-thread_local! {
-    /// 개발자 이미지 분석에서 고른 하판 켜기/끄기. 그 분석 스레드에서만 앱 설정 대신 쓴다.
-    static HARD_JUDGEMENT_OVERRIDE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
-}
-
-/// 지금 쓸 하판 설정. 개발자 분석 중이면 페이지에서 고른 값.
-pub(crate) fn current_hard_judgement() -> bool {
-    HARD_JUDGEMENT_OVERRIDE
-        .with(|o| o.get())
-        .unwrap_or_else(|| HARD_JUDGEMENT.load(Ordering::Relaxed))
-}
-
-/// `f`를 도는 동안만 이 스레드의 하판 설정을 바꾼다 (앱 설정은 그대로).
-pub(crate) fn with_hard_judgement<T>(on: bool, f: impl FnOnce() -> T) -> T {
-    with_override(&HARD_JUDGEMENT_OVERRIDE, on, f)
-}
-
 /// 앱 시작 뒤 인식 엔진을 올리기까지 기다리는 시간
 const WARM_UP_DELAY_MS: u64 = 1000;
 

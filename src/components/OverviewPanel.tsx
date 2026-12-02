@@ -65,7 +65,8 @@ export function OverviewPanel({
     })
   }, [allRows, button, query])
 
-  const summary = useMemo(() => summarizeOverview(filtered), [filtered])
+  // 위 집계(플레이 · PP · MC · 99.9 · 99.8)는 노말 차트만 센다. 하판 · 맥저는 HJMJ 성과 탭에서 따로 본다.
+  const summary = useMemo(() => summarizeOverview(filtered.filter((r) => !r.chart.judgement)), [filtered])
   const rows = useMemo(
     () => sortOverviewRows(filtered, sortKey),
     [filtered, sortKey],

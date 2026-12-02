@@ -27,9 +27,6 @@ interface JudgementPanelProps {
   songIndex: SongIndex
   gear: GearSide
   onGearChange: (gear: GearSide) => void
-  /** HARD JUDGEMENT(하판) 설정. 이 탭에만 있다 (버서스 결과 ROI9 판정을 정한다) */
-  hardJudgement: boolean
-  onHardJudgementChange: (hardJudgement: boolean) => void
   backupDir?: string
 }
 
@@ -42,8 +39,6 @@ export function JudgementPanel({
   songIndex,
   gear,
   onGearChange,
-  hardJudgement,
-  onHardJudgementChange,
   backupDir,
 }: JudgementPanelProps) {
   const [view, setView] = useState<View>('judged')
@@ -61,6 +56,15 @@ export function JudgementPanel({
     return []
   }, [view, captures.judgedUnimproved, captures.archive, songIndex])
   const shownCards = view === 'judged' ? cards : otherCards
+  // 하판 · 맥저 갱신 수: 아직 ✓ 안 한 성과 + ✓로 보관함에 옮긴 성과 (노말 성과와 따로 센다)
+  const counts = useMemo(() => {
+    const all = [...captures.judged, ...captures.archive]
+    return {
+      best: all.length,
+      mc: all.filter((item) => item.combo === 'MaxCombo').length,
+      pp: all.filter((item) => item.combo === 'PerfectPlay').length,
+    }
+  }, [captures.judged, captures.archive])
 
   const VIEWS: Record<View, { name: string; empty: string; reject: (id: string) => void; clear: () => void }> = {
     judged: {
@@ -155,27 +159,19 @@ export function JudgementPanel({
         </div>
         <div className="capture-options">
           <GearSwitch gear={gear} onChange={onGearChange} />
-          <label className="right-gear-check hard-judgement-check" title="하드 판정으로 플레이하면 체크하세요.">
-            <input
-              type="checkbox"
-              checked={hardJudgement}
-              onChange={(e) => onHardJudgementChange(e.target.checked)}
-            />
-            HARD JUDGEMENT
-          </label>
         </div>
-        <div className="capture-stats" aria-label="기록 갱신 수">
+        <div className="capture-stats" aria-label="하판 · 맥저 기록 갱신 수 (성과 + 보관함)">
           <div className="overview-kpi accent-best">
             <span className="score-label">BEST</span>
-            <span className="score-value mono">{cards.length}</span>
+            <span className="score-value mono">{counts.best}</span>
           </div>
           <div className="overview-kpi accent-mc">
             <span className="score-label">MC</span>
-            <span className="score-value mono">{cards.filter((c) => c.comboKind === 'MaxCombo').length}</span>
+            <span className="score-value mono">{counts.mc}</span>
           </div>
           <div className="overview-kpi accent-pp">
             <span className="score-label">PP</span>
-            <span className="score-value mono">{cards.filter((c) => c.comboKind === 'PerfectPlay').length}</span>
+            <span className="score-value mono">{counts.pp}</span>
           </div>
         </div>
         <div className="main-actions capture-register-actions">

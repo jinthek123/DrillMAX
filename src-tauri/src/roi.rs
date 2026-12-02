@@ -622,6 +622,9 @@ pub const ROI9_JACKET_VISIBLE: u32 = 97;
 pub const ROI9_MID_JACKET_SIDE: u32 = 124;
 pub const ROI9_MID_JACKET_VISIBLE: u32 = 102;
 
+/// 버서스 최종 결과 위쪽 큰 `RESULT` 글자 (`roi-roi9.json` `RESULT`). 라운드 사이 화면에는 없다.
+pub const ROI9_RESULT_TITLE: Rect = Rect::new(741, 45, 434, 116);
+
 /// ROI9 화면 배치. 줄 위치가 다르고, 자켓은 라운드 사이 화면에서 조금 크다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Roi9Layout {
@@ -638,6 +641,17 @@ impl Roi9Layout {
         match self {
             Self::Result => "type9",
             Self::Between => "type9-mid",
+        }
+    }
+
+    /// 플레이어 카드 아래 티어 글자(`DIAMOND I`, `GRAND MASTER` 등). `card` 0 = 왼쪽(`tier_1`), 1 = 오른쪽(`tier_2`).
+    /// 버서스는 두 사람 티어가 늘 같다. 좌표: `roi-roi9.json` `tier_1`·`tier_2` (RESULT, y 669).
+    /// 라운드 사이 화면은 카드가 25 아래라(글자 y 707~732, RESULT 682~708) y 694.
+    pub const fn tier_rect(self, card: usize) -> Rect {
+        let x = if card == 0 { 199 } else { 1399 };
+        match self {
+            Self::Result => Rect::new(x, 669, 323, 47),
+            Self::Between => Rect::new(x, 694, 323, 47),
         }
     }
 }

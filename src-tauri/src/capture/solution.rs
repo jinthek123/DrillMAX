@@ -33,8 +33,7 @@ pub struct DevAnalyzeResult {
 
 /// 올린 이미지 한 장을 앱과 똑같이 분석한다. 인식 엔진은 Home/Insert와 같은 것을 쓴다.
 /// `gear`: 페이지에서 고른 기어 (화면만으로 L/C/R을 알 수 없을 때가 있다).
-/// `hard_judgement`: 페이지의 하판 켜기/끄기 (판정 뱃지가 없는 화면에서 판정을 정한다).
-pub fn analyze_image_bytes(bytes: &[u8], gear: Gear, hard_judgement: bool) -> Result<DevAnalyzeResult, String> {
+pub fn analyze_image_bytes(bytes: &[u8], gear: Gear) -> Result<DevAnalyzeResult, String> {
     machine_data_dir()?; // 개발 PC에서만
     let img = image::load_from_memory(bytes)
         .map_err(|e| format!("이미지를 읽지 못했습니다: {e}"))?
@@ -45,9 +44,7 @@ pub fn analyze_image_bytes(bytes: &[u8], gear: Gear, hard_judgement: bool) -> Re
         *engine = Some(Engine::load(&ocr_models_dir()?)?);
     }
     let t = std::time::Instant::now();
-    let report = with_gear(gear, || {
-        with_hard_judgement(hard_judgement, || process_analyze(engine.as_ref().expect("loaded above"), &screen))
-    });
+    let report = with_gear(gear, || process_analyze(engine.as_ref().expect("loaded above"), &screen));
     let seconds = t.elapsed().as_secs_f32();
     drop(engine);
     let small = image::imageops::resize(

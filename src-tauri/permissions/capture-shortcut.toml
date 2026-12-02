@@ -38,8 +38,3 @@ commands.allow = ["use_song_catalog_file"]
 identifier = "allow-set-gear"
 description = "Enables the set_gear command."
 commands.allow = ["set_gear"]
-
-[[permission]]
-identifier = "allow-set-hard-judgement"
-description = "Enables the set_hard_judgement command."
-commands.allow = ["set_hard_judgement"]

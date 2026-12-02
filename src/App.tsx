@@ -80,7 +80,6 @@ export default function App() {
     settings,
     setTheme,
     setGear,
-    setHardJudgement,
     saveCaptureOptions,
     apiSetupOpen,
     setApiSetupOpen,
@@ -400,8 +399,6 @@ export default function App() {
             songIndex={songIndex}
             gear={settings.gear}
             onGearChange={setGear}
-            hardJudgement={settings.hardJudgement}
-            onHardJudgementChange={setHardJudgement}
             backupDir={settings.backupDir || undefined}
           />
         )}

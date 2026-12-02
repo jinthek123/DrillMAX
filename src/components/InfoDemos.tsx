@@ -247,18 +247,6 @@ export function GearSwitchDemo() {
   )
 }
 
-/** HJMJ 성과: HARD JUDGEMENT 체크(켜진 모습) */
-export function HardJudgementDemo() {
-  return (
-    <Demo>
-      <label className="right-gear-check hard-judgement-check">
-        <input type="checkbox" checked readOnly />
-        HARD JUDGEMENT
-      </label>
-    </Demo>
-  )
-}
-
 /** HJMJ 성과: HJ · MJ 뱃지 */
 export function JudgementChipsDemo() {
   return (

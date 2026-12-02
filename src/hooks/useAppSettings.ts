@@ -4,7 +4,6 @@ import {
   applyCaptureDisplay,
   applyCaptureShortcut,
   applyGear,
-  applyHardJudgement,
 } from '../lib/applyCaptureShortcut'
 import { pickBackupDir } from '../lib/backup'
 import { isTauri } from '../lib/bridgeUrl'
@@ -54,13 +53,6 @@ export function useAppSettings() {
       console.warn('[drillmax] gear:', e)
     })
   }, [settings.gear])
-
-  useEffect(() => {
-    if (!isTauri()) return
-    void applyHardJudgement(settings.hardJudgement).catch((e) => {
-      console.warn('[drillmax] hard judgement:', e)
-    })
-  }, [settings.hardJudgement])
 
   const updateSettings = useCallback(
     (patch: Partial<AppSettings> | ((prev: AppSettings) => AppSettings)) => {
@@ -132,17 +124,11 @@ export function useAppSettings() {
     [updateSettings],
   )
 
-  const setHardJudgement = useCallback(
-    (hardJudgement: boolean) => updateSettings({ hardJudgement }),
-    [updateSettings],
-  )
-
   return {
     settings,
     updateSettings,
     setTheme,
     setGear,
-    setHardJudgement,
     saveCaptureOptions,
     apiSetupOpen,
     setApiSetupOpen,

@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.2-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.3-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -62,8 +62,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.2">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.2-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.3">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.3-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -72,7 +72,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.2_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.3_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -203,7 +203,7 @@
 - Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 갑니다. 같은 판정 모드의 내 기존 기록보다 높거나 첫 MC면 성과, 아니면 미갱신입니다.
 - ✓는 카드를 **보관함**으로 옮기고, **등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
 - 하판 · 맥저는 서열표를 따르지 않아 층 대신 **HJ · MJ** 뱃지가 붙습니다.
-- **HARD JUDGEMENT** 체크: 판정 뱃지가 없는 버서스 최종 결과의 판정을 정합니다. 꺼짐이면 1·2라운드 노말 · 마지막 라운드 하판, 켜짐이면 1·2라운드 하판 · 마지막 라운드 맥저입니다. Freestyle · Open Match · Free Match 결과는 켜져 있어도 일반 플레이입니다.
+- 판정은 화면에서 정합니다. 버서스 라운드 결과는 HARD · MAX JUDGEMENT 뱃지를, 버서스 최종 결과는 내 카드 아래 티어를 읽습니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. 티어를 못 읽으면 등록하지 않습니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
 - **보관함**: V-ARCHIVE에 판정 모드 등록이 생길 때까지 ✓한 카드를 모아 둡니다. 개수 제한이 없습니다.
 
 ### 행이봇 × DrillMAX

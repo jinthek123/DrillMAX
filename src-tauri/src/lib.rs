@@ -66,13 +66,6 @@ fn set_capture_display(display: i32) -> Result<(), String> {
     Ok(())
 }
 
-/// HARD JUDGEMENT(하판) 설정. 판정 뱃지가 없는 버서스 결과(ROI9)의 판정을 정한다.
-#[tauri::command]
-fn set_hard_judgement(on: bool) -> Result<(), String> {
-    capture::set_hard_judgement(on);
-    Ok(())
-}
-
 /// 기어 위치 `L` / `C` / `R` (앱 설정 GEAR 스위치).
 #[tauri::command]
 fn set_gear(gear: String) -> Result<(), String> {
@@ -136,7 +129,6 @@ pub fn run() {
             set_capture_shortcut,
             use_song_catalog_file,
             set_gear,
-            set_hard_judgement,
             pause_capture_shortcut,
             resume_capture_shortcut,
             list_capture_displays,

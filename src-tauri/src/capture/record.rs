@@ -135,15 +135,17 @@ pub fn process_capture(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, S
 /// 버서스 결과(ROI9) 등록: 내 점수(GEAR L·C 왼쪽, R 오른쪽)가 있는 라운드마다 기록 한 건.
 /// - 내 점수가 `-`(치지 않음)인 라운드는 성과 없음 → 건너뛴다.
 /// - 기록은 틀리면 안 되므로 네 칸(곡 목록 제목·버튼·난이도·레이트)을 다 읽은 라운드만 넣는다.
-/// - 판정은 화면에 뱃지가 없어 하판 설정 + 라운드로 정한다 (`versus_round_judgement`).
+/// - 판정은 화면에 뱃지가 없어 내 티어(DIAMOND I · MASTER · GRAND MASTER면 하판 매치) + 라운드로 정한다.
+///   티어를 못 읽으면 판정을 정할 수 없어 등록하지 않는다.
 /// - 화면에 MAX COMBO 표시가 없어 콤보는 점수로만 정한다 (1,000,000이면 PP, 아니면 없음).
 fn versus_outcome(engine: &Engine, screen: &RgbaImage, layout: roi::Roi9Layout) -> Outcome {
     let right = current_gear() == Gear::Right;
+    let hard = recognize::read_versus_tier(engine, screen, layout).0.map(recognize::VersusTier::plays_hard_judgement);
     let mut records = Vec::new();
     let mut failed = Vec::new();
     for n in 0..roi::ROI9_ROWS {
         let row = recognize::read_versus_row(engine, screen, layout, n, recognize::VersusRead::Insert { right });
-        match versus_round(&row, right, n + 1) {
+        match versus_round(&row, right, n + 1, hard) {
             VersusRound::Skip => {}
             VersusRound::Failed(_) => failed.push(n + 1),
             VersusRound::Record(values) => records.push(values),
@@ -162,7 +164,8 @@ pub(crate) enum VersusRound {
 }
 
 /// `round`는 1부터. `right`: GEAR R이면 내 점수가 오른쪽.
-pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32) -> VersusRound {
+/// `hard`: 하드 판정 매치인지 (티어가 DIAMOND I · MASTER · GRAND MASTER). None(티어 못 읽음)이면 판정을 정할 수 없어 실패.
+pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32, hard: Option<bool>) -> VersusRound {
     if !row.present {
         return VersusRound::Skip;
     }
@@ -180,9 +183,12 @@ pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32) 
         rate,
         // 화면에 MAX COMBO 표시가 없어 점수로만 정한다 (1,000,000이면 PP)
         combo: rate.map(|r| roi::combo_mark(r, || false)),
-        judgement: Some(recognize::versus_round_judgement(current_hard_judgement(), round)),
+        judgement: hard.map(|hard| recognize::versus_round_judgement(hard, round)),
     };
-    let missing = missing_fields(&values);
+    let mut missing = missing_fields(&values);
+    if hard.is_none() {
+        missing.push("티어");
+    }
     if !missing.is_empty() {
         VersusRound::Failed(missing)
     } else if !has_record(values.rate) {

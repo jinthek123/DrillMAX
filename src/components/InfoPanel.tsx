@@ -14,7 +14,6 @@ import {
   DataDownloadDemo,
   GearDemo,
   GearSwitchDemo,
-  HardJudgementDemo,
   JudgementChipsDemo,
   KeyDemo,
   UnimprovedDemo,
@@ -99,7 +98,7 @@ const CAPTURE_SCREENS: { image: string; title: string; note: string }[] = [
   {
     image: captureRoi9,
     title: '버서스 최종 결과 (RESULT)',
-    note: '라운드별 곡과 점수를 한 번에 등록합니다. 라운드 사이 화면도 끝난 라운드만 읽습니다. 내 점수는 GEAR가 L·C면 왼쪽, R이면 오른쪽이고, -인 라운드는 등록하지 않습니다. 판정 뱃지가 없어 HJMJ 성과 탭의 HARD JUDGEMENT로 정합니다: 꺼짐이면 1·2라운드 노말 · 마지막 하판, 켜짐이면 1·2라운드 하판 · 마지막 맥저.',
+    note: '라운드별 곡과 점수를 한 번에 등록합니다. 라운드 사이 화면도 끝난 라운드만 읽습니다. 내 점수는 GEAR가 L·C면 왼쪽, R이면 오른쪽이고, -인 라운드는 등록하지 않습니다. 판정 뱃지가 없어 카드 아래 티어(두 사람이 같습니다)로 정합니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 하판. 티어를 못 읽으면 판정을 정할 수 없어 등록하지 않습니다.',
   },
 ]
 
@@ -159,7 +158,7 @@ export function InfoPanel() {
             넣어 둔 곡을 한 화면에서 비교하는 탭입니다.
           </Shot>
           <Shot demo={<KpiDemo />} title="위 숫자">
-            차트 수, 플레이 수, 100%인 PP, 100%가 아닌 Max Combo인 MC, 99.9% 이상, 99.8% 이상입니다. 99.9% 기록은 99.8에도 들어갑니다.
+            차트 수, 플레이 수, 100%인 PP, 100%가 아닌 Max Combo인 MC, 99.9% 이상, 99.8% 이상입니다. 99.9% 기록은 99.8에도 들어갑니다. 하판 · 맥저 차트는 세지 않습니다(HJMJ 성과 탭에서 따로 셉니다).
           </Shot>
           <Shot demo={<RecordDemo />} title="등록 시작">
             누르면 플레이 등록을 시작합니다. 켜져 있는 동안 성과 등록(Insert)으로 읽은 결과가 기록 갱신이 아니어도 그래프에 [미갱신]으로 바로 들어갑니다. 끈 동안의 플레이는 나중에 채워 넣지 않습니다.
@@ -225,13 +224,13 @@ export function InfoPanel() {
 
         <Group title="HJMJ 성과">
           <Shot demo={<TabDemo active="judgement" />} title="HJMJ 성과">
-            하드 판정(하판, HJ) · 맥스 판정(맥저, MJ)으로 친 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서, 일반 성과와 섞지 않고 여기서 따로 관리합니다. Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 바로 옮겨집니다.
+            하드 판정(하판, HJ) · 맥스 판정(맥저, MJ)으로 친 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서, 일반 성과와 섞지 않고 여기서 따로 관리합니다. Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 바로 옮겨집니다. 위 BEST · MC · PP는 성과와 보관함 카드를 함께 셉니다.
           </Shot>
           <Shot demo={<JudgementChipsDemo />} title="HJ · MJ 뱃지">
             HJ는 하판, MJ는 맥저입니다. 난이도 HD(HARD)와는 다른 것입니다. 하판 · 맥저는 서열표를 따르지 않아서, 카드 · 왼쪽 목록 · 전체 성과 · 단일 곡 기록에서 층 대신 HJ · MJ 뱃지가 붙습니다.
           </Shot>
-          <Shot demo={<HardJudgementDemo />} title="HARD JUDGEMENT">
-            하판으로 플레이할 때 켭니다. 판정 뱃지가 화면에 없는 버서스 최종 결과(RESULT)의 판정을 정합니다: 꺼짐이면 1·2라운드 노말 · 마지막 라운드 하판, 켜짐이면 1·2라운드 하판 · 마지막 라운드 맥저입니다. 버서스 라운드 결과는 화면의 HARD · MAX JUDGEMENT 뱃지를 읽고, Freestyle · Open Match · Free Match 결과는 켜져 있어도 일반 플레이로 칩니다.
+          <Shot demo={<JudgementChipsDemo />} title="판정은 화면에서 정합니다">
+            버서스 라운드 결과는 화면의 HARD · MAX JUDGEMENT 뱃지를 읽습니다. 버서스 최종 결과(RESULT)는 카드 아래 티어(두 사람이 같습니다)로 정합니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
           </Shot>
           <Shot demo={<CaptureCardDemo />} title="달성 기준과 ✓">
             판정 모드마다 내 기록과 따로 비교합니다. 그 판정 모드의 기존 최고 정확도보다 높거나 첫 MC면 성과 카드가 쌓이고, 아니면 미갱신으로 갑니다. ✓를 누르면 카드가 보관함으로 옮겨지고, 등록 시작 중이면 하판 · 맥저 차트 그래프(전체 성과 · 단일 곡 기록)에도 들어갑니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.

@@ -24,24 +24,266 @@ pub(crate) fn round_band_red_ratio(screen: &RgbaImage, rect: Rect) -> f64 {
     red as f64 / total as f64
 }
 
-/// 버서스 결과(ROI9)인지, 어느 배치인지. 줄 1 `ROUND 1` 띠 색을 먼저 보고, 맞을 때만 `ROUND` 글자를 OCR한다.
-/// RESULT(경기 끝) → 라운드 사이 화면 순으로 본다.
+/// 버서스 결과(ROI9)인지, 어느 배치인지.
+/// - RESULT: 위쪽 `RESULT` 글자(가는 빨간 글자, 꽉 찬 빨간 띠 없음)와 줄 1 `ROUND 1` 띠 색이 함께 있으면 OCR 없이 정한다.
+/// - 라운드 사이: 줄 1 띠 색을 보고 `ROUND` 글자를 OCR해 확인한다.
 pub fn versus_result_layout(engine: &Engine, screen: &RgbaImage) -> Option<roi::Roi9Layout> {
-    [roi::Roi9Layout::Result, roi::Roi9Layout::Between].into_iter().find(|&layout| {
-        let rect = roi::roi9_row(layout, 0).header;
-        round_band_red_ratio(screen, rect) >= ROUND_BAND_RED_MIN && header_contains(engine, screen, rect, "ROUND")
-    })
+    let band = |layout: roi::Roi9Layout| {
+        round_band_red_ratio(screen, roi::roi9_row(layout, 0).header) >= ROUND_BAND_RED_MIN
+    };
+    if band(roi::Roi9Layout::Result) && has_result_title(screen) {
+        return Some(roi::Roi9Layout::Result);
+    }
+    let between = roi::roi9_row(roi::Roi9Layout::Between, 0).header;
+    (band(roi::Roi9Layout::Between) && header_contains(engine, screen, between, "ROUND"))
+        .then_some(roi::Roi9Layout::Between)
 }
 
-/// 버서스 결과(ROI9) `round`번째 라운드(1부터)의 판정. 화면에 판정 뱃지가 없어 하판 설정으로 정한다.
+/// `RESULT` 글자 칸: 가는 빨간 글자가 칸 폭 대부분에 걸쳐 있고, 한 줄을 꽉 채운 빨간 띠는 없다.
+/// (라운드 사이 화면은 같은 자리에 `ROUND 1` 띠가 꽉 차 있다.) 샘플: RESULT 빨강 12~13%, 열 77%, 꽉 찬 줄 0.
+fn has_result_title(screen: &RgbaImage) -> bool {
+    let crop = roi::crop_ref(screen, roi::ROI9_RESULT_TITLE);
+    let (w, h) = crop.dimensions();
+    if w == 0 || h == 0 {
+        return false;
+    }
+    // 빨간 픽셀을 한 번만 판정해 줄·열 합을 함께 센다
+    let mut col_has_red = vec![false; w as usize];
+    let mut total = 0_u32;
+    let mut solid_rows = 0_u32;
+    for y in 0..h {
+        let mut n = 0_u32;
+        for x in 0..w {
+            let p = crop.get_pixel(x, y);
+            let (r, g, b) = (p[0] as i16, p[1] as i16, p[2] as i16);
+            if r >= 190 && g <= 120 && b <= 120 && r - g >= 90 {
+                n += 1;
+                col_has_red[x as usize] = true;
+            }
+        }
+        total += n;
+        if n * 2 >= w {
+            solid_rows += 1;
+        }
+    }
+    let cols = col_has_red.iter().filter(|&&c| c).count() as u32;
+    let ratio = total as f64 / (w * h) as f64;
+    solid_rows == 0 && ratio >= 0.06 && cols * 10 >= w * 6
+}
+
+/// 버서스 결과(ROI9) `round`번째 라운드(1부터)의 판정. 화면에 판정 뱃지가 없어 매치 티어로 정한다.
 /// 마지막 라운드(FINAL ROUND, 3줄)는 한 단계 높다:
-/// 하판 꺼짐 → 1·2라운드 NORMAL, 마지막 HARD(하판). 하판 켜짐 → 1·2라운드 HARD(하판), 마지막 MAX(맥저).
-pub fn versus_round_judgement(hard_judgement: bool, round: u32) -> &'static str {
-    match (hard_judgement, round == roi::ROI9_ROWS) {
+/// 노말 매치 → 1·2라운드 NORMAL, 마지막 HARD(하판). 하판 매치(DIAMOND I · MASTER · GRAND MASTER)
+/// → 1·2라운드 HARD(하판), 마지막 MAX(맥저).
+pub fn versus_round_judgement(hard_match: bool, round: u32) -> &'static str {
+    match (hard_match, round == roi::ROI9_ROWS) {
         (false, false) => "NORMAL",
         (false, true) | (true, false) => "HARD",
         (true, true) => "MAX",
     }
+}
+
+/// 버서스 티어. IRON · BRONZE · SILVER · GOLD · PLATINUM · DIAMOND는 1~4(로마 숫자 I~IV, I이 가장 높다),
+/// 그 위로 MASTER · GRAND MASTER.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VersusTier {
+    /// `IRON` … `DIAMOND`, `MASTER`, `GRAND MASTER`
+    pub name: &'static str,
+    /// 1~4. MASTER · GRAND MASTER는 0.
+    pub division: u8,
+}
+
+impl VersusTier {
+    /// DIAMOND I · MASTER · GRAND MASTER 매치는 하드 판정(하판)으로 친다.
+    pub fn plays_hard_judgement(self) -> bool {
+        matches!(self.name, "MASTER" | "GRAND MASTER") || (self.name == "DIAMOND" && self.division == 1)
+    }
+
+    pub fn label(self) -> String {
+        const ROMAN: [&str; 5] = ["", "I", "II", "III", "IV"];
+        if self.division == 0 {
+            self.name.to_string()
+        } else {
+            format!("{} {}", self.name, ROMAN[self.division as usize])
+        }
+    }
+}
+
+/// 티어 이름 (공백 없이). 단계(I~IV)가 있는 이름과 없는 이름.
+const TIER_NAMES: [(&str, &str, bool); 8] = [
+    ("GRANDMASTER", "GRAND MASTER", false),
+    ("MASTER", "MASTER", false),
+    ("DIAMOND", "DIAMOND", true),
+    ("PLATINUM", "PLATINUM", true),
+    ("SILVER", "SILVER", true),
+    ("BRONZE", "BRONZE", true),
+    ("IRON", "IRON", true),
+    ("GOLD", "GOLD", true),
+];
+
+/// 두 글자열의 편집 거리.
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut cur = vec![i + 1; b.len() + 1];
+        for (j, &cb) in b.iter().enumerate() {
+            cur[j + 1] = (prev[j] + usize::from(ca != cb)).min(prev[j + 1] + 1).min(cur[j] + 1);
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+/// OCR 글자에서 티어 이름만 고른다. 이름 길이의 1/5까지 글자가 틀려도 받고, 가장 가까운 이름이 하나일 때만.
+/// (단계 숫자는 OCR이 아니라 글자 모양으로 센다: `tier_numeral`)
+fn tier_name_from_ocr(text: &str) -> Option<(&'static str, bool)> {
+    let compact: String = text.to_ascii_uppercase().chars().filter(char::is_ascii_alphabetic).collect();
+    let mut best: Option<(usize, &'static str, bool)> = None;
+    let mut tie = false;
+    for (key, name, divided) in TIER_NAMES {
+        // 끝에 붙은 로마 숫자(I·V)는 떼고 비교한다
+        let head: String = if divided {
+            compact.trim_end_matches(['I', 'V', 'L']).to_string()
+        } else {
+            compact.clone()
+        };
+        let d = edit_distance(&head, key);
+        if d > key.len() / 5 {
+            continue;
+        }
+        match best {
+            Some((bd, ..)) if d > bd => {}
+            Some((bd, ..)) if d == bd => tie = true,
+            _ => {
+                best = Some((d, name, divided));
+                tie = false;
+            }
+        }
+    }
+    best.filter(|_| !tie).map(|(_, name, divided)| (name, divided))
+}
+
+/// 티어 칸의 흰 글자 (밝고 색이 거의 없는 픽셀). 카드 그림을 지우고 글자만 남긴다.
+fn tier_mask(crop: &RgbaImage) -> Vec<bool> {
+    crop.pixels()
+        .map(|p| {
+            let (lo, hi) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
+            lo >= 200 && hi - lo <= 45
+        })
+        .collect()
+}
+
+/// 흰 글자만 검은색으로 그린 OCR용 이미지.
+fn mask_image(mask: &[bool], w: u32, h: u32) -> RgbaImage {
+    RgbaImage::from_fn(w, h, |x, y| {
+        let v = if mask[(y * w + x) as usize] { 0 } else { 255 };
+        image::Rgba([v, v, v, 255])
+    })
+}
+
+/// 글자 모양으로 센 로마 숫자: 마지막 단어(가장 오른쪽의 넓은 틈 뒤)가 가는 획 1~3개면 I~III,
+/// 가는 획 + 넓은 획(V)이면 IV, 넓은 글자가 섞이면 단계 없음(Some(0)). 글자를 못 찾으면 None.
+/// 1080p에서 글자 높이 28, 획 폭 6, 단어 사이 10 이상, 글자 사이 3~9였다.
+fn tier_numeral(mask: &[bool], w: u32, h: u32) -> Option<u8> {
+    let rows: Vec<u32> = (0..h).filter(|&y| (0..w).filter(|&x| mask[(y * w + x) as usize]).count() >= 3).collect();
+    let text_h = rows.last()? - rows.first()? + 1;
+    if text_h < 10 {
+        return None;
+    }
+    let min_col = (text_h / 4).max(2);
+    let on: Vec<bool> = (0..w)
+        .map(|x| (0..h).filter(|&y| mask[(y * w + x) as usize]).count() as u32 >= min_col)
+        .collect();
+    let mut runs: Vec<(u32, u32)> = Vec::new();
+    let mut start = None;
+    for (x, &v) in on.iter().chain(std::iter::once(&false)).enumerate() {
+        match (v, start) {
+            (true, None) => start = Some(x as u32),
+            (false, Some(s)) => {
+                runs.push((s, x as u32 - s));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if runs.len() < 2 {
+        return None;
+    }
+    let word_gap = (text_h as f64 * 0.35).round() as u32;
+    let last_word = (1..runs.len())
+        .rev()
+        .find(|&i| runs[i].0 - (runs[i - 1].0 + runs[i - 1].1) >= word_gap)?;
+    let narrow = |width: u32| width as f64 <= text_h as f64 * 0.3;
+    let widths: Vec<u32> = runs[last_word..].iter().map(|r| r.1).collect();
+    Some(match widths.as_slice() {
+        [a] if narrow(*a) => 1,
+        [a, b] if narrow(*a) && narrow(*b) => 2,
+        [a, b, c] if narrow(*a) && narrow(*b) && narrow(*c) => 3,
+        [a, b] if narrow(*a) && !narrow(*b) && *b <= text_h => 4,
+        _ => 0,
+    })
+}
+
+/// 티어 카드 한 장을 읽은 결과 (개발자 분석 보고에도 쓴다).
+#[derive(Debug, Clone, Default)]
+pub struct TierCard {
+    pub tier: Option<VersusTier>,
+    pub ocr: Option<String>,
+    /// 글자 모양으로 센 단계 (0 = 단계 없는 이름)
+    pub numeral: Option<u8>,
+    /// 다른 카드와 글자 모양이 같아서 OCR을 건너뛰었는지
+    pub shared: bool,
+}
+
+/// 티어 = OCR로 고른 이름 + 글자 모양으로 센 단계. 둘이 맞아야 한다 (단계 있는 이름인데 단계가 없으면 None).
+fn tier_from(name: Option<(&'static str, bool)>, numeral: Option<u8>) -> Option<VersusTier> {
+    let (name, divided) = name?;
+    match (divided, numeral?) {
+        (true, d @ 1..=4) => Some(VersusTier { name, division: d }),
+        (false, 0) => Some(VersusTier { name, division: 0 }),
+        _ => None,
+    }
+}
+
+/// 두 카드의 티어(`tier_1` · `tier_2`)를 읽는다. 버서스는 두 사람 티어가 같으므로
+/// - 두 카드 흰 글자 모양이 거의 같으면 한 장만 OCR한다 (비용 절반).
+/// - 둘 다 읽히면 같아야 하고, 한 장이 가려져 못 읽히면 읽힌 쪽을 쓴다. 서로 다르면 None.
+pub fn read_versus_tier(engine: &Engine, screen: &RgbaImage, layout: roi::Roi9Layout) -> (Option<VersusTier>, [TierCard; 2]) {
+    let crops = [0, 1].map(|card| roi::crop_ref(screen, layout.tier_rect(card)));
+    let masks = crops.each_ref().map(|c| tier_mask(c));
+    let sizes = crops.each_ref().map(|c| c.dimensions());
+    let mut cards: [TierCard; 2] = Default::default();
+    for i in 0..2 {
+        cards[i].numeral = tier_numeral(&masks[i], sizes[i].0, sizes[i].1);
+    }
+    let read_name = |i: usize| {
+        let (w, h) = sizes[i];
+        let image = mask_image(&masks[i], w, h);
+        first_at_scales(&image, &[1, 2], |img| engine.general_text(img))
+    };
+    // 글자 모양이 같은지: 흰 글자 픽셀 중 겹치는 비율
+    let same_shape = sizes[0] == sizes[1] && {
+        let (both, any) = masks[0].iter().zip(&masks[1]).fold((0_u32, 0_u32), |(b, a), (&p, &q)| {
+            (b + u32::from(p && q), a + u32::from(p || q))
+        });
+        any > 0 && both * 100 >= any * 85
+    };
+    cards[0].ocr = read_name(0);
+    let name0 = cards[0].ocr.as_deref().and_then(tier_name_from_ocr);
+    cards[0].tier = tier_from(name0, cards[0].numeral);
+    if same_shape && cards[0].tier.is_some() {
+        cards[1].shared = true;
+        cards[1].tier = tier_from(name0, cards[1].numeral);
+    } else {
+        cards[1].ocr = read_name(1);
+        cards[1].tier = tier_from(cards[1].ocr.as_deref().and_then(tier_name_from_ocr), cards[1].numeral);
+    }
+    let tier = match (cards[0].tier, cards[1].tier) {
+        (Some(a), Some(b)) => (a == b).then_some(a),
+        (one, None) | (None, one) => one,
+    };
+    (tier, cards)
 }
 
 /// 한 사람의 점수 칸.

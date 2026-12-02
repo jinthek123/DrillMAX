@@ -22,14 +22,6 @@ export interface AppSettings {
    * 라운드 결과(ROUND N 패널): L → ROI8-L, C → ROI8-C(패널 왼쪽), R → ROI8-R.
    */
   gear: GearSide
-  /**
-   * HARD JUDGEMENT: 하드 판정으로 플레이하면 true (성과 등록 카드의 체크박스).
-   * 판정 모드(NORMAL / HARD / MAX JUDGEMENT)이며 난이도 HD와는 무관하다.
-   * 규칙: ROI1~ROI7(type1~type7)로 읽은 기록은 이 값이 켜져 있어도 일반 플레이(NORMAL)로 친다.
-   * 버서스 결과(ROI9)는 판정 뱃지가 없어 이 값으로 정한다: 꺼짐 → 1·2라운드 NORMAL · 마지막 HARD,
-   * 켜짐 → 1·2라운드 HARD · 마지막 MAX.
-   */
-  hardJudgement: boolean
 }
 
 export type GearSide = 'L' | 'C' | 'R'
@@ -53,7 +45,6 @@ const EMPTY: AppSettings = {
   shortcuts: normalizeShortcuts(undefined),
   captureDisplay: 0,
   gear: 'L',
-  hardJudgement: false,
 }
 
 function normalizeCaptureDisplay(value: unknown): number {
@@ -77,7 +68,6 @@ export function loadSettings(): AppSettings {
       shortcuts: normalizeShortcuts(parsed.shortcuts),
       captureDisplay: normalizeCaptureDisplay(parsed.captureDisplay),
       gear: normalizeGear(parsed.gear, parsed.rightGear),
-      hardJudgement: parsed.hardJudgement === true,
     }
   } catch {
     return { ...EMPTY }

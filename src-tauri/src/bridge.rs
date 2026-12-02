@@ -170,12 +170,8 @@ async fn dev_analyze(uri: Uri, headers: HeaderMap, body: Bytes) -> Response {
         .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("gear=")))
         .and_then(crate::capture::Gear::parse)
         .unwrap_or(crate::capture::Gear::Left);
-    // `?hj=1` (페이지의 하판 켜기). 없으면 끔.
-    let hard_judgement = uri
-        .query()
-        .is_some_and(|q| q.split('&').any(|kv| kv == "hj=1"));
     let result = tokio::task::spawn_blocking(move || {
-        crate::capture::analyze_image_bytes(&body, gear, hard_judgement)
+        crate::capture::analyze_image_bytes(&body, gear)
     })
     .await;
     match result {

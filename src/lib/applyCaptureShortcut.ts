@@ -43,15 +43,6 @@ export async function applyGear(gear: GearSide): Promise<void> {
   await invoke('set_gear', { gear })
 }
 
-/**
- * HARD JUDGEMENT(하판). 판정 뱃지가 없는 버서스 결과(ROI9)의 판정을 정한다.
- * ROI1~7은 켜져 있어도 일반 플레이다.
- */
-export async function applyHardJudgement(on: boolean): Promise<void> {
-  if (!isTauri()) return
-  await invoke('set_hard_judgement', { on })
-}
-
 export async function listCaptureDisplays(): Promise<CaptureDisplayInfo[]> {
   if (!isTauri()) return []
   return invoke<CaptureDisplayInfo[]>('list_capture_displays')

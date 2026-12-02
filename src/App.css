@@ -3165,22 +3165,8 @@ a:focus-visible {
 }
 
 /* 성과 등록 머리 카드: RIGHT-GEAR 체크박스 (BEST·MC·PP 왼쪽) */
-.right-gear-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  user-select: none;
-}
 
-/* 체크박스 묶음(RIGHT-GEAR 위, HARD JUDGEMENT 아래)이 왼쪽으로 밀어 주므로 숫자 칸은 바로 옆에 붙는다 */
+/* GEAR 스위치 묶음이 왼쪽으로 밀어 주므로 숫자 칸은 바로 옆에 붙는다 */
 .capture-options {
   display: flex;
   flex-direction: column;
@@ -3192,16 +3178,6 @@ a:focus-visible {
 
 .capture-options + .capture-stats {
   margin-left: 0;
-}
-
-.right-gear-check:hover {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-
-.right-gear-check:has(input:checked) {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
 }
 
 /* 기어 위치 스위치 L / C / R: 손잡이가 글자 위로 옮겨 간다 */
@@ -3281,18 +3257,3 @@ a:focus-visible {
   color: #fff;
 }
 
-/* HARD JUDGEMENT: 켜졌을 때 하드 판정 색(진홍) */
-.hard-judgement-check:has(input:checked) {
-  color: #fff;
-  background: #d81b5c;
-  border-color: #d81b5c;
-}
-
-.right-gear-check.hard-judgement-check input {
-  accent-color: #d81b5c;
-}
-
-.right-gear-check input {
-  margin: 0;
-  accent-color: var(--accent);
-}

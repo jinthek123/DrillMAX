@@ -256,6 +256,34 @@ pub(crate) fn analyze_roi9(
         f.rect = Some(rect);
         fields.push(f);
     };
+    // 티어: DIAMOND I · MASTER · GRAND MASTER면 하드 판정 매치. 못 읽으면 판정을 정할 수 없다.
+    let (tier, tier_cards) = recognize::read_versus_tier(engine, screen, layout);
+    let hard = tier.map(recognize::VersusTier::plays_hard_judgement);
+    let hard_source = match tier {
+        Some(t) => format!("티어 {} → {} 매치", t.label(), if t.plays_hard_judgement() { "하판" } else { "노말" }),
+        None => "티어 못 읽음 → 판정 못 정함".to_string(),
+    };
+    for (i, card) in tier_cards.iter().enumerate() {
+        let numeral = match card.numeral {
+            Some(0) => "단계 없음".to_string(),
+            Some(d) => format!("단계 {d}"),
+            None => "글자 못 찾음".to_string(),
+        };
+        let ocr = if card.shared {
+            "다른 카드와 글자 모양이 같아 OCR 생략".to_string()
+        } else {
+            format!("OCR {}", card.ocr.as_deref().unwrap_or("없음"))
+        };
+        with_rect(
+            analyze_field(
+                &format!("tier_{}", i + 1),
+                card.tier.map(|t| t.label()),
+                present_conf(card.tier.is_some()),
+                Some(format!("{hard_source} · 글자 모양 {numeral} · {ocr}")),
+            ),
+            layout.tier_rect(i),
+        );
+    }
     for n in 0..roi::ROI9_ROWS {
         let rect = roi::roi9_row(layout, n);
         let row = recognize::read_versus_row(engine, screen, layout, n, recognize::VersusRead::Report);
@@ -373,19 +401,17 @@ pub(crate) fn analyze_roi9(
         with_rect(score_field(format!("rate_{k}"), mine, format!("내 기록 · {side}")), mine_rect);
         with_rect(score_field(format!("rate_{k}_opp"), other, format!("상대 · {other_side}")), other_rect);
 
-        // 판정: 화면에 판정 뱃지가 없어 하판 설정 + 라운드로 정한다 (`versus_round_judgement`).
-        let hard = current_hard_judgement();
-        let judgement = recognize::versus_round_judgement(hard, k);
+        // 판정: 화면에 판정 뱃지가 없어 티어 + 라운드로 정한다 (`versus_round_judgement`).
+        let judgement = hard.map(|hard| recognize::versus_round_judgement(hard, k));
         let why = format!(
-            "하판 설정 {} · {}",
-            if hard { "켜짐" } else { "꺼짐" },
+            "{hard_source} · {}",
             if k == roi::ROI9_ROWS { "마지막 라운드".to_string() } else { format!("{k}라운드") },
         );
         with_rect(
             analyze_field(
                 &format!("judgement_{k}"),
-                Some(judgement.into()),
-                Some(1.0),
+                judgement.map(str::to_string),
+                present_conf(judgement.is_some()),
                 Some(format!("화면에 판정 뱃지 없음 → {why}")),
             ),
             rect.header,
@@ -406,7 +432,7 @@ pub(crate) fn analyze_roi9(
             }
         };
         with_rect(result, mine_rect);
-        if let VersusRound::Failed(lost) = versus_round(&row, right, k) {
+        if let VersusRound::Failed(lost) = versus_round(&row, right, k, hard) {
             missing.push(format!("{k}줄 {}", lost.join("·")));
         }
     }
@@ -490,19 +516,6 @@ pub(crate) fn base64_encode(bytes: &[u8]) -> String {
     out
 }
 
-/// 하판이 켜져 있어도 ROI1~7(type1~type7)은 일반 플레이다. 켜져 있을 때만 그 판정을 보고서에 적는다.
-fn normal_play_judgement(screen_type: &str) -> Option<AnalyzeField> {
-    let roi1_to_7 = matches!(screen_type, "type1" | "type2" | "type3" | "type4" | "type5" | "type6" | "type7");
-    (roi1_to_7 && current_hard_judgement()).then(|| {
-        analyze_field(
-            "judgement",
-            Some("NORMAL".into()),
-            Some(1.0),
-            Some("하판 켜짐이지만 ROI1~7은 일반 플레이".into()),
-        )
-    })
-}
-
 pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
     let (width, height) = screen.dimensions();
     let captured_at = chrono::Local::now().to_rfc3339();
@@ -535,9 +548,8 @@ pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
     if kind == ScreenKind::OpenMatchLobby {
         return match analyze_roi3(engine, screen) {
             // 등록(Insert)과 같은 기준: 네 칸을 모두 읽어야 성공.
-            Ok(mut fields) => {
+            Ok(fields) => {
                 let weak = recognition_failed(&roi3_values(engine, &fields));
-                fields.extend(normal_play_judgement("type3"));
                 report(!weak, weak.then(|| ROI3_WEAK_MESSAGE.into()), "type3", fields)
             }
             Err(e) => report(false, Some(e), "type3", Vec::new()),
@@ -563,6 +575,5 @@ pub fn process_analyze(engine: &Engine, screen: &RgbaImage) -> AnalyzeReport {
     let weak = recognition_failed(&values);
     let mut fields = values_to_fields(&values);
     fields.extend(jacket_field(spec.screen_type, screen, &values));
-    fields.extend(normal_play_judgement(spec.screen_type));
     report(!weak, weak.then(|| spec.weak_message.into()), spec.screen_type, fields)
 }
