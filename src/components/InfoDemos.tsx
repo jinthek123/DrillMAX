@@ -2,6 +2,7 @@
  * INFO에 보여 줄 버튼·입력칸 예시. 스크린샷 대신 앱의 진짜 컴포넌트·CSS로 그려서
  * 화면이 바뀌어도 INFO 그림이 어긋나지 않는다. 누를 수 없게(inert) 감싼다.
  */
+import { HjmjArchiveLabel } from './HjmjArchiveLabel'
 import type { ReactNode } from 'react'
 import { AppTabs, type AppTabId } from './AppTabs'
 import { CaptureCard } from './CaptureCard'
@@ -14,6 +15,10 @@ import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { TrashIcon } from './TrashIcon'
 import { RerollIcon } from './recommend/RecommendColumns'
+import { IdCardIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
+import { ChartBadges } from './ChartBadges'
+import { FloorMark } from './FloorMark'
+import { DjPromotionCard } from './DjPromotionCard'
 
 const noop = () => {}
 
@@ -34,28 +39,24 @@ export function ThemeDemo() {
   )
 }
 
-export function AddChartDemo() {
+/** 사이드바 아이콘 한 줄 (only면 그 아이콘만) */
+export function SidebarIconsDemo({ only }: { only?: 'setup' | 'add' | 'update' }) {
   return (
-    <Demo width={230}>
-      <button type="button" className="btn-primary sidebar-add">
-        + 차트 추가
-      </button>
-    </Demo>
-  )
-}
-
-export function SidebarActionsDemo({ only }: { only?: 'api' | 'update' }) {
-  return (
-    <Demo width={only ? 120 : 230}>
-      <div className="sidebar-actions">
-        {only !== 'update' && (
-          <button type="button" className="btn-ghost sidebar-add">
-            API 키 설정
+    <Demo width={only ? 64 : 236}>
+      <div className="sidebar-icon-row">
+        {(!only || only === 'setup') && (
+          <button type="button" className="sidebar-icon-btn">
+            <IdCardIcon />
           </button>
         )}
-        {only !== 'api' && (
-          <button type="button" className="btn-ghost update-check">
-            Update 확인
+        {(!only || only === 'add') && (
+          <button type="button" className="sidebar-icon-btn is-primary">
+            <ScrollAddIcon />
+          </button>
+        )}
+        {(!only || only === 'update') && (
+          <button type="button" className="sidebar-icon-btn update-check">
+            <UpdateIcon />
           </button>
         )}
       </div>
@@ -63,14 +64,60 @@ export function SidebarActionsDemo({ only }: { only?: 'api' | 'update' }) {
   )
 }
 
+/** 왼쪽 목록 차트 한 칸: 버튼 · 난이도 · 층 뱃지 + 곡 이름 */
+export function ChartItemDemo() {
+  return (
+    <Demo width={236}>
+      <div className="chart-item">
+        <span className="chart-item-main">
+          <span className="chart-item-marks">
+            <ChartBadges button="8B" difficulty="SC" level={15} />
+            <FloorMark floorName="16.2" />
+          </span>
+          <span className="chart-item-label">DIE IN</span>
+        </span>
+      </div>
+    </Demo>
+  )
+}
+
+/** 처음 시작: V-ARCHIVE 연동 설정 (API 토큰 + account.txt) */
+export function SetupDemo() {
+  return (
+    <Demo width={420}>
+      <div className="info-setup-demo">
+        <strong>V-ARCHIVE 연동 설정</strong>
+        <span className="info-setup-link">https://v-archive.net/mypage 에서 확인할 수 있습니다.</span>
+        <label className="field">
+          <span>Open API 조회 토큰</span>
+          <input type="password" value="token-sample" readOnly />
+        </label>
+        <div className="capture-options-card">
+          <div className="capture-options-row">
+            <div className="account-txt-status">
+              <div className="hotkey-name">V-ARCHIVE account.txt</div>
+              <div className="account-txt-meta">
+                <span className="account-txt-badge">등록됨</span>
+              </div>
+            </div>
+            <button type="button" className="btn-ghost">
+              다시 등록
+            </button>
+          </div>
+        </div>
+      </div>
+    </Demo>
+  )
+}
+
 export function KpiDemo() {
   const items: [string, string, string][] = [
-    ['차트', '11', ''],
-    ['플레이', '164', ''],
+    ['Charts', '11', ''],
+    ['Stars', '24', ' accent-star'],
     ['PP', '0', ' accent-pp'],
     ['MC', '10', ' accent-mc'],
-    ['99.9', '0', ' accent-999'],
-    ['99.8', '0', ' accent-998'],
+    ['99.90%', '0', ' accent-999'],
+    ['99.00%', '12', ' accent-998'],
   ]
   return (
     <Demo width={820}>
@@ -117,20 +164,7 @@ export function SearchDemo() {
   return (
     <Demo width={360}>
       <label className="overview-search field">
-        <input type="search" placeholder="곡 제목 검색" readOnly />
-      </label>
-    </Demo>
-  )
-}
-
-export function SortDemo() {
-  return (
-    <Demo width={360}>
-      <label className="overview-sort field">
-        <span>정렬</span>
-        <select defaultValue="latest">
-          <option value="latest">최근 플레이</option>
-        </select>
+        <input type="search" placeholder="곡 제목으로 찾기" readOnly />
       </label>
     </Demo>
   )
@@ -217,7 +251,7 @@ export function KeyDemo({ label }: { label: string }) {
 }
 
 /** 버튼 하나 (btn-ghost / btn-primary) */
-export function ButtonDemo({ label, primary = false }: { label: string; primary?: boolean }) {
+export function ButtonDemo({ label, primary = false }: { label: ReactNode; primary?: boolean }) {
   return (
     <Demo>
       <button type="button" className={primary ? 'btn-primary' : 'btn-ghost'}>
@@ -238,22 +272,92 @@ export function GearDemo() {
   )
 }
 
-/** 성과 등록: GEAR L · C · R 스위치 */
+/** 성과 등록: 톱니바퀴 안 GEAR L · C · R 스위치 */
 export function GearSwitchDemo() {
   return (
-    <Demo>
-      <GearSwitch gear="L" onChange={noop} />
+    <Demo width={420}>
+      <div className="capture-options-card">
+        <div className="capture-options-row">
+          <div>
+            <div className="hotkey-name">GEAR</div>
+            <div className="hotkey-desc">게임의 기어 위치 (결과 화면을 읽는 자리)</div>
+          </div>
+          <GearSwitch gear="L" onChange={noop} />
+        </div>
+      </div>
     </Demo>
   )
 }
 
-/** HJMJ 성과: HJ · MJ 뱃지 */
+/** 성과 등록: 가운데 버튼 줄 */
+export function CaptureToolbarDemo() {
+  return (
+    <Demo>
+      <div className="capture-register-buttons">
+        <button type="button" className="btn-ghost capture-unimproved-toggle">
+          미갱신 3
+        </button>
+        <button type="button" className="btn-ghost">
+          이미지로 저장
+        </button>
+        <button type="button" className="btn-ghost capture-unimproved-toggle">
+          <HjmjArchiveLabel count={2} />
+        </button>
+        <button type="button" className="btn-primary">
+          V-Archive 송신
+        </button>
+      </div>
+    </Demo>
+  )
+}
+
+/** 데이터 폴더: 뒤로가기 · 폴더 선택 */
+export function BackupDemo() {
+  return (
+    <Demo width={460}>
+      <div className="backup-path-row">
+        <input className="mono" readOnly value={String.raw`D:\DrillMAX\data`} />
+        <button type="button" className="btn-ghost">
+          ← 뒤로가기
+        </button>
+        <button type="button" className="btn-ghost">
+          폴더 선택
+        </button>
+      </div>
+    </Demo>
+  )
+}
+
+/** 성과 등록: DJ CLASS 승급 축하 카드 */
+export function PromotionDemo() {
+  return (
+    <Demo width={560}>
+      <DjPromotionCard
+        event={{ id: 'info-promo', at: '', items: [{ button: '4B', from: 'SHOWSTOPPER I', to: 'BEAT MAESTRO IV' }] }}
+        onClose={noop}
+      />
+    </Demo>
+  )
+}
+
+/** 층 뱃지 */
+export function FloorDemo() {
+  return (
+    <Demo>
+      <FloorMark floorName="14.3" />
+    </Demo>
+  )
+}
+
+/** HJ · MJ 뱃지 (BEST · MC 뱃지와 같은 모양) */
 export function JudgementChipsDemo() {
   return (
     <Demo>
-      <span className="app-tab-judgement">
+      <span className="info-chip-row">
         <JudgementChip kind="HARD" />
         <JudgementChip kind="MAX" />
+        <span className="badge mc">MC</span>
+        <span className="badge pp">PP</span>
       </span>
     </Demo>
   )
@@ -275,13 +379,17 @@ const SAMPLE_CARD: CaptureCardView = {
   capturedAt: '2026-11-29T19:28:43+09:00',
   isBest: true,
   isNewBest: false,
+  gainLabel: '▲0.24%',
 }
 
-/** 성과 등록: 실제 성과 카드. sent면 V-Archive로 보낸 뒤 모습 */
-export function CaptureCardDemo({ sent = false }: { sent?: boolean }) {
+/** 성과 등록: 실제 성과 카드. sent면 V-Archive로 보낸 뒤, judged면 하판 카드 */
+export function CaptureCardDemo({ sent = false, judged = false }: { sent?: boolean; judged?: boolean }) {
+  const card: CaptureCardView = judged
+    ? { ...SAMPLE_CARD, id: 'info-judged', judgement: 'HARD', comboKind: null, accuracyLabel: '98.50%', gainLabel: '▲0.50%' }
+    : { ...SAMPLE_CARD, sent }
   return (
     <Demo width={760}>
-      <CaptureCard card={{ ...SAMPLE_CARD, sent }} onAccept={noop} onReject={noop} />
+      <CaptureCard card={card} onAccept={noop} onReject={noop} />
     </Demo>
   )
 }

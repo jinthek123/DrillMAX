@@ -10,6 +10,16 @@ export interface ArchiveRecord {
   score: number
   maxCombo?: boolean | number
   button?: number
+  /** 이 기록의 DJ POWER (테이블에 없으면 0) */
+  djpower?: number
+  /** 이 패턴의 최대 DJ POWER (정보 없으면 null) */
+  maxDjpower?: number | null
+  /** 패턴 레벨 (1~15) */
+  level?: number
+  /** 층 정수값 (141 = 14.1층). 층이 없는 패턴은 null */
+  floor?: number | null
+  /** 신곡 여부 (DJ CLASS TOP100은 구곡 70 + 신곡 30) */
+  newTab?: boolean
 }
 
 interface ArchiveResponse {
@@ -136,6 +146,11 @@ export async function validateApiToken(token: string): Promise<{
 }
 
 export type ArchiveBestMap = Map<string, number>
+/** 패턴별 내 기록 (DJ POWER · 최대 DJ POWER · 정확도 · 레벨 · 층). 키는 `archiveIdKey` (곡 번호). */
+export type ArchiveDjPowerMap = Map<
+  string,
+  { djpower: number; max: number; score: number; sc: boolean; newTab: boolean; level?: number; floor?: number }
+>
 /** V-Archive에 MAX COMBO(또는 PP)로 기록된 패턴 키 */
 export type ArchiveMaxComboSet = Set<string>
 
@@ -179,9 +194,11 @@ export async function fetchAllArchiveBests(opts: {
   nickname: string | null
   bests: ArchiveBestMap
   maxCombos: ArchiveMaxComboSet
+  djPowers: ArchiveDjPowerMap
 }> {
   const bests: ArchiveBestMap = new Map()
   const maxCombos: ArchiveMaxComboSet = new Set()
+  const djPowers: ArchiveDjPowerMap = new Map()
   let nickname: string | null = null
 
   for (const button of BUTTONS) {
@@ -189,18 +206,25 @@ export async function fetchAllArchiveBests(opts: {
     if (result.nickname) nickname = result.nickname
     for (const [key, score] of result.bests) bests.set(key, score)
     for (const key of result.maxCombos) maxCombos.add(key)
+    for (const [key, power] of result.djPowers) djPowers.set(key, power)
   }
 
-  return { nickname, bests, maxCombos }
+  return { nickname, bests, maxCombos, djPowers }
 }
 
 /** 버튼 하나의 V-Archive 기록 (키는 모두 `버튼|…`로 시작). */
 export async function fetchButtonBests(
   button: ButtonMode,
   opts: { token?: string; nickname?: string },
-): Promise<{ nickname: string | null; bests: ArchiveBestMap; maxCombos: ArchiveMaxComboSet }> {
+): Promise<{
+  nickname: string | null
+  bests: ArchiveBestMap
+  maxCombos: ArchiveMaxComboSet
+  djPowers: ArchiveDjPowerMap
+}> {
   const bests: ArchiveBestMap = new Map()
   const maxCombos: ArchiveMaxComboSet = new Set()
+  const djPowers: ArchiveDjPowerMap = new Map()
   const result = await fetchButtonRecords(button, opts)
   for (const r of result.records) {
     const diff = String(r.pattern || '').toUpperCase() as Difficulty
@@ -215,8 +239,120 @@ export async function fetchButtonBests(
       if (prev == null || score > prev) bests.set(key, score)
       if (mc) maxCombos.add(key)
     }
+    if (
+      typeof r.title === 'number' &&
+      typeof r.maxDjpower === 'number' &&
+      r.maxDjpower > 0 &&
+      typeof r.djpower === 'number'
+    ) {
+      djPowers.set(archiveIdKey(button, diff, r.title), {
+        djpower: r.djpower,
+        max: r.maxDjpower,
+        score,
+        sc: diff === 'SC',
+        newTab: r.newTab === true,
+        level: typeof r.level === 'number' ? r.level : undefined,
+        floor: typeof r.floor === 'number' ? r.floor : undefined,
+      })
+    }
   }
-  return { nickname: result.nickname, bests, maxCombos }
+  return { nickname: result.nickname, bests, maxCombos, djPowers }
+}
+
+/** 버튼별 DJ CLASS. 티어 점수는 쓰지 않는다. */
+export interface DjClassInfo {
+  /** 예: `HIGH CLASS II` */
+  djClass: string
+  /** DJ POWER 합계 환산점수 */
+  djPowerConversion: number
+}
+
+export type DjClassMap = Partial<Record<ButtonMode, DjClassInfo>>
+
+/** 버튼 하나의 DJ CLASS. 그 버튼 DJ CLASS 정보가 없으면(404) null. */
+export async function fetchDjClass(
+  button: ButtonMode,
+  opts: { token?: string; nickname?: string },
+): Promise<DjClassInfo | null> {
+  const btn = buttonNumber(button)
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  let url: string
+  if (opts.token?.trim()) {
+    url = archiveUrl(`/api/v2/open-token/archive/djClass/${btn}`)
+    headers.Authorization = authHeader(opts.token)
+  } else if (opts.nickname?.trim()) {
+    url = archiveUrl(`/api/v2/archive/${encodeURIComponent(opts.nickname.trim())}/djClass/${btn}`)
+  } else {
+    throw new Error('API 토큰 또는 닉네임이 필요합니다.')
+  }
+  const res = await fetch(url, { headers })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`DJ CLASS 조회 실패 (${button}, HTTP ${res.status})`)
+  const json = (await res.json()) as { success?: boolean; djClass?: unknown; djPowerConversion?: unknown }
+  if (json.success === false || typeof json.djClass !== 'string') return null
+  return {
+    djClass: json.djClass,
+    djPowerConversion: typeof json.djPowerConversion === 'number' ? json.djPowerConversion : 0,
+  }
+}
+
+/** 받아 둔 DJ CLASS (계정별). 탭에 들어갈 때마다 다시 받지 않게 한다. */
+let djClassCache: { account: string; map: DjClassMap; buttons: Set<ButtonMode> } | null = null
+
+/**
+ * 설정의 토큰(없으면 닉네임)으로 버튼들의 DJ CLASS를 읽는다. 토큰·닉네임이 없으면 null.
+ * - `fresh`가 아니면 받아 둔 버튼은 다시 받지 않는다 (탭 열기 등).
+ * - `fresh`면 새로 받는다 (송신 직후처럼 바뀌었을 수 있을 때).
+ * 버튼 하나가 실패해도 나머지는 돌려준다 (V-ARCHIVE API는 언제든 바뀌거나 멈출 수 있다).
+ */
+export async function loadDjClasses(
+  buttons: readonly ButtonMode[] = BUTTONS,
+  { fresh = false }: { fresh?: boolean } = {},
+): Promise<DjClassMap | null> {
+  const settings = loadSettings()
+  const opts = { token: settings.apiToken || undefined, nickname: settings.nickname || undefined }
+  if (!opts.token && !opts.nickname) return null
+  const account = opts.token ? `token:${opts.token}` : `nick:${opts.nickname}`
+  if (djClassCache?.account !== account) djClassCache = { account, map: {}, buttons: new Set() }
+  const cache = djClassCache
+  for (const button of buttons) {
+    if (!fresh && cache.buttons.has(button)) continue
+    try {
+      const info = await fetchDjClass(button, opts)
+      if (info) cache.map[button] = info
+      else delete cache.map[button]
+      cache.buttons.add(button)
+    } catch {
+      /* 그 버튼만 비운다 (다음에 다시 시도) */
+    }
+  }
+  const out: DjClassMap = {}
+  for (const button of buttons) {
+    const info = cache.map[button]
+    if (info) out[button] = info
+  }
+  return out
+}
+
+/** 송신 전후 DJ CLASS 변화 문구 (바뀐 버튼만). 없으면 빈 목록. */
+export function describeDjClassChange(
+  before: DjClassMap | null,
+  after: DjClassMap | null,
+  buttons: readonly ButtonMode[],
+): string[] {
+  if (!before || !after) return []
+  const lines: string[] = []
+  for (const button of buttons) {
+    const a = before[button]
+    const b = after[button]
+    if (!b) continue
+    const gain = a ? Math.round((b.djPowerConversion - a.djPowerConversion) * 100) / 100 : null
+    const power = gain == null ? '' : gain > 0 ? ` · DJ POWER +${gain.toFixed(2)}` : ''
+    if (!a) lines.push(`${button} DJ CLASS ${b.djClass}`)
+    else if (a.djClass !== b.djClass) lines.push(`${button} DJ CLASS ${a.djClass} → ${b.djClass}${power}`)
+    else if (gain != null && gain > 0) lines.push(`${button} DJ CLASS ${b.djClass}${power}`)
+  }
+  return lines
 }
 
 export async function fetchArchiveBest(

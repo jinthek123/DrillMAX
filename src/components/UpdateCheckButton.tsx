@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useConfirmDialog } from '../hooks/useConfirmDialog'
 import { checkAppUpdate, currentAppVersion, installAppUpdate } from '../lib/appUpdate'
 import { isTauri } from '../lib/bridgeUrl'
+import { UpdateIcon } from './SidebarIcons'
 
 export function UpdateCheckButton() {
   const [busy, setBusy] = useState(false)
@@ -56,17 +57,19 @@ export function UpdateCheckButton() {
   }
 
   const label =
-    phase === 'install' ? '업데이트 중' : phase === 'check' ? '확인 중' : 'Update 확인'
+    phase === 'install' ? '업데이트 중' : phase === 'check' ? '확인 중' : '업데이트 확인'
 
   return (
     <>
       <button
         type="button"
-        className="btn-ghost update-check"
+        className={`sidebar-icon-btn update-check${busy ? ' is-busy' : ''}`}
         disabled={busy}
+        aria-label={label}
+        title={label}
         onClick={() => void onClick()}
       >
-        {label}
+        <UpdateIcon />
       </button>
       {dialog}
     </>

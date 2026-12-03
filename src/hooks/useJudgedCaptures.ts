@@ -14,6 +14,7 @@ import {
 } from '../lib/capture'
 import {
   evaluateJudgedAchievement,
+  judgedKey,
   judgedPlayFromCapture,
   judgedRecordsFromData,
   takeLegacyJudgedRecords,
@@ -69,6 +70,38 @@ export function useJudgedCaptures({ charts, plays, addJudgedPlays, recording }: 
     const legacy = takeLegacyJudgedRecords()
     if (legacy.length > 0) addPlaysRef.current(legacy)
   }, [])
+
+  /**
+   * 예전 카드(이전 기록 없음)에 이전 기록을 채운다: 그 판정 모드 차트 기록 + 더 앞선 같은 칸 카드.
+   * 그래프에 이미 넣은 카드는 기록에 자기 점수가 들어가 있어 알 수 없으므로 건드리지 않는다.
+   */
+  useEffect(() => {
+    const records = judgedRecordsFromData(charts, plays)
+    const fill = (items: CaptureQueueItem[]): CaptureQueueItem[] => {
+      const ordered = items.slice().sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+      const prevById = new Map<string, number | null>()
+      for (const [index, item] of ordered.entries()) {
+        if (item.alreadyOnGraph || !item.achievement || item.achievement.previousRate !== undefined) continue
+        const key = judgedKey(item)
+        if (!key) continue
+        let best: number | null = records[key]?.rate ?? null
+        for (const earlier of ordered.slice(0, index)) {
+          if (judgedKey(earlier) !== key) continue
+          const rate = earlier.achievement?.effectiveRate ?? earlier.rate
+          if (typeof rate === 'number') best = best == null ? rate : Math.max(best, rate)
+        }
+        prevById.set(item.id, best)
+      }
+      if (prevById.size === 0) return items
+      return items.map((item) =>
+        prevById.has(item.id) && item.achievement
+          ? { ...item, achievement: { ...item.achievement, previousRate: prevById.get(item.id)! } }
+          : item,
+      )
+    }
+    setJudged((prev) => fill(prev))
+    setArchive((prev) => fill(prev))
+  }, [charts, plays])
 
   /** Insert로 들어온 HJ·MJ 캡쳐: 등록 기록 + 아직 등록 안 한 성과 카드보다 나으면 성과, 아니면 미갱신. */
   const addJudgedCapture = useCallback((result: CaptureResult) => {
@@ -129,5 +162,5 @@ export function useJudgedCaptures({ charts, plays, addJudgedPlays, recording }: 
   }
 }
 
-/** HJMJ 성과 탭에 넘기는 목록과 동작 */
+/** 성과 등록 탭에 넘기는 하판 · 맥저 목록과 동작 */
 export type JudgedCaptures = ReturnType<typeof useJudgedCaptures>

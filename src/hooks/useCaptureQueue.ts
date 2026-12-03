@@ -80,7 +80,7 @@ export function useCaptureQueue({
       // V-Archive는 하드 · 맥스 판정을 손으로만 넣는다. 노말 기록으로 보내지 않게 따로 모은다.
       if (isJudgedCapture(result)) {
         judgedRef.current(result)
-        setTabRef.current('judgement')
+        setTabRef.current('capture')
         return
       }
       // V-Archive에서 지우거나 바꾼 기록이 있을 수 있으니 그 버튼 기록을 먼저 다시 읽는다 (최대 3초)
@@ -202,6 +202,21 @@ export function useCaptureQueue({
     )
   }, [])
 
+  /**
+   * 예전 카드에 이전 기록(×100, 첫 기록이면 null)을 채운다. `updates`: 카드 id → 이전 기록.
+   * 이미 이전 기록이 있는 카드는 건드리지 않는다.
+   */
+  const fillPreviousRates = useCallback((updates: Map<string, number | null>) => {
+    if (updates.size === 0) return
+    setCaptureQueue((prev) =>
+      prev.map((item) =>
+        item.achievement && item.achievement.previousRate === undefined && updates.has(item.id)
+          ? { ...item, achievement: { ...item.achievement, previousRate: updates.get(item.id)! } }
+          : item,
+      ),
+    )
+  }, [])
+
   /** 성과 카드 일괄 삭제 */
   const clearCaptures = useCallback(() => setCaptureQueue([]), [])
   /** 미갱신 카드 일괄 삭제 */
@@ -215,6 +230,7 @@ export function useCaptureQueue({
     rejectCapture,
     acceptCapture,
     markSentCaptures,
+    fillPreviousRates,
     clearCaptures,
     clearUnimproved,
   }

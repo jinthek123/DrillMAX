@@ -12,14 +12,17 @@ interface AccountTxtSectionProps {
   refreshKey?: boolean
   onPopupChange?: (open: boolean) => void
   onMessage?: (message: string, ok: boolean) => void
+  /** 등록 · 해제될 때 (처음 설정에서 account.txt를 필수로 확인한다) */
+  onRegisteredChange?: (registered: boolean) => void
 }
 
-/** 캡쳐 옵션 안의 account.txt 상태 행 + 등록 팝업 */
+/** V-ARCHIVE 연동 설정 안의 account.txt 상태 행 + 등록 팝업 */
 export function AccountTxtSection({
   disabled = false,
   refreshKey,
   onPopupChange,
   onMessage,
+  onRegisteredChange,
 }: AccountTxtSectionProps) {
   const [registered, setRegistered] = useState(() => loadWriteAccount() != null)
   const [open, setOpen] = useState(false)
@@ -52,6 +55,7 @@ export function AccountTxtSection({
     }
     saveWriteAccount(account)
     setRegistered(true)
+    onRegisteredChange?.(true)
     onMessage?.('account.txt 등록됨', true)
     setPopup(false)
   }
@@ -59,6 +63,7 @@ export function AccountTxtSection({
   function clear() {
     clearWriteAccount()
     setRegistered(false)
+    onRegisteredChange?.(false)
     onMessage?.('account.txt 등록이 해제되었습니다.', true)
   }
 

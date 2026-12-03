@@ -7,7 +7,7 @@ import type {
   Play,
   JudgementCode,
 } from '../types'
-import { normalizeSongKey, type SongEntry } from './songCatalog'
+import { buildSongIndex, chartSong, type SongEntry } from './songCatalog'
 import { isDiscardAccuracy } from './dailyBest'
 import { round2 } from './math'
 
@@ -119,14 +119,6 @@ function stableChartId(
   return judgement ? `rf:${button}|${difficulty}|${name}|J${judgement}` : `rf:${button}|${difficulty}|${name}`
 }
 
-function catalogByName(songs: SongEntry[]): Map<string, SongEntry> {
-  const map = new Map<string, SongEntry>()
-  for (const s of songs) {
-    map.set(normalizeSongKey(s.name), s)
-  }
-  return map
-}
-
 function finiteLevel(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
@@ -136,15 +128,16 @@ export function toRecordFile(
   data: AppData,
   opts?: { nickname?: string; catalog?: SongEntry[] },
 ): RecordFile {
-  const cat = catalogByName(opts?.catalog ?? [])
+  // 곡 정보(작곡가 · DLC · 레벨 · 층)는 songs.json이 기준. 곡 목록에 없을 때만 차트에 남은 값을 쓴다.
+  const cat = buildSongIndex(opts?.catalog ?? [])
   const charts = data.charts.map((chart) => {
-    const meta = cat.get(normalizeSongKey(chart.title))
+    const meta = chartSong(cat, chart)
     const catPat = meta?.patterns?.[chart.button]?.[chart.difficulty]
-    const composer = chart.composer || meta?.composer || ''
-    const dlcCode = chart.dlcCode || meta?.dlcCode || ''
+    const composer = meta?.composer || chart.composer || ''
+    const dlcCode = meta?.dlcCode || chart.dlcCode || ''
     const row: RecordChart = {
       id: chart.id,
-      titleId: chart.titleId ?? meta?.title ?? null,
+      titleId: meta?.title ?? chart.titleId ?? null,
       title: chart.title,
       button: chart.button,
       difficulty: chart.difficulty,
@@ -152,11 +145,11 @@ export function toRecordFile(
     }
     if (composer) row.composer = composer
     if (dlcCode) row.dlcCode = dlcCode
-    const level = chart.level ?? catPat?.level
+    const level = catPat ? catPat.level : chart.level
     if (finiteLevel(level) != null) row.level = finiteLevel(level)
-    const floor = chart.floor ?? catPat?.floor
+    const floor = catPat ? catPat.floor : chart.floor
     if (typeof floor === 'number' && Number.isFinite(floor)) row.floor = floor
-    const floorName = chart.floorName || catPat?.floorName || ''
+    const floorName = (catPat ? catPat.floorName : chart.floorName) || ''
     if (floorName) row.floorName = floorName
     if (typeof chart.order === 'number') row.order = chart.order
     if (typeof chart.archiveBest === 'number') row.archiveBest = round2(chart.archiveBest)

@@ -1,24 +1,19 @@
 import type { ReactNode } from 'react'
-import { RecordToggle } from './RecordToggle'
 
 interface WorkspaceToolbarProps {
   onOpenImport: () => void
   onExport: () => void
-  recording: boolean
-  onRecordingChange: (recording: boolean) => void
   /** 로그 버튼 라벨 (빈 화면 등) */
   importLabel?: string
-  /** RecordToggle 앞에 붙는 추가 액션 */
+  /** 데이터 폴더 뒤에 붙는 추가 액션 */
   extra?: ReactNode
   className?: string
 }
 
-/** Overview / Play 공통: 로그·데이터폴더·녹화 */
+/** Overview / Play 공통: 로그·데이터폴더 (등록 시작은 사이드바 해 · 달 옆) */
 export function WorkspaceToolbar({
   onOpenImport,
   onExport,
-  recording,
-  onRecordingChange,
   importLabel = '로그 가져오기',
   extra,
   className = 'main-actions',
@@ -32,10 +27,6 @@ export function WorkspaceToolbar({
         데이터 폴더
       </button>
       {extra}
-      <RecordToggle
-        recording={recording}
-        onRecordingChange={onRecordingChange}
-      />
     </div>
   )
 }

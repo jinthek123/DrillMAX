@@ -8,7 +8,9 @@ import { cardShift, useListReorder } from '../hooks/useListReorder'
 import { ChartBadges } from './ChartBadges'
 import { FloorOrJudgement } from './JudgementChips'
 import { OrderHandle } from './OrderHandle'
+import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
+import { IdCardIcon, ScrollAddIcon } from './SidebarIcons'
 import { UpdateCheckButton } from './UpdateCheckButton'
 import { TrashIcon } from './TrashIcon'
 
@@ -16,7 +18,6 @@ interface SidebarProps {
   charts: Chart[]
   songIndex: SongIndex
   selectedId: string | null
-  playCounts: Record<string, number>
   onSelect: (id: string) => void
   onAdd: () => void
   onDelete: (id: string) => void
@@ -24,13 +25,15 @@ interface SidebarProps {
   onOpenApiSettings?: () => void
   theme: ThemeMode
   onThemeChange: (theme: ThemeMode) => void
+  /** 차트 등록 시작/중지 (어느 탭에서든 바로 누를 수 있게 해 · 달 옆에 둔다) */
+  recording: boolean
+  onRecordingChange: (recording: boolean) => void
 }
 
 export function Sidebar({
   charts,
   songIndex,
   selectedId,
-  playCounts,
   onSelect,
   onAdd,
   onDelete,
@@ -38,6 +41,8 @@ export function Sidebar({
   onOpenApiSettings,
   theme,
   onThemeChange,
+  recording,
+  onRecordingChange,
 }: SidebarProps) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const { confirm, notice, dialog } = useConfirmDialog()
@@ -57,24 +62,36 @@ export function Sidebar({
             <p className="brand-sub">for DJMAX RESPECT V</p>
           </div>
         </div>
-        <ThemeToggle theme={theme} onChange={onThemeChange} />
+        <div className="sidebar-toggles">
+          <ThemeToggle theme={theme} onChange={onThemeChange} />
+          <RecordToggle recording={recording} onRecordingChange={onRecordingChange} />
+        </div>
       </div>
 
-      <button type="button" className="btn-primary sidebar-add" onClick={onAdd}>
-        + 차트 추가
-      </button>
-      {onOpenApiSettings && (
-        <div className="sidebar-actions">
+      {/* 아이콘 한 줄: V-ARCHIVE 연동 설정 · 차트 추가 · 업데이트 확인 */}
+      <div className="sidebar-icon-row">
+        {onOpenApiSettings && (
           <button
             type="button"
-            className="btn-ghost sidebar-add"
+            className="sidebar-icon-btn"
+            aria-label="V-ARCHIVE 연동 설정 (API 토큰 · account.txt)"
+            title="V-ARCHIVE 연동 설정 (API 토큰 · account.txt)"
             onClick={onOpenApiSettings}
           >
-            API 키 설정
+            <IdCardIcon />
           </button>
-          <UpdateCheckButton />
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          className="sidebar-icon-btn is-primary"
+          aria-label="차트 추가"
+          title="차트 추가"
+          onClick={onAdd}
+        >
+          <ScrollAddIcon />
+        </button>
+        <UpdateCheckButton />
+      </div>
 
       <ul
         ref={setListNode}
@@ -119,9 +136,6 @@ export function Sidebar({
                     <FloorOrJudgement chart={c} floorName={chartFloorName(songIndex, c)} />
                   </span>
                   <span className="chart-item-label">{c.title}</span>
-                  <span className="chart-item-meta">
-                    {playCounts[c.id] ?? 0}회
-                  </span>
                 </button>
               {active && (
                 <button

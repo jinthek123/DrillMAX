@@ -1,4 +1,3 @@
-import { JUDGE_CHIP } from '../judgement'
 import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { difficultyTone } from '../difficultyTone'
@@ -7,6 +6,7 @@ import { joinPath } from '../pathJoin'
 import { resolvePersistPath } from '../autoPersist'
 import type { Difficulty } from '../../types'
 import type { CaptureCardView } from './captureCard'
+import { classTone, DJ_CLASS_TONE_COLORS, type DjClassPromotionEvent } from '../djClass'
 
 /** 성과 이미지는 데이터 파일 옆 `성과` 폴더에 쌓는다. */
 export const ACHIEVEMENT_DIR = '성과'
@@ -28,6 +28,15 @@ const LOGO_SIZE = 32
 /** 이미지 전체 모서리 둥글기 (1배 기준 px) */
 const IMAGE_RADIUS = 24
 const SCALE = 2
+/** DJ CLASS 승급 카드: 위아래 여백 · 제목 줄 · 버튼마다 한 줄 */
+const PROMO_PAD = 16
+const PROMO_TITLE_H = 30
+const PROMO_LINE_H = 32
+const PROMO_GAP = 12
+
+function promoHeight(event: DjClassPromotionEvent) {
+  return PROMO_PAD * 2 + PROMO_TITLE_H + event.items.length * PROMO_LINE_H
+}
 
 interface Look {
   color: string
@@ -65,6 +74,9 @@ function probeLooks(host: HTMLElement) {
       <span class="judge-chip hj" data-k="hj">A</span>
       <span class="judge-chip mj" data-k="mj">A</span>
       <span class="eyebrow" data-k="eyebrow">A</span>
+      <span class="capture-card-gain" data-k="gain">A</span>
+      <p class="dj-promo-title" data-k="promoTitle">A</p>
+      <span class="dj-promo-from" data-k="promoFrom">A</span>
     </article></main>`
   host.appendChild(box)
   const looks = new Map<string, Look>()
@@ -141,11 +153,15 @@ export async function renderAchievementImage(
   cards: CaptureCardView[],
   host: HTMLElement,
   now = new Date(),
+  /** 성과 위에 함께 그릴 DJ CLASS 승급 카드 */
+  promotions: DjClassPromotionEvent[] = [],
 ): Promise<Blob> {
   await document.fonts?.ready
   const look = probeLooks(host)
   const card = look.get('card')
-  const height = HEAD_H + cards.length * (ROW_H + ROW_GAP) - ROW_GAP + FOOT_H
+  const promoTotal = promotions.reduce((sum, e) => sum + promoHeight(e) + PROMO_GAP, 0)
+  const cardsH = cards.length > 0 ? cards.length * (ROW_H + ROW_GAP) - ROW_GAP : 0
+  const height = HEAD_H + promoTotal + cardsH + FOOT_H
 
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH * SCALE
@@ -195,8 +211,15 @@ export async function renderAchievementImage(
     cards.map((c) => (c.jacketUrl ? loadImage(c.jacketUrl) : Promise.resolve(null))),
   )
 
+  // DJ CLASS 승급 카드 (성과 카드 위)
+  let py = HEAD_H
+  for (const event of promotions) {
+    drawPromotion(ctx, look, event, py)
+    py += promoHeight(event) + PROMO_GAP
+  }
+
   cards.forEach((c, i) => {
-    const y = HEAD_H + i * (ROW_H + ROW_GAP)
+    const y = HEAD_H + promoTotal + i * (ROW_H + ROW_GAP)
     const x = PAD
     const w = WIDTH - PAD * 2
 
@@ -233,13 +256,29 @@ export async function renderAchievementImage(
     ctx.font = `700 11px ${look.family}`
     ctx.fillStyle = look.get('acc').color
     ctx.fillText('ACC.', right, rateBase - 32)
+    // 이전 기록보다 오른 폭은 ACC. 왼쪽: 세모만 빨강, 숫자는 제목 색으로 작게
+    if (c.gainLabel) {
+      const accW = ctx.measureText('ACC.').width
+      const hasTri = c.gainLabel.startsWith('▲')
+      const num = hasTri ? c.gainLabel.slice(1) : c.gainLabel
+      ctx.font = `700 10px ${look.family}`
+      const numW = ctx.measureText(num).width
+      let gx = right - accW - 8
+      ctx.fillStyle = look.get('title').color
+      ctx.fillText(num, gx, rateBase - 32)
+      gx -= numW + 2
+      if (hasTri) {
+        ctx.font = `700 8px ${look.family}`
+        ctx.fillStyle = look.get('gain').color
+        ctx.fillText('▲', gx, rateBase - 32)
+      }
+    }
     ctx.textAlign = 'left'
 
+    // HJ · MJ는 층 자리에만, BEST는 성과 카드가 모두 기록 갱신이라 붙이지 않는다 (앱 카드와 같게)
     const marks: Array<[string, string]> = []
-    if (c.judgement) marks.push([JUDGE_CHIP[c.judgement].text, JUDGE_CHIP[c.judgement].cls])
     if (c.comboKind === 'PerfectPlay') marks.push(['PP', 'pp'])
     if (c.comboKind === 'MaxCombo') marks.push(['MC', 'mc'])
-    if (c.isBest) marks.push(['BEST', 'record'])
     let mx = right - rateW - 12
     ctx.font = `800 12px ${look.family}`
     for (const [label, key] of [...marks].reverse()) {
@@ -294,18 +333,40 @@ export async function renderAchievementImage(
       const level = typeof c.level === 'number' ? Math.trunc(c.level) : ''
       badge(`${c.difficulty}${level}`, difficultyTone(c.difficulty as Difficulty, c.level), 48)
     }
-    // 층: 앱과 같은 계단 아이콘 + 층 이름
-    const floorColor = look.get('floor').color
-    const sx = bx + 4
-    const sy = by + 17
-    ctx.fillStyle = floorColor
-    ctx.globalAlpha = 0.85
-    ctx.fillRect(sx, sy - 4, 4, 4)
-    ctx.fillRect(sx + 4, sy - 8, 4, 8)
-    ctx.fillRect(sx + 8, sy - 12, 4, 12)
-    ctx.globalAlpha = 1
-    ctx.font = `500 14px ${look.family}`
-    ctx.fillText(c.floorName || '-', sx + 17, by + 15.5)
+    // 하판 · 맥저는 층 대신 HJ · MJ 뱃지 (앱 카드와 같은 자리)
+    if (c.judgement) {
+      const key = c.judgement === 'HARD' ? 'hj' : 'mj'
+      const label = c.judgement === 'HARD' ? 'HJ' : 'MJ'
+      const m = look.get(key)
+      ctx.font = `800 12px ${look.family}`
+      const jw = ctx.measureText(label).width + 16
+      roundRect(ctx, bx, by, jw, 22, 11)
+      ctx.fillStyle = m.background
+      ctx.fill()
+      ctx.fillStyle = m.color
+      ctx.fillText(label, bx + 8, by + 15.5)
+      return
+    }
+    // 층: 앱과 같은 테두리 뱃지 안에 계단 아이콘 + 층 이름 (라이트 모드는 앱처럼 반전된 바탕)
+    const fm = look.get('floor')
+    const floorLabel = c.floorName || '-'
+    ctx.font = `600 12px ${look.family}`
+    const fw = ctx.measureText(floorLabel).width + 30
+    roundRect(ctx, bx + 0.75, by + 0.75, fw - 1.5, 20.5, 7)
+    if (!isClear(fm.background)) {
+      ctx.fillStyle = fm.background
+      ctx.fill()
+    }
+    ctx.strokeStyle = fm.border
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    const sx = bx + 7
+    const sy = by + 16.5
+    ctx.fillStyle = fm.color
+    ctx.fillRect(sx, sy - 3, 3, 3)
+    ctx.fillRect(sx + 3, sy - 6, 3, 6)
+    ctx.fillRect(sx + 6, sy - 9, 3, 9)
+    ctx.fillText(floorLabel, sx + 15, by + 15)
   })
 
   // 바닥 출처
@@ -321,6 +382,90 @@ export async function renderAchievementImage(
       'image/png',
     ),
   )
+}
+
+/** 승급 카드 한 장: 금색 테두리 · "DJ CLASS UPDATE !" · 버튼마다 `이전 → 새 등급` */
+function drawPromotion(
+  ctx: CanvasRenderingContext2D,
+  look: ReturnType<typeof probeLooks>,
+  event: DjClassPromotionEvent,
+  y: number,
+) {
+  const x = PAD
+  const w = WIDTH - PAD * 2
+  const h = promoHeight(event)
+  const gold = look.get('promoTitle').color || '#f5c518'
+  const card = look.get('card')
+
+  // 바탕은 단색 (그라데이션 · 반짝이는 이미지에 넣지 않는다)
+  roundRect(ctx, x, y, w, h, 18)
+  ctx.fillStyle = isClear(card.background) ? 'rgba(255,255,255,0.04)' : card.background
+  ctx.fill()
+
+  roundRect(ctx, x, y, w, h, 18)
+  ctx.strokeStyle = withAlpha(gold, 0.75)
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+
+  const tx = x + 20
+  ctx.fillStyle = gold
+  ctx.font = `900 22px ${look.family}`
+  ctx.fillText('DJ CLASS UPDATE !', tx, y + PROMO_PAD + 22)
+
+  event.items.forEach((item, i) => {
+    const mid = y + PROMO_PAD + PROMO_TITLE_H + i * PROMO_LINE_H + PROMO_LINE_H / 2
+    let lx = tx
+    // 버튼 뱃지
+    const b = look.get(item.button)
+    ctx.font = `700 12px ${look.family}`
+    const bw = ctx.measureText(item.button).width + 16
+    roundRect(ctx, lx + 0.75, mid - 10.25, bw - 1.5, 20.5, 7)
+    if (!isClear(b.background)) {
+      ctx.fillStyle = b.background
+      ctx.fill()
+    }
+    ctx.strokeStyle = b.border
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    ctx.fillStyle = b.color
+    ctx.textAlign = 'center'
+    ctx.fillText(item.button, lx + bw / 2, mid + 4.5)
+    ctx.textAlign = 'left'
+    lx += bw + 10
+    // 이전 등급 → 새 등급
+    ctx.font = `800 16px ${look.family}`
+    ctx.fillStyle = look.get('promoFrom').color
+    ctx.fillText(item.from, lx, mid + 6)
+    lx += ctx.measureText(item.from).width + 10
+    ctx.fillStyle = gold
+    ctx.fillText('→', lx, mid + 6)
+    lx += ctx.measureText('→').width + 10
+    ctx.font = `800 15px ${look.family}`
+    const cw = ctx.measureText(item.to).width + 18
+    const tone = DJ_CLASS_TONE_COLORS[classTone(item.to)] ?? '#c0c0c0'
+    if (Array.isArray(tone)) {
+      const g = ctx.createLinearGradient(lx, 0, lx + cw, 0)
+      g.addColorStop(0, tone[0])
+      g.addColorStop(1, tone[1])
+      ctx.fillStyle = g
+    } else ctx.fillStyle = tone
+    roundRect(ctx, lx, mid - 12, cw, 24, 7)
+    ctx.fill()
+    ctx.fillStyle = '#111'
+    ctx.fillText(item.to, lx + 9, mid + 5.5)
+  })
+}
+
+/** `rgb(…)` · `#rrggbb` 색에 투명도를 붙인다. 못 읽으면 금색 */
+function withAlpha(color: string, alpha: number) {
+  const rgb = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color)
+  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alpha})`
+  const hex = /^#([0-9a-f]{6})$/i.exec(color.trim())
+  if (hex) {
+    const n = parseInt(hex[1], 16)
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+  }
+  return `rgba(245, 197, 24, ${alpha})`
 }
 
 /**

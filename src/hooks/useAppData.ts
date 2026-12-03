@@ -41,6 +41,8 @@ import {
   type CaptureResult,
 } from '../lib/capture'
 import { todayAt } from '../lib/parseLog'
+import { attachSongIds } from '../lib/songIdMigration'
+import { activeSongIndex, type SongIndex } from '../lib/songCatalog'
 
 function uid(): string {
   return crypto.randomUUID()
@@ -447,8 +449,18 @@ export function useAppData() {
     setData(next)
   }, [])
 
+  /** 기록을 songs.json 곡 번호 기준으로 맞춘다 (곡 번호 붙이기 · 같은 곡 차트 합치기). */
+  const alignSongIds = useCallback((index: SongIndex) => {
+    const prev = dataRef.current
+    const next = attachSongIds(prev, index)
+    if (next === prev) return
+    dataRef.current = next
+    setData(next)
+  }, [])
+
   const replaceAll = useCallback((next: AppData) => {
-    const normalized = normalizeAppData(next)
+    // 가져온 기록도 바로 곡 번호 기준으로 맞춘다 (곡 목록이 아직 없으면 목록이 올 때 맞춘다)
+    const normalized = attachSongIds(normalizeAppData(next), activeSongIndex())
     setData(normalized)
     setSelectedId(normalized.charts[0]?.id ?? null)
   }, [])
@@ -481,6 +493,7 @@ export function useAppData() {
     applyArchiveBests,
     importFromJsonText,
     replaceAll,
+    alignSongIds,
   }
 }
 

@@ -4,6 +4,7 @@ import { jacketSrcForId } from '../lib/jacketSrc'
 import {
   availableButtons,
   availableDifficulties,
+  canonicalSongTitle,
   findSongExact,
   searchSongs,
   type SongEntry,
@@ -104,7 +105,8 @@ export function AddChartModal({
   if (!open) return null
 
   function pickSong(song: SongEntry) {
-    setTitle(song.name)
+    // 동명곡은 `제목 (작곡가)`로 넣어 어느 곡인지(곡 번호) 정해지게 한다
+    setTitle(canonicalSongTitle(songIndex, song))
     setOpenSuggest(false)
     const btns = availableButtons(song)
     const nextButton = btns.includes(button)

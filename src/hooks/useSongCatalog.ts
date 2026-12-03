@@ -11,7 +11,7 @@ import {
   type SongSyncStatus,
 } from '../lib/songCatalog'
 
-const EMPTY_INDEX: SongIndex = { byName: new Map(), entries: [] }
+const EMPTY_INDEX: SongIndex = { byName: new Map(), byId: new Map(), entries: [] }
 
 export function useSongCatalog() {
   const [songs, setSongs] = useState<SongEntry[]>([])

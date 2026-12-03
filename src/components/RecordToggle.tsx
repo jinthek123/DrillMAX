@@ -3,12 +3,12 @@ interface RecordToggleProps {
   onRecordingChange: (recording: boolean) => void
 }
 
-/** 전체 성과 기록 시작/중지. 입구는 여러 개여도 상태는 하나. */
+/** 차트 등록 시작/중지: 켜 두면 캡쳐한 결과가 미갱신이어도 차트 그래프에 들어간다. */
 export function RecordToggle({
   recording,
   onRecordingChange,
 }: RecordToggleProps) {
-  const label = recording ? '등록 중지' : '등록 시작'
+  const label = recording ? '차트 등록 중지' : '차트 등록 시작'
   return (
     <button
       type="button"

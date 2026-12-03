@@ -150,7 +150,7 @@ export function evaluateJudgedAchievement(
     if (hasMaxCombo(card)) prevMc = true
   }
 
-  if (prevRate == null || rate > prevRate) return { kind: 'rate', effectiveRate: rate }
-  if (hasMaxCombo(item) && !prevMc) return { kind: 'first-mc', effectiveRate: prevRate }
+  if (prevRate == null || rate > prevRate) return { kind: 'rate', effectiveRate: rate, previousRate: prevRate }
+  if (hasMaxCombo(item) && !prevMc) return { kind: 'first-mc', effectiveRate: prevRate, previousRate: prevRate }
   return null
 }

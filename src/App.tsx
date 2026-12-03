@@ -16,14 +16,14 @@ import { clearLegacyStorage } from './lib/legacyStorage'
 import { BackupModal } from './components/BackupModal'
 import { ImportLogModal } from './components/ImportLogModal'
 import { AppTabs, type AppTabId } from './components/AppTabs'
-import { JudgementPanel } from './components/JudgementPanel'
 import { Sidebar } from './components/Sidebar'
 import { InfoPanel } from './components/InfoPanel'
 import { AiRecommendPanel } from './components/AiRecommendPanel'
 import { CaptureRegisterPanel } from './components/CaptureRegisterPanel'
-import { OverviewPanel } from './components/OverviewPanel'
+import { RecordSummary } from './components/RecordSummary'
 import { PlayPanel } from './components/PlayPanel'
 import { scheduleAutoPersist } from './lib/autoPersist'
+import { ChangelogPanel } from './components/ChangelogPanel'
 import { useAppData } from './hooks/useAppData'
 import { useAppSettings } from './hooks/useAppSettings'
 import { useArchiveBests } from './hooks/useArchiveBests'
@@ -36,14 +36,16 @@ import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
 import './App.css'
 
 const LAST_TAB_KEY = 'drillmax-last-tab'
-const TAB_IDS: AppTabId[] = ['overview', 'chart', 'capture', 'ai', 'info', 'judgement']
+const TAB_IDS: AppTabId[] = ['chart', 'capture', 'ai', 'info', 'changelog']
 
 function loadLastTab(): AppTabId {
   try {
     const saved = localStorage.getItem(LAST_TAB_KEY) as AppTabId | null
-    return saved && TAB_IDS.includes(saved) ? saved : 'overview'
+    // 예전 '전체 성과'(overview) 탭은 DrillMAX 탭으로, 'HJMJ 성과'(judgement) 탭은 성과 등록으로 합쳤다
+    if (saved === ('judgement' as AppTabId)) return 'capture'
+    return saved && TAB_IDS.includes(saved) ? saved : 'chart'
   } catch {
-    return 'overview'
+    return 'chart'
   }
 }
 
@@ -69,6 +71,7 @@ export default function App() {
     applyArchiveBests,
     importFromJsonText,
     replaceAll,
+    alignSongIds,
   } = useAppData()
   const {
     songs,
@@ -88,6 +91,8 @@ export default function App() {
     openBackup,
     closeBackup,
     pickBackupFolder,
+    backBackupFolder,
+    backupHistory,
     completeApiSetup,
   } = useAppSettings()
 
@@ -105,6 +110,10 @@ export default function App() {
   }, [activeTab])
   const { notice, dialog: appDialog } = useConfirmDialog()
   const hydrated = useRecordFile(settings.backupDir, replaceAll)
+  // 기록 파일을 읽은 뒤 · 곡 목록이 바뀔 때마다 차트를 songs.json 곡 번호 기준으로 맞춘다
+  useEffect(() => {
+    if (hydrated) alignSongIds(songIndex)
+  }, [hydrated, songIndex, alignSongIds])
   // 처음 설정 뒤 api-data의 서열표·행이봇 파일이 없어졌으면 다시 받게 한다 (앱에 든 예전 데이터로 돌아가지 않게)
   const [missingData, setMissingData] = useState<{ songs: boolean; hang2bot: boolean } | null>(
     null,
@@ -136,6 +145,7 @@ export default function App() {
   const {
     archiveBestsRef,
     archiveMaxCombosRef,
+    djPowers,
     syncArchiveBests,
     refreshArchiveBest,
     rememberArchiveSent,
@@ -157,14 +167,6 @@ export default function App() {
       catalog: songs,
     })
   }, [data, settings.backupDir, settings.nickname, songs, hydrated])
-
-  const openChartTab = useCallback(
-    (id: string) => {
-      setSelectedId(id)
-      setActiveTab('chart')
-    },
-    [setSelectedId],
-  )
 
   /** Insert 결과의 V-Archive 현재 기록. 동명곡은 곡 목록에서 정식 이름·번호로 찾는다. */
   // 성과 목록에 이미 있는 카드 (아직 V-Archive로 안 보낸 것 포함). 판정 때 V-Archive 기록과 함께 본다.
@@ -225,6 +227,7 @@ export default function App() {
     rejectCapture,
     acceptCapture,
     markSentCaptures,
+    fillPreviousRates,
     clearCaptures,
     clearUnimproved,
   } =
@@ -252,6 +255,43 @@ export default function App() {
       },
     })
   captureQueueRef.current = captureQueue
+
+  /**
+   * 예전 성과 카드(이전 기록 없음)에 이전 기록을 채운다. V-Archive 기록을 받은 뒤 한 번.
+   * - 송신 안 한 카드만: V-Archive 기록이 곧 그 플레이 전 기록이다 (송신한 카드는 이미 V-Archive에 들어가 있어 알 수 없다).
+   * - 같은 패턴의 더 앞선 카드가 있으면 그 점수도 이전 기록으로 본다 (Insert 때와 같은 기준).
+   */
+  useEffect(() => {
+    const bests = archiveBestsRef.current
+    const maxCombos = archiveMaxCombosRef.current
+    if (!bests || !maxCombos) return
+    const updates = new Map<string, number | null>()
+    const ordered = [...captureQueue].sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+    for (const [index, item] of ordered.entries()) {
+      if (item.archiveSent || !item.achievement || item.achievement.previousRate !== undefined) continue
+      const title = item.title?.trim()
+      const button = captureButtonMode(item.button)
+      const difficulty = item.difficulty
+      if (!title || !button || !difficulty) continue
+      const song = findSongExact(songIndex, title)
+      let best = lookupArchiveStanding(bests, maxCombos, button, difficulty, song?.name ?? title, song?.title).best
+      for (const earlier of ordered.slice(0, index)) {
+        if (captureButtonMode(earlier.button) !== button || earlier.difficulty !== difficulty) continue
+        const earlierTitle = earlier.title?.trim()
+        if (!earlierTitle) continue
+        const earlierSong = findSongExact(songIndex, earlierTitle)
+        if (song && earlierSong ? earlierSong.title !== song.title : earlierTitle !== title) continue
+        const rate = earlier.achievement?.effectiveRate ?? earlier.rate
+        if (typeof rate === 'number' && Number.isFinite(rate)) {
+          const accuracy = Math.round(rate) / 100
+          if (best == null || accuracy > best) best = accuracy
+        }
+      }
+      updates.set(item.id, best == null ? null : Math.round(best * 100))
+    }
+    fillPreviousRates(updates)
+    // V-Archive 기록을 받은 직후(djPowers가 바뀔 때)와 카드가 바뀔 때. 채운 카드는 다시 건드리지 않는다.
+  }, [djPowers, captureQueue, songIndex, archiveBestsRef, archiveMaxCombosRef, fillPreviousRates])
 
   /** V-Archive 송신 성공: 송신됨으로 표시하고, 보낸 기록을 V-Archive 기준에 바로 반영한다. */
   const onArchiveSent = (ids: string[]) => {
@@ -287,14 +327,6 @@ export default function App() {
     [data.charts],
   )
 
-  const playCounts = useMemo(() => {
-    const map: Record<string, number> = {}
-    for (const p of data.plays) {
-      map[p.chartId] = (map[p.chartId] ?? 0) + 1
-    }
-    return map
-  }, [data.plays])
-
   const sortedCharts = useMemo(
     () => [...data.charts].sort(compareChartOrder),
     [data.charts],
@@ -308,7 +340,6 @@ export default function App() {
         charts={sortedCharts}
         songIndex={songIndex}
         selectedId={selectedId}
-        playCounts={playCounts}
         onSelect={setSelectedId}
         onAdd={() => setAddOpen(true)}
         onDelete={deleteChart}
@@ -316,24 +347,14 @@ export default function App() {
         onOpenApiSettings={() => setApiSetupOpen(true)}
         theme={settings.theme}
         onThemeChange={setTheme}
+        recording={recording}
+        onRecordingChange={setRecording}
       />
       <div className="workspace">
         <AppTabs active={activeTab} onChange={setActiveTab} />
-        {activeTab === 'overview' && (
-          <OverviewPanel
-            data={data}
-            songIndex={songIndex}
-            onOpenChart={openChartTab}
-            selectedId={selectedId}
-            onOpenImport={() => setImportOpen(true)}
-            onExport={openBackup}
-            onReorder={reorderCharts}
-            recording={recording}
-            onRecordingChange={setRecording}
-          />
-        )}
         {activeTab === 'chart' && (
           <PlayPanel
+            summary={<RecordSummary data={data} songIndex={songIndex} onSelect={setSelectedId} />}
             chart={selectedChart}
             level={selectedChart ? chartLevel(songIndex, selectedChart) : undefined}
             floorName={
@@ -366,8 +387,6 @@ export default function App() {
               }
               reader.readAsText(file)
             }}
-            recording={recording}
-            onRecordingChange={setRecording}
           />
         )}
         {activeTab === 'capture' && (
@@ -378,6 +397,7 @@ export default function App() {
             unimproved={unimproved}
             onRejectUnimproved={rejectUnimproved}
             onAddUnimprovedToGraph={addUnimprovedToGraph}
+            judged={judgedCaptures}
             songIndex={songIndex}
             onRefreshSongs={refreshSongs}
             gear={settings.gear}
@@ -393,23 +413,16 @@ export default function App() {
             onClearUnimproved={clearUnimproved}
           />
         )}
-        {activeTab === 'judgement' && (
-          <JudgementPanel
-            captures={judgedCaptures}
-            songIndex={songIndex}
-            gear={settings.gear}
-            onGearChange={setGear}
-            backupDir={settings.backupDir || undefined}
-          />
-        )}
         {activeTab === 'ai' && (
           <AiRecommendPanel
             charts={sortedCharts}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            djPowers={djPowers}
           />
         )}
         {activeTab === 'info' && <InfoPanel />}
+        {activeTab === 'changelog' && <ChangelogPanel />}
       </div>
 
       <AddChartModal
@@ -482,6 +495,8 @@ export default function App() {
         onPickFolder={() => {
           void pickBackupFolder()
         }}
+        previousDir={backupHistory.length > 0 ? backupHistory[backupHistory.length - 1] : null}
+        onBack={backBackupFolder}
       />
     </div>
   )

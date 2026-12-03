@@ -2,6 +2,8 @@ import type { ButtonMode } from '../types'
 
 export interface HangSong {
   title: string
+  /** songs.json 곡 번호 (행이봇 title_index). 동명곡은 이것으로 구분한다 */
+  titleId?: number
   pattern: string
   /** 게임 표기 레벨. SC 배지 색 구간용 */
   level?: number
@@ -115,6 +117,7 @@ function asHangSong(value: unknown): HangSong | null {
   const jacket = hangJacketPath(song)
   return {
     title: typeof song.title === 'string' ? song.title : '',
+    titleId: typeof song.title_index === 'number' ? song.title_index : undefined,
     pattern: song.pattern,
     level: typeof song.level === 'number' ? song.level : undefined,
     floor: song.floor,

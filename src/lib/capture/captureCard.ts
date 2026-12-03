@@ -29,6 +29,8 @@ export interface CaptureCardView {
   floorName?: string
   jacketUrl?: string
   accuracyLabel: string
+  /** 이전 기록보다 오른 폭 (`▲0.42%`). 첫 기록이거나 모르거나 그대로면 없음 */
+  gainLabel?: string
   /** 그래프 등록 기준 정확도 (%) */
   effectiveAccuracy: number
   comboKind: CaptureCombo | null
@@ -109,6 +111,13 @@ export function deriveCaptureCard(
   return buildCardView(result, songIndex, effectiveRate, !archivePendingOnly)
 }
 
+/** 이전 기록 대비 오른 폭. 첫 기록 · 이전 기록 모름 · 그대로(첫 MC 등)면 없음. */
+function gainLabel(achievement: CaptureQueueItem['achievement'], effectiveRate: number): string | undefined {
+  if (achievement?.previousRate == null) return undefined
+  const diff = Math.round(effectiveRate - achievement.previousRate)
+  return diff > 0 ? `▲${(diff / 100).toFixed(2)}%` : undefined
+}
+
 /** 큐 한 건 → 카드. `best`면 BEST 표시·반짝임. */
 function buildCardView(
   result: CaptureQueueItem,
@@ -141,6 +150,7 @@ function buildCardView(
           })
         : undefined,
     accuracyLabel: formatCaptureRate(effectiveRate),
+    gainLabel: gainLabel(result.achievement, effectiveRate),
     effectiveAccuracy: Math.round(effectiveRate) / 100,
     comboKind: result.combo,
     capturedAt: result.capturedAt,

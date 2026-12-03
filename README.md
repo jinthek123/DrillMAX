@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.3-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.4-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -34,9 +34,9 @@
 
 **DrillMAX**는 DJMAX RESPECT V의 플레이 기록을 PC에 모으고 분석하는 개인용 기록 도구입니다.
 
-게임 화면에서 **Insert** 한 번이면 곡·버튼·난이도·정확도·콤보를 읽어 기록합니다. 공식 최고기록 갱신 여부와 관계없이 모든 플레이를 남길 수 있어서, 최고기록만으로는 보이지 않는 지금의 컨디션과 정확도 흐름을 그래프로 확인할 수 있습니다.
+게임 화면에서 **Insert**(캡쳐 단축키) 한 번이면 곡·버튼·난이도·정확도·콤보를 읽어 기록합니다. 공식 최고기록 갱신 여부와 관계없이 모든 플레이를 남길 수 있어서, 최고기록만으로는 보이지 않는 지금의 컨디션과 정확도 흐름을 그래프로 확인할 수 있습니다.
 
-1.4.0부터는 **V-ARCHIVE 클라이언트 없이 혼자 동작**합니다. V-ARCHIVE Open API 토큰만 있으면 기존 최고기록을 불러오고, `account.txt`를 등록하면 달성한 기록을 V-ARCHIVE로 바로 보낼 수 있습니다.
+**V-ARCHIVE 클라이언트 없이 혼자 동작**합니다. V-ARCHIVE Open API 조회 토큰으로 기존 최고기록을 불러오고, `account.txt`로 달성한 기록을 V-ARCHIVE에 바로 보냅니다. 곡 정보는 V-ARCHIVE 곡 목록(`songs.json`)의 곡 번호를 기준으로 맞춥니다.
 
 > **최고 기록이 아닌, 그 기록에 도달하는 과정까지.**
 
@@ -48,22 +48,21 @@
 |:--|:--|
 | **Insert 성과 등록** | 게임 화면을 읽어 곡·버튼·난이도·정확도·콤보(PP·MC)를 자동 인식 |
 | **V-ARCHIVE 기준 판정** | 기존 V-ARCHIVE 기록보다 높거나 첫 MC면 달성, 아니면 미갱신으로 분류 |
-| **V-ARCHIVE 송신** | 달성한 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
-| **HJMJ 성과** | 하드 판정(하판) · 맥스 판정(맥저) 기록을 일반 기록과 따로 모아 관리 |
+| **V-ARCHIVE 송신** | 달성한 노말 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
+| **HJ · MJ 성과** | 하드 판정(하판) · 맥스 판정(맥저) 기록도 같은 목록에 쌓고, ✓하면 HJMJ 성과 보관함에 모음 |
+| **DJ CLASS UPDATE !** | 송신 뒤 DJ CLASS가 오르면 축하 카드 표시 |
 | **GEAR (L · C · R)** | 내 기어 위치에 맞춰 캡쳐 위치를 옮겨 읽음 (2인 결과 · 버서스) |
 | **성과 이미지** | 성과 카드 전체를 한 장의 이미지로 저장해 공유 |
-| **Accuracy Graph** | 정확도 변화와 일일 최고기록을 그래프로 시각화 |
-| **Performance Overview** | 플레이 수, PP, MC, 99.9%·99.8% 달성 현황 |
-| **Chart Analysis** | 채보별 HR, Current, 플레이 이력 |
-| **행이봇 × DrillMAX** | 패턴 상수로 추천곡·쉬는곡 추천 |
+| **DrillMAX 탭** | 정확도 그래프 · HR · 최근 50판, Charts · Stars · PP · MC · 99.90% · 99.00% 현황 |
+| **행이봇 × DrillMAX** | 패턴 상수와 내 DJ CLASS TOP100 기록으로 추천곡·쉬는곡 추천 |
 | **최신 데이터** | V-ARCHIVE 서열표와 행이봇 상수를 앱에서 받아 갱신 |
 | **Standalone** | V-ARCHIVE 클라이언트 실행 불필요. 기록은 PC의 JSON 파일에 저장 |
 
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.3">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.3-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.4">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.4-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -72,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.3_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.4_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -80,26 +79,21 @@
 
 ## 📖 Getting Started
 
-### 1. V-ARCHIVE API 연동
+### 1. V-ARCHIVE 연동 설정
 
-처음 실행하면 V-ARCHIVE Open API 조회 토큰을 넣는 창이 뜹니다.
+처음 실행하면 **V-ARCHIVE 연동 설정** 창이 뜹니다. 둘 다 등록해야 시작할 수 있으며, [v-archive.net/mypage](https://v-archive.net/mypage)에서 확인할 수 있습니다.
 
-1. [v-archive.net](https://v-archive.net/)에 로그인 → 마이페이지
-2. **Open API 조회 토큰** 발급 / 복사
-3. 붙여 넣고 **저장하고 PB 불러오기**
+1. **Open API 조회 토큰**: 마이페이지에서 발급 / 복사해 붙여 넣습니다. V-ARCHIVE에 저장된 최고기록(PB)과 MC 여부를 불러와 성과 판정과 HR에 씁니다.
+2. **account.txt**: 기록을 V-ARCHIVE로 보낼 때 쓰는 인증입니다. 조회 토큰과는 별개이며, V-ARCHIVE 클라이언트에 한 번 로그인하면 생기는 파일입니다.
 
-토큰으로 V-ARCHIVE에 저장된 최고기록(PB)과 MC 여부를 불러와 성과 판정과 HR에 씁니다. 토큰은 이 PC에만 저장됩니다.
+토큰과 인증은 이 PC에만 저장됩니다. 나중에는 사이드바의 신분증 아이콘에서 바꿀 수 있습니다.
 
 ### 2. 데이터 받기 (처음 한 번 필수)
 
-같은 창에서 **V-Archive 서열표 데이터**와 **행이봇 상수 데이터**를 받아야 다음으로 넘어갈 수 있습니다. 상수는 수시로 바뀌므로 처음 실행할 때 가장 최신 데이터를 받습니다.
+**V-Archive 서열표 데이터**와 **행이봇 상수 데이터**를 받아야 다음으로 넘어갈 수 있습니다. 상수는 수시로 바뀌므로 처음 실행할 때 가장 최신 데이터를 받습니다.
 
 - 받은 데이터는 데이터 폴더의 `api-data`에 저장됩니다.
 - 나중에 이 파일이 없어지면 앱을 켤 때 다시 받는 창이 뜹니다.
-
-### 3. (선택) V-ARCHIVE 송신용 account.txt
-
-기록을 V-ARCHIVE로 보내려면 성과 등록 탭의 톱니바퀴에서 `account.txt` 내용을 등록합니다. 조회 토큰과는 별개의 인증입니다. `account.txt`는 V-ARCHIVE 클라이언트에 한 번 로그인하면 생기는 파일입니다.
 
 ---
 
@@ -112,54 +106,47 @@
 | 기능 | 설명 |
 |:--|:--|
 | **해·달 스위치** | 라이트 / 다크 테마 전환. 다음 실행에도 유지 |
-| **차트 추가** | 곡 이름(자켓과 함께 검색), 버튼, 패턴을 골라 추적할 채보 등록 |
-| **API 키 설정** | Open API 토큰 변경, 서열표·행이봇 데이터 다시 받기 |
-| **Update 확인** | 공개 저장소의 최신 설치본 확인 및 설치 |
-| **채보 목록** | 손잡이로 순서 변경, 휴지통으로 삭제 |
+| **차트 등록 시작** | 켜 두면 캡쳐로 읽은 결과가 달성이 아니어도 그래프에 `[미갱신]`으로 기록. 어느 탭에서든 누를 수 있음 |
+| **신분증 아이콘** | V-ARCHIVE 연동 설정 (조회 토큰 · `account.txt`, 서열표 · 행이봇 데이터 다시 받기) |
+| **양피지 + 아이콘** | 차트 추가. 곡 이름(자켓과 함께 검색), 버튼, 패턴을 골라 추적할 채보 등록. 동명곡은 `Alone (Nauts)`처럼 작곡가까지 |
+| **업데이트 확인** | 공개 저장소의 최신 설치본 확인 및 설치 |
+| **채보 목록** | 버튼 · 난이도 · 층 뱃지. 손잡이로 순서 변경, 휴지통으로 삭제 |
 
-### 전체 성과
+### DrillMAX
 
-<img width="1920" height="1040" alt="1" src="https://github.com/user-attachments/assets/02ae4e8b-481a-4b6a-9ba3-e36ee705d13d" />
+<img width="1920" height="1040" alt="2" src="https://github.com/user-attachments/assets/6d43e457-4f19-41ec-ba87-71f148573b97" />
 
-등록한 모든 채보를 한 화면에서 비교합니다.
+위에는 등록한 모든 채보의 현황이, 아래에는 고른 채보의 그래프가 나옵니다.
 
 | KPI | Description |
 |:--|:--|
-| 차트 | 등록된 채보 수 |
-| 플레이 | 전체 플레이 수 |
+| Charts | 등록된 채보 수 |
+| Stars | 그래프의 별(★) 수. 그 플레이가 당시 최고기록이었던 순간 |
 | PP | 정확도 100% |
-| MC | Max Combo이면서 100%가 아닌 플레이 |
-| 99.9 / 99.8 | 정확도 99.9% / 99.8% 이상 (99.9는 99.8에도 포함) |
+| MC | Max Combo이면서 100%가 아닌 채보 |
+| 99.90% / 99.00% | 최고 정확도 99.90% / 99.00% 이상 (99.90%는 99.00%에도 포함) |
 
-- 카드마다 최근 30일 일일 최고기록(Daily Best) 그래프
-- 버튼 필터(전체·4B·5B·6B·8B), 곡 제목 검색
-- 정렬: 사용자 지정 순서, 대시보드 순서, 최근 플레이, 가장 오래된 플레이, 플레이 많은 순, 미갱신 많은 순, 기록 갱신 폭 높은/낮은 순, 이름
-- 카드 손잡이를 끌어 순서 변경 (사용자 지정 순서로 저장)
-- **등록 시작**: 켜 두면 Insert로 읽은 결과가 달성이 아니어도 그래프에 `[미갱신]`으로 기록
-- **로그 가져오기**: V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이 보완
-- **데이터 폴더**: `drillMax.json` 저장 위치 변경
-
-### 단일 곡 기록
-
-<img width="1920" height="1040" alt="2" src="https://github.com/user-attachments/assets/6d43e457-4f19-41ec-ba87-71f148573b97" />
+- 버튼 필터(전체·4B·5B·6B·8B), 곡 제목으로 찾기
 
 | Indicator | Description |
 |:--|:--|
 | **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽 |
 | **Current** | 가장 최근 플레이 |
-| **BEST** | 현재 HR과 같은 기록 |
 | **PP / MC** | 정확도 100% / Max Combo |
 
 - 노란 수평선은 HR, 노란 별은 그 플레이가 당시 최고기록이었던 순간
 - 플레이 추가(직접 입력), 기록 옆 휴지통으로 삭제
-- 채보당 최근 30판 보관
+- 채보당 최근 50판 보관
+- **로그 가져오기**: V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이 보완
+- **기록 가져오기**: 저장해 둔 `drillMax.json`을 불러오기
+- **데이터 폴더**: `drillMax.json` 저장 위치 변경. **뒤로가기**로 바로 전 폴더로 되돌리기
 
-### 일반 성과 등록
+### 성과 등록
 
 <img width="1920" height="1040" alt="3" src="https://github.com/user-attachments/assets/741b1c9f-ce87-4083-b19b-7144d12b54c1" />
 
 
-게임 화면에서 **Insert**를 누르면 화면을 읽어 카드로 쌓습니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 읽지 못하면 등록하지 않고 알려 줍니다(틀린 값을 기록하지 않습니다).
+게임 화면에서 **Insert**를 누르면 화면을 읽어 카드로 쌓습니다. 노말 · 하판 · 맥저 결과가 한 목록에 최근 캡쳐부터 쌓입니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 읽지 못하면 등록하지 않고 알려 줍니다(틀린 값을 기록하지 않습니다).
 
 **달성 기준 (V-ARCHIVE 기준, 둘 중 하나)**
 1. 기존 V-ARCHIVE 정확도보다 높다 (기록이 없으면 달성)
@@ -169,14 +156,18 @@
 
 | 버튼 | 설명 |
 |:--|:--|
-| ✓ / ✕ | 그래프에 등록 / 카드 삭제 |
+| ✓ / ✕ | 그래프에 등록 / 카드 삭제 (HJ · MJ 카드는 ✓하면 HJMJ 성과 보관함으로) |
 | **미갱신** | 달성이 아니었던 최근 50개. ✓로 그래프에 `[미갱신]` 추가 |
-| **이미지로 저장** | 보이는 카드 전체를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
-| **V-Archive 송신** | 아직 보내지 않은 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
-| **GEAR (L · C · R)** | 누를 때마다 L → C → R. 화면만으로 내 기록 쪽을 알 수 없는 화면에서 캡쳐 위치를 정함 |
-| **톱니바퀴** | 성과 등록 단축키(기본 Insert), 캡쳐할 모니터, `account.txt` |
-| **휴지통** | 보이는 목록(성과 또는 미갱신) 일괄 삭제 |
-| **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체 |
+| **이미지로 저장** | 보이는 카드 전체(닫지 않은 DJ CLASS UPDATE ! 카드 포함)를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
+| **HJMJ 성과 보관함** | ✓로 등록한 HJ · MJ 카드 모음 |
+| **V-Archive 송신** | 아직 보내지 않은 노말 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
+| **톱니바퀴** | 캡쳐 단축키(기본 Insert), 캡쳐할 모니터, **GEAR (L · C · R)** |
+| **휴지통** | 보이는 목록(성과 · 미갱신 · 보관함) 일괄 삭제 |
+| **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체. 기존 차트의 레벨 · 층도 바로 바뀜 |
+
+**DJ CLASS UPDATE !**
+
+V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO IV) 성과 목록 맨 위에 축하 카드가 나옵니다. ✕로 닫을 때까지 남습니다.
 
 **캡쳐 가능한 화면**
 - Freestyle 선곡창 · 결과창
@@ -185,7 +176,7 @@
 - 버서스 라운드 결과 (ROUND 패널, 판정 뱃지 포함)
 - 버서스 최종 결과 (RESULT, 라운드 사이 화면 포함)
 
-**GEAR와 캡쳐 위치**
+**GEAR와 캡쳐 위치** (톱니바퀴 안의 GEAR를 누를 때마다 L → C → R)
 
 | 화면 | L | C | R |
 |:--|:--|:--|:--|
@@ -193,18 +184,15 @@
 | 버서스 라운드 결과 | 가운데 패널 | 왼쪽 패널 | 가운데 패널 |
 | 버서스 최종 결과 | 왼쪽 점수 | 왼쪽 점수 | 오른쪽 점수 |
 
-### HARD JUDGEMENT, MAX JUDGEMENT 성과
+**HJ · MJ (HARD JUDGEMENT · MAX JUDGEMENT)**
 
-<img width="2560" height="1390" alt="image" src="https://github.com/user-attachments/assets/819e9a4e-8d30-46d1-8d2c-1a772417ca81" />
+하드 판정(**하판**, HJ) · 맥스 판정(**맥저**, MJ) 기록입니다. 난이도 HD(HARD)와는 다른 것입니다.
 
-
-하드 판정(**하판**, HJ) · 맥스 판정(**맥저**, MJ) 기록을 모으는 탭입니다. V-ARCHIVE는 판정 모드 기록을 직접 입력해야 해서 일반 성과 · V-ARCHIVE 송신과 섞지 않습니다. 난이도 HD(HARD)와는 다른 것입니다.
-
-- Insert로 하판 · 맥저 기록을 읽으면 이 탭으로 갑니다. 같은 판정 모드의 내 기존 기록보다 높거나 첫 MC면 성과, 아니면 미갱신입니다.
-- ✓는 카드를 **보관함**으로 옮기고, **등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
-- 하판 · 맥저는 서열표를 따르지 않아 층 대신 **HJ · MJ** 뱃지가 붙습니다.
+- 같은 판정 모드의 내 기존 기록보다 높거나 첫 MC면 성과, 아니면 미갱신입니다.
+- 하판 · 맥저는 서열표를 따르지 않아 층 자리에 **HJ · MJ** 뱃지가 붙습니다.
+- ✓는 카드를 **HJMJ 성과 보관함**으로 옮기고, **차트 등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
+- V-ARCHIVE가 아직 판정 모드 값을 받지 않아 **V-Archive 송신**에서는 빠집니다. 보관함은 개수 제한이 없습니다.
 - 판정은 화면에서 정합니다. 버서스 라운드 결과는 HARD · MAX JUDGEMENT 뱃지를, 버서스 최종 결과는 내 카드 아래 티어를 읽습니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. 티어를 못 읽으면 등록하지 않습니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
-- **보관함**: V-ARCHIVE에 판정 모드 등록이 생길 때까지 ✓한 카드를 모아 둡니다. 개수 제한이 없습니다.
 
 ### 행이봇 × DrillMAX
 
@@ -215,7 +203,7 @@
 
 - 양옆 화살표, 끌기, 키보드 ← → 로 기준 곡을 넘깁니다.
 - 층 표기: `13.1 · 13.2 · 13.3` = 13층 하·중·상. 괄호는 기준 곡과의 칸 차이입니다. 예: 13.3에서 14.1은 `(+1)`, 13.1은 `(-2)`.
-- **추천곡**: 기준 층에서 3칸 이내, 패턴 태그(상수) 구성이 비슷한 곡
+- **추천곡**: 기준 층에서 3칸 이내, 패턴 태그(상수) 구성이 비슷한 곡. 내 DJ CLASS TOP100 기록으로 더 얻을 DJ POWER가 큰 곡과 평소보다 낮게 친 곡을 조금 앞으로
 - **쉬는곡**: 기준보다 5칸 아래 층(없으면 그보다 낮은 가장 가까운 층). 기준 곡이 2.2층 이하면 1층부터. 연타 1 이상, 따닥 2 이상인 곡은 제외
 - 상수가 없는 채보는 추천에서 빠지고 안내가 표시됩니다.
 - 목록 제목 옆 버튼으로 그 목록만 다시 뽑기
@@ -232,7 +220,7 @@
 | `api-data/hang2bot_constant.json` | 받은 행이봇 상수 |
 | `성과/*.png` | 이미지로 저장한 성과 |
 
-데이터 폴더의 기본값은 설치 폴더 기준 `data/`이며, 전체 성과의 **데이터 폴더**에서 바꿀 수 있습니다.
+데이터 폴더의 기본값은 설치 폴더 기준 `data/`이며, DrillMAX 탭의 **데이터 폴더**에서 바꿀 수 있습니다.
 
 ### drillMax.json
 
@@ -254,12 +242,12 @@
 | Field | Description |
 |:--|:--|
 | `id` | 채보 식별자. `rf:버튼\|난이도\|곡 이름` |
-| `titleId` | V-ARCHIVE 곡 번호 (동명곡 구분). 모르면 `null` |
-| `title` | 곡 이름 |
-| `composer`, `dlcCode` | 작곡가, DLC 코드. 없으면 생략 |
+| `titleId` | V-ARCHIVE 곡 번호. 채보를 구분하는 기준 (동명곡도 구분). 제목만으로 정할 수 없으면 `null` |
+| `title` | 곡 이름. 동명곡은 `제목 (작곡가)` |
+| `composer`, `dlcCode` | 작곡가, DLC 코드. songs.json 기준. 없으면 생략 |
 | `button` | `4B` `5B` `6B` `8B` |
 | `difficulty` | `NM` `HD` `MX` `SC` |
-| `level`, `floor`, `floorName` | 레벨과 상수. 없는 값은 생략 |
+| `level`, `floor`, `floorName` | 레벨과 상수. 저장할 때 songs.json(최신 서열표) 값으로 적음. 없는 값은 생략 |
 | `archiveBest` | V-ARCHIVE 최고기록 |
 | `judgement` | 판정 모드 차트: `1` 하드(하판), `2` 맥스(맥저). 없으면 노말 |
 | `order` | 사용자 지정 순서. 작을수록 위 |
@@ -374,7 +362,7 @@ npm run pack
 | `src/` | 화면 (React + TypeScript) |
 | `src-tauri/src/` | Rust: 화면 인식(`recognize`, `capture`), 로컬 서버(`bridge`) |
 | `app-data/ocr-models/` | OCR 모델, 제목 분류 모델 (설치본에 포함) |
-| `app-data/hang2bot-data/` | 설치본 기본 행이봇 상수, 동명곡 목록, 갱신 스크립트 `fetch_hang2bot.py` |
+| `app-data/hang2bot-data/` | 설치본 기본 행이봇 상수, 동명곡 BPM(`ambiguous-titles.json`), 갱신 스크립트 `fetch_hang2bot.py` |
 | `app-data/songs/songs.json` | 설치본 기본 V-ARCHIVE 곡 목록 |
 | `app-data/jackets/` | 곡 자켓 (`{곡 번호}.webp`) |
 | `scripts/playlists/` | 행이봇 추천용 패턴 주제표 생성 |

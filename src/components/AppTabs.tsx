@@ -1,23 +1,19 @@
-import { JudgementChip } from './JudgementChips'
 import { Hang2botIcon } from './Hang2botLogo'
-import { Hang2botName } from './Hang2botName'
 
 export type AppTabId =
-  | 'overview'
   | 'chart'
   | 'capture'
   | 'ai'
   | 'info'
-  /** HJMJ 성과: 하판 · 맥저 성과 (일반 성과 등록과 따로) */
-  | 'judgement'
+  /** 최근 패치 내역 (CHANGELOG.md) */
+  | 'changelog'
 
 const TABS: { id: AppTabId; label: string }[] = [
-  { id: 'overview', label: '전체 성과' },
-  { id: 'chart', label: '단일 곡 기록' },
-  { id: 'capture', label: '일반 성과 등록' },
-  { id: 'judgement', label: 'HJMJ 성과' },
+  { id: 'chart', label: 'DrillMAX' },
+  { id: 'capture', label: '성과 등록' },
   { id: 'ai', label: '행이봇 x DrillMAX' },
   { id: 'info', label: 'INFO' },
+  { id: 'changelog', label: 'CHANGELOG' },
 ]
 
 interface AppTabsProps {
@@ -38,17 +34,16 @@ export function AppTabs({ active, onChange }: AppTabsProps) {
           onClick={() => onChange(tab.id)}
         >
           {tab.id === 'ai' ? (
-            <>
-              <Hang2botIcon />
-              <Hang2botName />
-              {' x DrillMAX'}
-            </>
-          ) : tab.id === 'judgement' ? (
-            <span className="app-tab-judgement">
-              <JudgementChip kind="HARD" />
-              <JudgementChip kind="MAX" />
-              성과
+            // 행이봇: 다크 모드는 청록 글자, 라이트 모드에서만 청록 버튼. 뒤 글자와 가운데를 맞춘다
+            <span className="app-tab-ai">
+              <span className="hang2bot-chip">
+                <Hang2botIcon />
+                행이봇
+              </span>
+              <span className="app-tab-sub">x DrillMAX</span>
             </span>
+          ) : tab.id === 'chart' ? (
+            <span className="app-tab-brand">{tab.label}</span>
           ) : (
             tab.label
           )}

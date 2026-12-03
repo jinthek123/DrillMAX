@@ -19,6 +19,8 @@ export type CaptureAchievement = {
   kind: 'rate' | 'first-mc' | 'archive-pending'
   /** 그래프/송신에 쓸 정확도 (%) */
   effectiveAccuracy: number
+  /** 비교한 이전 기록 (%) — V-Archive 기록(받았으면) 또는 로컬 최고. 첫 기록이면 null */
+  previousAccuracy: number | null
 }
 
 /** 이번 점수가 V-Archive PB보다 높거나, 아카이브 기록이 없으면 미송신으로 본다. */
@@ -82,6 +84,7 @@ export function evaluateCaptureAchievement(
   return {
     kind: rateUp ? 'rate' : 'first-mc',
     effectiveAccuracy,
+    previousAccuracy: previousHighest,
   }
 }
 
@@ -106,6 +109,7 @@ export function evaluateArchiveAchievement(
   return {
     kind: rateUp ? 'rate' : 'first-mc',
     effectiveAccuracy: Math.max(standing.best ?? 0, accuracy),
+    previousAccuracy: standing.best,
   }
 }
 
@@ -135,7 +139,11 @@ export function evaluateCaptureResultAchievement(
 
   // 로컬 그래프 PB와 같거나 낮아도, V-Archive에 아직 없으면 카드 유지
   if (isArchivePending(accuracy, chart?.archiveBest)) {
-    return { kind: 'archive-pending', effectiveAccuracy: accuracy }
+    return {
+      kind: 'archive-pending',
+      effectiveAccuracy: accuracy,
+      previousAccuracy: chart?.archiveBest ?? null,
+    }
   }
   return null
 }

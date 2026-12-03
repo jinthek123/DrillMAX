@@ -95,6 +95,8 @@ pub fn validate_songs_json(text: &str) -> Result<usize, String> {
 #[derive(Deserialize)]
 struct SongsEntry {
     name: Option<String>,
+    #[serde(default)]
+    composer: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -102,14 +104,12 @@ struct AmbiguousFile {
     titles: Vec<AmbiguousEntry>,
 }
 
+/// 동명곡 BPM 한 묶음. 작곡가는 BPM을 어느 곡에 붙일지 찾는 데만 쓴다 (작곡가 · 정식 제목의 기준은 songs.json).
 #[derive(Deserialize)]
 struct AmbiguousEntry {
     title: String,
     composers: Vec<String>,
-    /// 선택. 있으면 composers와 1:1로 정식 제목(대소문자 구분)을 지정한다.
-    #[serde(default, rename = "exactTitles")]
-    exact_titles: Vec<String>,
-    /// 선택. 있으면 composers와 1:1 BPM (`188` 또는 `160~230`, 뒤 `BPM`은 있어도 없어도 된다).
+    /// composers와 1:1 BPM (`188` 또는 `160~230`, 뒤 `BPM`은 있어도 없어도 된다).
     #[serde(default)]
     bpms: Vec<String>,
 }
@@ -126,11 +126,15 @@ impl TitleCatalog {
             .map_err(|e| format!("{}: {e}", songs_path.display()))?;
         let rows: Vec<SongsEntry> = serde_json::from_str(text.trim_start_matches('\u{feff}'))
             .map_err(|e| format!("{}: {e}", songs_path.display()))?;
+        // 동명곡 후보 (제목, 작곡가)도 songs.json 순서 그대로 모은다
+        let mut songs: Vec<(String, String)> = Vec::with_capacity(rows.len());
         for row in rows {
             if let Some(name) = row.name {
                 let t = name.trim();
                 if !t.is_empty() {
                     unique.insert(t.to_string());
+                    let composer = row.composer.as_deref().unwrap_or("").trim().to_string();
+                    songs.push((t.to_string(), composer));
                 }
             }
         }
@@ -142,7 +146,7 @@ impl TitleCatalog {
         let compacts: Vec<String> = norms.iter().map(|n| compact_title(n)).collect();
         let exts: Vec<TitleExt> = norms.iter().map(|n| build_title_ext(n)).collect();
         let jamos: Vec<Vec<char>> = titles.iter().map(|t| jamo_fold(t)).collect();
-        let ambiguous = load_ambiguous(hang2bot_dir)?;
+        let ambiguous = build_ambiguous(&songs, &load_ambiguous_bpms(hang2bot_dir)?);
         Ok(Self {
             titles,
             norms,
@@ -613,7 +617,12 @@ fn collapse_plus_runs(text: &str) -> String {
     out
 }
 
-fn load_ambiguous(hang2bot_dir: &Path) -> Result<BTreeMap<String, AmbiguousTitle>, String> {
+/// `ambiguous-titles.json`의 BPM: 정규화 제목 → [(작곡가 소문자, `188 BPM`)].
+/// 동명곡 목록 · 작곡가 · 정식 제목은 songs.json이 기준이고, 이 파일에서는 BPM만 쓴다
+/// (V-ARCHIVE songs.json에 BPM이 없어서. 작곡가가 안 보이는 화면(ROI9)에서 동명곡을 가른다).
+fn load_ambiguous_bpms(
+    hang2bot_dir: &Path,
+) -> Result<BTreeMap<String, Vec<(String, String)>>, String> {
     let path = hang2bot_dir.join(AMBIGUOUS_FILE);
     if !path.is_file() {
         return Ok(BTreeMap::new());
@@ -621,54 +630,61 @@ fn load_ambiguous(hang2bot_dir: &Path) -> Result<BTreeMap<String, AmbiguousTitle
     let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let file: AmbiguousFile =
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut out = BTreeMap::new();
+    let mut out: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     for entry in file.titles {
-        let title = entry.title.trim().to_string();
-        if title.is_empty() {
+        let title = entry.title.trim();
+        if title.is_empty() || entry.bpms.len() != entry.composers.len() {
             continue;
         }
-        let composers: Vec<String> = entry
-            .composers
-            .into_iter()
-            .map(|c| c.trim().to_string())
-            .filter(|c| !c.is_empty())
+        let list = out.entry(normalize_title(title)).or_default();
+        for (composer, bpm) in entry.composers.iter().zip(entry.bpms.iter()) {
+            // `188` · `188 BPM` · `160~230` → `188 BPM` / `160~230 BPM` (화면 BPM 읽기와 같은 표기)
+            let core: String = bpm.chars().filter(|c| c.is_ascii_digit() || *c == '~').collect();
+            if !core.is_empty() {
+                list.push((composer.trim().to_lowercase(), format!("{core} BPM")));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// songs.json에서 동명곡(정규화 제목이 같은 곡이 2개 이상)을 모은다.
+/// 작곡가 · 정식 제목(대소문자까지)은 songs.json 그대로, BPM은 작곡가로 찾아 붙인다 (모든 곡에 있을 때만).
+fn build_ambiguous(
+    songs: &[(String, String)],
+    bpms: &BTreeMap<String, Vec<(String, String)>>,
+) -> BTreeMap<String, AmbiguousTitle> {
+    let mut groups: BTreeMap<String, Vec<&(String, String)>> = BTreeMap::new();
+    for song in songs {
+        groups.entry(normalize_title(&song.0)).or_default().push(song);
+    }
+    let mut out = BTreeMap::new();
+    for (key, members) in groups {
+        if members.len() < 2 || members.iter().any(|(_, c)| c.is_empty()) {
+            continue;
+        }
+        let composers: Vec<String> = members.iter().map(|(_, c)| c.clone()).collect();
+        let exact_titles: Vec<String> = members.iter().map(|(t, _)| t.clone()).collect();
+        let known = bpms.get(&key);
+        let found: Vec<String> = composers
+            .iter()
+            .filter_map(|c| {
+                let lower = c.to_lowercase();
+                known?.iter().find(|(k, _)| *k == lower).map(|(_, b)| b.clone())
+            })
             .collect();
-        if composers.len() < 2 {
-            continue;
-        }
-        let exact_titles = if entry.exact_titles.len() == composers.len() {
-            entry
-                .exact_titles
-                .into_iter()
-                .map(|t| t.trim().to_string())
-                .collect()
-        } else {
-            Vec::new()
-        };
-        // `188` · `188 BPM` · `160~230` → `188 BPM` / `160~230 BPM` (화면 BPM 읽기와 같은 표기)
-        let bpms = if entry.bpms.len() == composers.len() {
-            entry
-                .bpms
-                .iter()
-                .map(|b| {
-                    let core: String = b.chars().filter(|c| c.is_ascii_digit() || *c == '~').collect();
-                    format!("{core} BPM")
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let bpms = if found.len() == composers.len() { found } else { Vec::new() };
         out.insert(
-            normalize_title(&title),
+            key,
             AmbiguousTitle {
-                title,
+                title: exact_titles[0].clone(),
                 composers,
                 exact_titles,
                 bpms,
             },
         );
     }
-    Ok(out)
+    out
 }
 
 /// OCR/입력 문자열에서 가장 가까운 정식 작곡가명을 고른다.

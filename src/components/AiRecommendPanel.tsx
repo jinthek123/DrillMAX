@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ArchiveDjPowerMap } from '../lib/archiveApi'
 import { recommendForChart } from '../lib/elixirRecommend'
+import { buildPlayerFit } from '../lib/playerFit'
+import { activeSongIndex } from '../lib/songCatalog'
+import { chartSongId } from '../lib/chartIdentity'
 import { focusHangCatalog } from '../lib/hangCatalog'
 import { ensureHangCatalog, releaseHangCatalogs } from '../lib/hang2botSync'
 import type { Chart } from '../types'
@@ -12,10 +16,13 @@ export function AiRecommendPanel({
   charts,
   selectedId,
   onSelect,
+  djPowers,
 }: {
   charts: Chart[]
   selectedId: string | null
   onSelect: (id: string) => void
+  /** V-ARCHIVE 내 기록. 있으면 추천곡 · 쉬는곡을 내 DJ CLASS TOP100 · 정확도로 보정한다 */
+  djPowers?: ArchiveDjPowerMap | null
 }) {
   const selectedIndex = charts.findIndex((chart) => chart.id === selectedId)
   const index = selectedIndex >= 0 ? selectedIndex : 0
@@ -44,19 +51,32 @@ export function AiRecommendPanel({
     }
   }, [chart, catalogVersion])
 
+  const chartButton = chart?.button
+  const fit = useMemo(() => {
+    if (!chartButton) return null
+    // 안 친 곡의 신곡 여부는 songs.json에서 (DJ CLASS TOP100은 구곡 70 + 신곡 30)
+    const newTab = new Map<number, boolean>()
+    for (const { song } of activeSongIndex().entries) {
+      if (typeof song.title === 'number') newTab.set(song.title, song.newTab === true)
+    }
+    return buildPlayerFit(djPowers, chartButton, (id) => newTab.get(id))
+  }, [djPowers, chartButton])
+
   const recommendation = useMemo(
     () =>
       chart && catalogReady
         ? recommendForChart(
             {
               title: chart.title,
+              titleId: chartSongId(chart),
               button: chart.button,
               pattern: chart.difficulty,
             },
             { picks: rolls.picks, rests: rolls.rests },
+            fit,
           )
         : null,
-    [chart, catalogReady, rolls.picks, rolls.rests, catalogVersion],
+    [chart, catalogReady, rolls.picks, rolls.rests, catalogVersion, fit],
   )
 
   useEffect(() => {

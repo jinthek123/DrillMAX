@@ -139,6 +139,49 @@
   padding-bottom: 8px;
 }
 
+/* CHANGELOG 탭: 버전별 접기 (INFO 묶음과 같은 모양) */
+.changelog-date {
+  margin-left: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.changelog-body {
+  padding: 4px 4px 8px;
+}
+
+.changelog-intro {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.changelog-section h3 {
+  margin: 12px 0 6px;
+  font-size: 0.95rem;
+}
+
+.changelog-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.changelog-body code {
+  font-size: 0.85em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+}
+
+.changelog-body a {
+  color: var(--accent);
+}
+
 .info-legal {
   flex: 0 0 auto;
   display: flex;
@@ -212,6 +255,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* 해 · 달 토글과 등록 시작 버튼을 한 줄에 */
+.sidebar-toggles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* 앱 아이콘(public/app-icon.png)은 모서리가 이미 둥글고 투명하다. 그림자도 투명 영역을 따라간다. */
@@ -944,9 +995,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border-radius: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent);
   color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.floor-mark .stair-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .floor-empty {
@@ -1187,6 +1251,8 @@
   touch-action: pan-y;
   container-type: inline-size;
   outline: none;
+  /* 역바퀴 효과: 양옆 카드는 바깥쪽을 바라보게 비스듬히 돈다 */
+  perspective: 1100px;
 }
 
 .seed-stage:focus-visible {
@@ -1198,12 +1264,13 @@
   --pos: 0;
   --scale: 1;
   --fade: 1;
+  --turn: 0deg;
   position: absolute;
   left: 50%;
   top: 50%;
   width: 58cqi;
   transform: translate(-50%, -50%) translateX(calc(var(--pos) * 46cqi + var(--drag)))
-    scale(var(--scale));
+    rotateY(var(--turn)) scale(var(--scale));
   opacity: var(--fade);
   transition:
     transform 460ms var(--ease),
@@ -1230,6 +1297,7 @@
 }
 
 .seed-orbit[data-place='far-left'] {
+  --turn: -33deg;
   --pos: -2;
   --scale: 0.72;
   --fade: 0;
@@ -1237,6 +1305,7 @@
 }
 
 .seed-orbit[data-place='left'] {
+  --turn: -18deg;
   --pos: -1;
   --scale: 0.84;
   --fade: 0.5;
@@ -1248,6 +1317,7 @@
 }
 
 .seed-orbit[data-place='right'] {
+  --turn: 18deg;
   --pos: 1;
   --scale: 0.84;
   --fade: 0.5;
@@ -1255,6 +1325,7 @@
 }
 
 .seed-orbit[data-place='far-right'] {
+  --turn: 33deg;
   --pos: 2;
   --scale: 0.72;
   --fade: 0;
@@ -1464,33 +1535,25 @@ button.seed-face {
   overflow: hidden;
 }
 
-/* 기록 달성(기존 최고 갱신)만 포일 광택. BEST 뱃지는 isBest와 별개. */
-.capture-card.is-new-best::after {
+/* 반짝이(포일 광택): PP · MC 카드와 DJ CLASS 승급 카드(.dj-promo-card)에만. 일반 기록 갱신 카드에는 없다. */
+.capture-card.is-pp::after,
+.capture-card.is-mc::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   border-radius: inherit;
-  background-image: linear-gradient(
-    100deg,
-    transparent 0%,
-    transparent 38%,
-    rgba(120, 200, 255, 0.08) 44%,
-    rgba(255, 255, 255, 0.28) 49%,
-    rgba(255, 220, 140, 0.1) 53%,
-    transparent 58%,
-    transparent 100%
-  );
   background-size: 220% 100%;
   background-repeat: no-repeat;
   background-position: 120% 0;
-  mix-blend-mode: soft-light;
+  mix-blend-mode: screen;
+  opacity: 0.55;
   animation: capture-foil-shimmer 3.8s linear infinite;
 }
 
 /* 반짝이 색: MC는 초록, PP는 빨강 (배지 색과 같다) */
-.capture-card.is-new-best.is-mc::after {
+.capture-card.is-mc::after {
   background-image: linear-gradient(
     100deg,
     transparent 0%,
@@ -1501,11 +1564,9 @@ button.seed-face {
     transparent 58%,
     transparent 100%
   );
-  mix-blend-mode: screen;
-  opacity: 0.55;
 }
 
-.capture-card.is-new-best.is-pp::after {
+.capture-card.is-pp::after {
   background-image: linear-gradient(
     100deg,
     transparent 0%,
@@ -1516,13 +1577,11 @@ button.seed-face {
     transparent 58%,
     transparent 100%
   );
-  mix-blend-mode: screen;
-  opacity: 0.55;
 }
 
 /* 하판 · 맥저 MAX COMBO: 판정 뱃지 색 반짝이 (하판 크림슨, 맥저 보라). 노말 MC 초록보다 우선. */
-.capture-card.is-new-best.is-mc.is-hj::after,
-.capture-card.is-new-best.is-mc.is-mj::after {
+.capture-card.is-mc.is-hj::after,
+.capture-card.is-mc.is-mj::after {
   background-image: linear-gradient(
     100deg,
     transparent 0%,
@@ -1533,7 +1592,6 @@ button.seed-face {
     transparent 58%,
     transparent 100%
   );
-  mix-blend-mode: screen;
   opacity: 0.6;
 }
 
@@ -1638,6 +1696,27 @@ button.seed-face {
   background: color-mix(in srgb, var(--panel-soft) 88%, transparent);
 }
 
+.capture-card-acc-line {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* 이전 기록보다 오른 폭 (▲0.42%) */
+.capture-card-gain {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.capture-card-gain-tri {
+  margin-right: 2px;
+  font-size: 0.62rem;
+  color: var(--score);
+}
+
 .capture-card-acc-label {
   font-size: 0.78rem;
   font-weight: 700;
@@ -1681,20 +1760,22 @@ button.seed-face {
   align-items: center;
   justify-content: center;
   padding: 4px 8px;
-  border-radius: 6px;
-  color: #fff;
+  border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1;
 }
 
+/* 판정 칩: 예전 색 그대로 고유색 바탕 + 흰 글자 (HJ 크림슨, MJ 보라), 모양만 둥글게 */
 .judge-chip.hj {
   background: #d81b5c;
+  color: #fff;
 }
 
 .judge-chip.mj {
   background: #b01ab0;
+  color: #fff;
 }
 
 .app-tab-judgement {
@@ -1706,6 +1787,129 @@ button.seed-face {
 .app-tab-judgement .judge-chip {
   padding: 3px 6px;
   font-size: 0.72rem;
+}
+
+/* 일반 성과 등록 카드: 윗줄(제목 · GEAR · BEST/MC/PP · 버튼)은 예전처럼 한 줄, DJ CLASS는 그 아래 줄 */
+.capture-register-main > .main-head.capture-register-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.capture-register-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 버튼별 V-ARCHIVE DJ CLASS (4 SS III) */
+.dj-class-card {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.dj-class-card-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dj-class-grid {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: grid;
+  /* 4칸 → 2칸(2×2) → 1칸. 3+1처럼 어중간하게 나뉘지 않게 칸 수를 정해 둔다 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container (max-width: 940px) {
+  .dj-class-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 470px) {
+  .dj-class-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dj-class-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg1);
+}
+
+.dj-class-cell-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.dj-class-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #111;
+  background: #c0c0c0;
+}
+
+.dj-class-chip small {
+  font-size: 0.66rem;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+.dj-class-chip-empty {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+.dj-class-chip[data-tone='lod'] {
+  background: linear-gradient(90deg, #f3b4f0, #a8e6fb);
+}
+.dj-class-chip[data-tone='bm'] { background: #ff6f86; }
+.dj-class-chip[data-tone='ss'] { background: #ff8a72; }
+.dj-class-chip[data-tone='hl'] { background: #ff9a5c; }
+.dj-class-chip[data-tone='ts'] { background: #ffac52; }
+.dj-class-chip[data-tone='pf'] { background: #ffcf57; }
+.dj-class-chip[data-tone='hc'] { background: #ffff66; }
+.dj-class-chip[data-tone='pdj'] { background: #c8e84b; }
+.dj-class-chip[data-tone='mm'] { background: #9be28a; }
+.dj-class-chip[data-tone='sdj'] { background: #95ebcb; }
+.dj-class-chip[data-tone='rk'] { background: #6fe2d6; }
+.dj-class-chip[data-tone='amt'] { background: #8ecbd9; }
+.dj-class-chip[data-tone='trn'] { background: #a9cff0; }
+.dj-class-chip[data-tone='bgn'] { background: #c0c0c0; }
+
+.dj-class-score {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
 .judgement-title {
@@ -3257,3 +3461,497 @@ a:focus-visible {
   color: #fff;
 }
 
+
+
+/* ── 좁은 창 다듬기 ───────────────────────────── */
+
+/* 탭: 줄바꿈 대신 한 줄 유지 (넘치면 가로 스크롤) */
+.app-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.app-tab {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .app-tabs {
+    gap: 2px;
+    padding: 12px 14px 0;
+  }
+
+  .app-tab {
+    padding: 9px 10px 11px;
+    font-size: 0.88rem;
+  }
+
+  .app-tab-sub {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-tabs {
+    gap: 0;
+    padding: 12px 8px 0;
+  }
+
+  .app-tab {
+    padding: 9px 8px 11px;
+    font-size: 0.84rem;
+  }
+}
+
+/* 성과 등록 · HJMJ 머리 카드: 폭이 좁으면 [제목 · 버튼] / [GEAR · BEST MC PP] 두 줄 */
+.capture-register-main {
+  container-type: inline-size;
+  container-name: capture-main;
+}
+
+.capture-head-title {
+  min-width: 0;
+}
+
+.capture-head-title .eyebrow,
+.capture-head-title h1 {
+  white-space: nowrap;
+}
+
+@container capture-main (max-width: 760px) {
+  .capture-head-row {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .capture-head-row > .capture-head-title {
+    order: 0;
+    flex: 1 1 60%;
+  }
+
+  .capture-head-row > .capture-register-actions {
+    order: 1;
+    flex-direction: row;
+  }
+
+  .capture-head-row > .capture-options {
+    order: 2;
+    margin-left: 0;
+  }
+
+  .capture-head-row > .capture-stats {
+    order: 3;
+    flex: 1 1 260px;
+    margin-left: 0;
+  }
+}
+
+/* 전체 성과 카드: 긴 곡명이어도 버튼·난이도 칩은 한 줄, 곡명은 말줄임 */
+.daily-best-card-title .chart-badges {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.daily-best-card-title > :not(.daily-best-card-name) {
+  flex-shrink: 0;
+}
+
+.daily-best-card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* 단일 곡 기록 위쪽: 버튼 필터 · 곡 검색 · 집계 (예전 전체 성과 탭) */
+.record-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.record-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.record-search {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.record-search .field {
+  margin: 0;
+}
+
+.record-search input {
+  width: 100%;
+}
+
+.record-search-results {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  max-height: 320px;
+  overflow: auto;
+}
+
+.record-search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+}
+
+.record-search-item:hover,
+.record-search-item:focus-visible {
+  background: var(--accent-soft);
+}
+
+.record-search-item .chart-badges {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.record-search-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.record-search-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.record-search-empty {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* DrillMAX 탭(단일 곡 기록) 이름은 노란색 */
+.app-tab-brand {
+  color: var(--gold);
+  font-weight: 800;
+}
+
+/* Stars: 그래프 별(★)과 같은 노란색 */
+.overview-kpi.accent-star .score-value {
+  color: var(--gold);
+}
+
+/* 성과 탭 위 DJ CLASS 승급 축하 카드 */
+.dj-promo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dj-promo-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent),
+    0 10px 30px color-mix(in srgb, var(--gold) 18%, transparent);
+  animation: rise 420ms ease both;
+}
+
+.dj-promo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dj-promo-title {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 900;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+.dj-promo-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+
+.dj-promo-from {
+  color: var(--muted);
+}
+
+.dj-promo-arrow {
+  color: var(--gold);
+}
+
+.dj-promo-to {
+  font-size: 0.95rem;
+}
+
+.dj-promo-close {
+  flex-shrink: 0;
+}
+
+/* 승급 카드 반짝이 (예전 기록 갱신 카드의 포일 광택을 금색으로) */
+.dj-promo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 38%,
+    color-mix(in srgb, var(--gold) 14%, transparent) 44%,
+    color-mix(in srgb, var(--gold) 55%, white) 49%,
+    color-mix(in srgb, var(--gold) 20%, transparent) 53%,
+    transparent 58%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  background-position: 120% 0;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: capture-foil-shimmer 3.8s linear infinite;
+}
+
+.dj-promo-body,
+.dj-promo-close {
+  position: relative;
+  z-index: 1;
+}
+
+/* 성과 목록 입체감: 아래(뒤)에 있는 카드일수록 오른쪽으로 살짝 밀리고 기울어,
+   스크롤하면 바퀴가 돌아가듯 제자리로 온다 (스크롤 연동 애니메이션, 지원하지 않으면 그냥 평평하게) */
+/* 사이드바 아이콘 한 줄: V-ARCHIVE 연동 설정 · 차트 추가 · 업데이트 확인 */
+.sidebar-icon-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sidebar-icon-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.sidebar-icon-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.sidebar-icon-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 차트 추가는 예전 노란 버튼처럼 눈에 띄게 */
+.sidebar-icon-btn.is-primary {
+  --icon-plus-ink: var(--gold);
+  border-color: transparent;
+  background: var(--gold);
+  color: #1a0b2e;
+}
+
+.sidebar-icon-btn.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 85%, white);
+  border-color: transparent;
+}
+
+.sidebar-icon-btn.update-check.is-busy svg {
+  animation: sidebar-icon-spin 1s linear infinite;
+}
+
+@keyframes sidebar-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 행이봇 탭 이름: 다크 모드는 청록 글자만, 라이트 모드에서만 청록 버튼 */
+.hang2bot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #75e2e0;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hang2bot-chip .hang2bot-icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: 0;
+}
+
+[data-theme='light'] .hang2bot-chip {
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: #0f9e9b;
+  color: #fff;
+}
+
+/* 문장 속 '행이봇' 글자: 라이트 모드에서는 짙은 청록 */
+[data-theme='light'] .hang2bot-name {
+  color: #0b7a78;
+}
+
+/* INFO 예시: 연동 설정 · 뱃지 줄 */
+.info-setup-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.info-setup-link {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.info-chip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* CHANGELOG 그림: 항목 글 아래 줄에 INFO와 같은 예시. 넓은 그림은 그 칸 안에서만 가로로 스크롤 */
+.changelog-body ul,
+.changelog-body li {
+  min-width: 0;
+}
+
+.changelog-body li {
+  overflow-wrap: anywhere;
+}
+
+.changelog-figure {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  overflow-x: auto;
+}
+
+.changelog-figure > .info-demo {
+  flex: none;
+}
+
+/* 사이드바 차트: 버튼 · 난이도 · 층 뱃지는 한 줄 */
+.chart-item-marks {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chart-item-marks .chart-badges {
+  flex-wrap: nowrap;
+}
+
+/* 라이트 모드: 노란 DrillMAX 탭 글자를 조금 짙게 (흰 바탕에서 읽히게) */
+[data-theme='light'] .app-tab-brand {
+  color: #b98300;
+}
+
+/* 행이봇 탭: 글자 기준선을 다른 탭 글자와 맞추고, 마크만 글자 가운데에 둔다 */
+.app-tab-ai {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.app-tab-ai .hang2bot-chip {
+  align-items: baseline;
+}
+
+.app-tab-ai .hang2bot-chip .hang2bot-icon {
+  align-self: center;
+}
+
+/* HJMJ 성과 보관함 버튼: HJ · MJ 판정 뱃지 + 글자 */
+.hjmj-archive-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hjmj-archive-chips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.hjmj-archive-chips .judge-chip {
+  padding: 3px 6px;
+  font-size: 0.7rem;
+}
+
+/* 계단(층) 뱃지: 라이트 모드에서는 다른 뱃지처럼 반전 (진한 바탕 + 흰 글자) */
+[data-theme='light'] .floor-mark {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: #fff;
+}
+
+[data-theme='light'] .floor-mark .floor-empty,
+[data-theme='light'] .floor-mark .floor-gap {
+  color: inherit;
+}

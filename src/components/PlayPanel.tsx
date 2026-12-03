@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Chart, Play } from '../types'
 import { isPerfectPlay } from '../types'
 import { useConfirmDialog } from '../hooks/useConfirmDialog'
@@ -9,11 +9,12 @@ import { formatChartLabel, formatDateTime } from '../lib/parseLog'
 import { ChartBadges } from './ChartBadges'
 import { FloorOrJudgement } from './JudgementChips'
 import { ProgressChart } from './ProgressChart'
-import { RecordToggle } from './RecordToggle'
 import { TrashIcon } from './TrashIcon'
 import { WorkspaceToolbar } from './WorkspaceToolbar'
 
 interface PlayPanelProps {
+  /** 위쪽 집계 · 곡 검색 (예전 전체 성과 탭에서 옮겨 옴) */
+  summary?: ReactNode
   chart: Chart | null
   plays: Play[]
   highest: number | null
@@ -29,8 +30,6 @@ interface PlayPanelProps {
   onImportJson: (file: File) => void
   level?: number
   floorName?: string
-  recording: boolean
-  onRecordingChange: (recording: boolean) => void
 }
 
 function nowLocalInput(): string {
@@ -42,7 +41,7 @@ function nowLocalInput(): string {
 function JsonRestoreButton({ onImportJson }: { onImportJson: (file: File) => void }) {
   return (
     <label className="btn-ghost file-btn">
-      복원
+      기록 가져오기
       <input
         type="file"
         accept="application/json,.json"
@@ -69,8 +68,7 @@ export function PlayPanel({
   onImportJson,
   level,
   floorName,
-  recording,
-  onRecordingChange,
+  summary,
 }: PlayPanelProps) {
   const [accuracy, setAccuracy] = useState('')
   const [playedAt, setPlayedAt] = useState(nowLocalInput)
@@ -92,16 +90,13 @@ export function PlayPanel({
   if (!chart) {
     return (
       <main className="main empty-main">
+        {summary}
         <div className="empty-hero">
           <div className="empty-hero-top">
             <h1>DrillMAX</h1>
-            <RecordToggle
-              recording={recording}
-              onRecordingChange={onRecordingChange}
-            />
           </div>
           <p>
-            등록 시작을 켜 두면 게임에서 Insert로 읽은 결과가
+            차트 등록 시작을 켜 두면 게임에서 캡쳐 단축키(기본 Insert)로 읽은 결과가
             [미갱신] 플레이까지 그래프에 자동으로 기록됩니다.
           </p>
           <div className="empty-actions">
@@ -122,6 +117,7 @@ export function PlayPanel({
   return (
     <>
       <main className="main">
+        {summary}
         <header className="main-head play-head">
           <div>
             <div className="main-badges">
@@ -138,25 +134,27 @@ export function PlayPanel({
             </h1>
             <div className="scoreboard">
               <div className="score-card record">
-                <span className="score-label">HR</span>
+                <span className="score-label" title="이 차트의 최고 기록 (High Record)">HR</span>
                 <span className="score-value mono">
                   {highest != null ? `${highest.toFixed(2)}%` : '—'}
                 </span>
                 {chart.archiveBest != null && (
                   <span className="score-sub">
-                    archive {chart.archiveBest.toFixed(2)}%
+                    V-ARCHIVE {chart.archiveBest.toFixed(2)}%
                   </span>
                 )}
               </div>
               <div className="score-card current">
-                <span className="score-label">Current</span>
+                <span className="score-label" title="가장 최근 플레이">최근</span>
                 <span className="score-value mono">
                   {latestPlay != null
                     ? `${latestPlay.accuracy.toFixed(2)}%`
                     : '—'}
                 </span>
                 {latestPlay?.status && (
-                  <span className="score-sub">[{latestPlay.status}]</span>
+                  <span className="score-sub">
+                    {latestPlay.status === '성공' ? '기록 갱신' : latestPlay.status}
+                  </span>
                 )}
               </div>
             </div>
@@ -164,8 +162,6 @@ export function PlayPanel({
           <WorkspaceToolbar
             onOpenImport={onOpenImport}
             onExport={onExport}
-            recording={recording}
-            onRecordingChange={onRecordingChange}
             extra={<JsonRestoreButton onImportJson={onImportJson} />}
           />
         </header>

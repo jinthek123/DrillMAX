@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { validateApiToken } from '../lib/archiveApi'
+import { loadWriteAccount } from '../lib/archiveUpload'
+import { AccountTxtSection } from './AccountTxtModal'
 import { openExternalLink } from '../lib/externalLink'
 import type { SongSyncStatus } from '../lib/songCatalog'
 import { DataDownloadSection } from './DataDownloadSection'
@@ -33,13 +35,25 @@ export function ApiSetupModal({
   const [songsDone, setSongsDone] = useState(false)
   const [hangDone, setHangDone] = useState(false)
   const downloadsReady = !required || (songsDone && hangDone)
+  // account.txt(송신용)도 API 토큰처럼 꼭 있어야 넘어간다
+  const [accountReady, setAccountReady] = useState(() => loadWriteAccount() != null)
+  useEffect(() => {
+    if (open) setAccountReady(loadWriteAccount() != null)
+  }, [open])
+  const [accountPopup, setAccountPopup] = useState(false)
 
   if (!open) return null
+  const closable = !required && accountReady && !!initialToken
 
   async function handleSave() {
     const t = token.trim()
     if (!downloadsReady) {
       setMsg('먼저 서열표와 행이봇 상수 데이터를 받아 주세요.')
+      setOk(false)
+      return
+    }
+    if (!accountReady) {
+      setMsg('account.txt를 등록해 주세요. V-ARCHIVE 송신에 필요합니다.')
       setOk(false)
       return
     }
@@ -72,36 +86,55 @@ export function ApiSetupModal({
   }
 
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (closable && !accountPopup) onClose?.()
+      }}
+    >
       <div
         className="modal modal-wide"
         role="dialog"
         aria-labelledby="api-setup-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="api-setup-title">V-ARCHIVE API 연동</h2>
+        <h2 id="api-setup-title">V-ARCHIVE 연동 설정</h2>
         <p className="modal-hint">
-          V-ARCHIVE 마이페이지에서 발급한 <strong>Open API 조회 토큰</strong>을
-          넣으면 DrillMAX가 V-ARCHIVE에 저장된 최고기록(PB)과 MC 여부를 불러와
-          성과 판정과 HR에 씁니다.
+          DrillMAX는 <strong>Open API 조회 토큰</strong>으로 V-ARCHIVE의 최고기록(PB) · MC 여부를 불러와 성과 판정과 HR에 쓰고,{' '}
+          <strong>account.txt</strong>로 갱신한 기록을 V-ARCHIVE에 송신합니다. 두 가지 모두 등록해야 시작할 수 있습니다.
+        </p>
+        <p className="modal-hint setup-mypage">
+          <a
+            href="https://v-archive.net/mypage"
+            target="_blank"
+            rel="noreferrer"
+            onClick={openExternalLink}
+          >
+            https://v-archive.net/mypage
+          </a>{' '}
+          에서 확인할 수 있습니다.
         </p>
 
         <ol className="setup-steps">
           <li>
             <a
-              href="https://v-archive.net/"
+              href="https://v-archive.net/mypage"
               target="_blank"
               rel="noreferrer"
               onClick={openExternalLink}
             >
-              v-archive.net
+              v-archive.net/mypage
             </a>{' '}
             로그인 → 마이페이지
           </li>
           <li>
-            <strong>Open API 조회 토큰</strong> 발급 / 복사
+            <strong>Open API 조회 토큰</strong> 발급 / 복사 → 아래 칸에 붙여넣기
           </li>
-          <li>아래에 붙여넣고 저장</li>
+          <li>
+            <strong>account.txt</strong> 내용 복사 → 아래 account.txt 등록
+          </li>
+          <li>저장</li>
         </ol>
 
         <label className="field">
@@ -130,6 +163,19 @@ export function ApiSetupModal({
           />
         </label>
 
+        <AccountTxtSection
+          refreshKey={open}
+          onPopupChange={setAccountPopup}
+          onRegisteredChange={(registered) => {
+            setAccountReady(registered)
+            setMsg(null)
+          }}
+          onMessage={(message, success) => {
+            setMsg(message)
+            setOk(success)
+          }}
+        />
+
         {msg && (
           <p className={`modal-msg${ok ? '' : ' error'}`}>{msg}</p>
         )}
@@ -149,7 +195,7 @@ export function ApiSetupModal({
         />
 
         <div className="modal-actions">
-          {!required && onClose && (
+          {closable && onClose && (
             <button type="button" className="btn-ghost" onClick={onClose}>
               닫기
             </button>
@@ -157,8 +203,14 @@ export function ApiSetupModal({
           <button
             type="button"
             className="btn-primary"
-            disabled={busy || !token.trim() || !downloadsReady}
-            title={downloadsReady ? undefined : '서열표와 행이봇 상수 데이터를 먼저 받아 주세요'}
+            disabled={busy || !token.trim() || !downloadsReady || !accountReady}
+            title={
+              !downloadsReady
+                ? '서열표와 행이봇 상수 데이터를 먼저 받아 주세요'
+                : !accountReady
+                  ? 'account.txt를 먼저 등록해 주세요'
+                  : undefined
+            }
             onClick={() => void handleSave()}
           >
             {busy ? '확인 중…' : '저장하고 PB 불러오기'}

@@ -19,6 +19,8 @@ export interface SongEntry {
   name: string
   composer: string
   dlcCode: string
+  /** 신곡 탭 곡인지 (DJ CLASS TOP100은 구곡 70 + 신곡 30) */
+  newTab?: boolean
   patterns: Partial<
     Record<ButtonMode, Partial<Record<Difficulty, SongPatternMeta>>>
   >
@@ -35,6 +37,8 @@ export function normalizeSongKey(s: string): string {
 
 export interface SongIndex {
   byName: Map<string, SongEntry>
+  /** songs.json 곡 번호(title) → 곡. 앱 안에서 곡을 가리키는 기준 */
+  byId: Map<number, SongEntry>
   entries: Array<{ song: SongEntry; name: string; composer: string }>
 }
 
@@ -127,7 +131,7 @@ export function rewriteSlimSongCache() {
 /**
  * 지금 앱이 쓰는 곡 목록. 컴포넌트 밖(자켓 찾기 등)에서도 같은 목록을 보게 useSongCatalog가 채운다.
  */
-let activeIndex: SongIndex = { byName: new Map(), entries: [] }
+let activeIndex: SongIndex = { byName: new Map(), byId: new Map(), entries: [] }
 
 export function setActiveSongIndex(index: SongIndex) {
   activeIndex = index
@@ -139,13 +143,15 @@ export function activeSongIndex(): SongIndex {
 
 export function buildSongIndex(songs: SongEntry[]): SongIndex {
   const byName = new Map<string, SongEntry>()
+  const byId = new Map<number, SongEntry>()
   const entries = songs.map((song) => {
     const name = normalizeSongKey(song.name)
     const composer = normalizeSongKey(song.composer)
     if (!byName.has(name)) byName.set(name, song)
+    if (typeof song.title === 'number') byId.set(song.title, song)
     return { song, name, composer }
   })
-  return { byName, entries }
+  return { byName, byId, entries }
 }
 
 type RawSong = {
@@ -153,6 +159,7 @@ type RawSong = {
   name?: string
   composer?: string
   dlcCode?: string
+  newTab?: boolean
   patterns?: SongEntry['patterns']
 }
 
@@ -164,6 +171,7 @@ function slimSongs(data: RawSong[]): SongEntry[] {
       name: s.name!.trim(),
       composer: (s.composer ?? '').trim(),
       dlcCode: (s.dlcCode ?? '').trim(),
+      newTab: s.newTab === true ? true : undefined,
       patterns: slimPatterns(s.patterns),
     }))
 }
@@ -236,21 +244,15 @@ export function availableDifficulties(
   return order.filter((d) => bag[d] != null)
 }
 
+/**
+ * 제목 → 곡. songs.json 곡 번호로 하나로 정해질 때만 돌려준다 ([[resolveSongId]]).
+ * 동명곡을 제목만으로 물으면(`Alone`) 어느 곡인지 모르므로 undefined (예전처럼 첫 곡을 빌려 오지 않는다).
+ */
 export function findSongExact(
   index: SongIndex,
   title: string,
 ): SongEntry | undefined {
-  const trimmed = title.trim()
-  if (!trimmed) return undefined
-  // Burn It Down / Burn it Down 처럼 대소문자만 다른 곡은 원문 일치 우선
-  const exact = index.entries.find((e) => e.song.name === trimmed)
-  if (exact) return exact.song
-  const key = normalizeSongKey(trimmed)
-  const ci = index.entries.find((e) => e.name === key)
-  if (ci) return ci.song
-  const byName = index.byName.get(key)
-  if (byName) return byName
-  return findSongByComposerSuffix(index, trimmed)
+  return findSongById(index, resolveSongId(index, title))
 }
 
 /**
@@ -278,29 +280,87 @@ function findSongByComposerSuffix(
   )
 }
 
-export function chartPattern(
-  index: SongIndex,
-  chart: { title: string; button: ButtonMode; difficulty: Difficulty },
-): SongPatternMeta | undefined {
-  return findSongExact(index, chart.title)?.patterns[chart.button]?.[chart.difficulty]
+/** 곡 번호로 곡을 찾는다. */
+export function findSongById(index: SongIndex, id: number | null | undefined): SongEntry | undefined {
+  return typeof id === 'number' ? index.byId.get(id) : undefined
+}
+
+/**
+ * 제목(인식 결과 · 차트 제목)을 songs.json 곡 번호로 바꾼다. 하나로 정할 수 없으면 undefined.
+ * - 원문과 똑같은 제목이 한 곡뿐이면 그 곡 (Burn It Down / Burn it Down처럼 대소문자만 다른 곡도 구분)
+ * - 동명곡(Alone 등)은 `제목 (작곡가)`일 때만 정한다. 제목만으로는 어느 곡인지 모르므로 고르지 않는다.
+ */
+const resolvedIds = new WeakMap<SongIndex, Map<string, number | undefined>>()
+
+export function resolveSongId(index: SongIndex, title: string): number | undefined {
+  let memo = resolvedIds.get(index)
+  if (!memo) {
+    memo = new Map()
+    resolvedIds.set(index, memo)
+  }
+  if (memo.has(title)) return memo.get(title)
+  const id = resolveSongIdUncached(index, title)
+  memo.set(title, id)
+  return id
+}
+
+function resolveSongIdUncached(index: SongIndex, title: string): number | undefined {
+  const trimmed = title.trim()
+  if (!trimmed) return undefined
+  const exact = index.entries.filter((e) => e.song.name === trimmed)
+  if (exact.length === 1) return exact[0].song.title
+  if (exact.length === 0) {
+    const key = normalizeSongKey(trimmed)
+    const loose = index.entries.filter((e) => e.name === key)
+    if (loose.length === 1) return loose[0].song.title
+  }
+  return findSongByComposerSuffix(index, trimmed)?.title
+}
+
+/** 같은 제목(원문 그대로)이 다른 곡에도 있는지 */
+function hasSameNameSong(index: SongIndex, song: SongEntry): boolean {
+  return index.entries.some((e) => e.song !== song && e.song.name === song.name)
+}
+
+/** 앱에 보여 줄 · 저장할 제목. 동명곡은 인식 결과와 같은 `제목 (작곡가)` */
+export function canonicalSongTitle(index: SongIndex, song: SongEntry): string {
+  return hasSameNameSong(index, song) && song.composer ? `${song.name} (${song.composer})` : song.name
 }
 
 type ChartFacts = {
   title: string
   button: ButtonMode
   difficulty: Difficulty
+  titleId?: number
   level?: number
   floorName?: string
 }
 
-/** 기록에 있는 레벨을 쓰고, 없으면 곡 목록에서 찾는다. */
-export function chartLevel(index: SongIndex, chart: ChartFacts): number | undefined {
-  return chart.level ?? chartPattern(index, chart)?.level
+/** 차트의 곡: 곡 번호가 있으면 번호로, 없으면 제목으로 (동명곡은 정할 수 있을 때만) */
+export function chartSong(
+  index: SongIndex,
+  chart: { title: string; titleId?: number },
+): SongEntry | undefined {
+  return findSongById(index, chart.titleId ?? resolveSongId(index, chart.title))
 }
 
-/** 기록에 있는 층 이름을 쓰고, 없으면 곡 목록에서 찾는다. */
+export function chartPattern(
+  index: SongIndex,
+  chart: { title: string; titleId?: number; button: ButtonMode; difficulty: Difficulty },
+): SongPatternMeta | undefined {
+  return chartSong(index, chart)?.patterns[chart.button]?.[chart.difficulty]
+}
+
+/** 레벨은 songs.json(최신 서열표)이 기준. 곡 목록에 없을 때만 기록에 남은 값을 쓴다. */
+export function chartLevel(index: SongIndex, chart: ChartFacts): number | undefined {
+  return chartPattern(index, chart)?.level ?? chart.level
+}
+
+/** 층 이름도 songs.json이 기준. 곡 목록에 없을 때만 기록에 남은 값을 쓴다. */
 export function chartFloorName(index: SongIndex, chart: ChartFacts): string | undefined {
-  return chart.floorName || chartPattern(index, chart)?.floorName || undefined
+  const pattern = chartPattern(index, chart)
+  if (pattern) return pattern.floorName || undefined
+  return chart.floorName || undefined
 }
 
 /** 부분 일치 + 시작 일치 우선 정렬. 이름 정규화는 인덱스를 만들 때 한 번만 한다. */

@@ -11,7 +11,8 @@ import {
   formatShortcutLabel,
   type ShortcutBindings,
 } from '../lib/shortcuts'
-import { AccountTxtSection } from './AccountTxtModal'
+import { GearSwitch } from './GearSwitch'
+import type { GearSide } from '../lib/settings'
 
 interface HotkeyOptionsModalProps {
   open: boolean
@@ -23,6 +24,9 @@ interface HotkeyOptionsModalProps {
     shortcuts: ShortcutBindings,
     captureDisplay: number,
   ) => void | Promise<void>
+  /** 기어 위치 L / C / R (누르면 바로 저장) */
+  gear: GearSide
+  onGearChange: (gear: GearSide) => void
 }
 
 type BindTarget = keyof ShortcutBindings | null
@@ -33,6 +37,8 @@ export function HotkeyOptionsModal({
   initialCaptureDisplay,
   onClose,
   onSave,
+  gear,
+  onGearChange,
 }: HotkeyOptionsModalProps) {
   const [draft, setDraft] = useState<ShortcutBindings>(initial)
   const [captureDisplay, setCaptureDisplay] = useState(initialCaptureDisplay)
@@ -41,7 +47,6 @@ export function HotkeyOptionsModal({
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -50,7 +55,6 @@ export function HotkeyOptionsModal({
     setListening(null)
     setMsg(null)
     setOk(false)
-    setAccountOpen(false)
     void listCaptureDisplays()
       .then(setDisplays)
       .catch((e) => {
@@ -125,7 +129,7 @@ export function HotkeyOptionsModal({
       className="modal-backdrop"
       role="presentation"
       onClick={() => {
-        if (!listening && !accountOpen) onClose()
+        if (!listening) onClose()
       }}
     >
       <div
@@ -136,8 +140,8 @@ export function HotkeyOptionsModal({
       >
         <h2 id="hotkey-options-title">캡쳐 옵션</h2>
         <p className="modal-hint">
-          단축키를 누른 뒤 원하는 키를 입력하세요. V-ARCHIVE 송신은 조회 토큰과
-          별개로 <code>account.txt</code>가 필요합니다.
+          단축키를 누른 뒤 원하는 키를 입력하세요. API 토큰 · account.txt는 왼쪽 위 신분증 아이콘(V-ARCHIVE 연동
+          설정)에서 바꿉니다.
         </p>
 
         <div className="capture-options-list">
@@ -195,15 +199,15 @@ export function HotkeyOptionsModal({
             </div>
           </div>
 
-          <AccountTxtSection
-            disabled={!!listening}
-            refreshKey={open}
-            onPopupChange={setAccountOpen}
-            onMessage={(message, success) => {
-              setMsg(message)
-              setOk(success)
-            }}
-          />
+          <div className="capture-options-card">
+            <div className="capture-options-row">
+              <div>
+                <div className="hotkey-name">GEAR</div>
+                <div className="hotkey-desc">게임의 기어 위치 (결과 화면을 읽는 자리)</div>
+              </div>
+              <GearSwitch gear={gear} onChange={onGearChange} />
+            </div>
+          </div>
         </div>
 
         {msg && <p className={`modal-msg${ok ? '' : ' error'}`}>{msg}</p>}

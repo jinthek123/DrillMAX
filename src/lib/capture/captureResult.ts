@@ -25,6 +25,8 @@ export interface CaptureAchievementMeta {
   kind: 'rate' | 'first-mc' | 'archive-pending'
   /** 그래프/송신 기준 정확도 ×100 (`99.94%` → 9994) */
   effectiveRate: number
+  /** 비교한 이전 기록 ×100 (V-Archive 또는 로컬). 첫 기록이면 null, 예전 카드는 없음 */
+  previousRate?: number | null
 }
 
 /** UI 큐에 쌓는 캡쳐 한 건. */
@@ -141,6 +143,10 @@ function asQueueItem(value: unknown): CaptureQueueItem | null {
         : null
     if (kind && effectiveRate != null) {
       achievement = { kind, effectiveRate }
+      if (meta.previousRate === null) achievement.previousRate = null
+      else if (typeof meta.previousRate === 'number' && Number.isFinite(meta.previousRate)) {
+        achievement.previousRate = meta.previousRate
+      }
     }
   }
 

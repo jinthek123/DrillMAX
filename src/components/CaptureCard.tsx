@@ -1,15 +1,15 @@
 import type { CaptureCardView } from '../lib/capture'
 import { ChartBadges } from './ChartBadges'
 import { JUDGE_CHIP } from '../lib/judgement'
-import { FloorOrJudgement, JudgementChip } from './JudgementChips'
+import { FloorOrJudgement } from './JudgementChips'
 
 function CaptureMarks({ card }: { card: CaptureCardView }) {
   return (
     <div className="capture-card-marks">
-      {/* Sent·HJ·MJ는 위, MC/PP/BEST는 정확도 숫자와 같은 아래 줄. 노말 판정은 표시하지 않는다 */}
-      {(card.sent || card.judgement) && (
+      {/* Sent는 위, MC/PP는 정확도 숫자와 같은 아래 줄.
+          HJ · MJ는 왼쪽 층 자리에만 (두 번 보이지 않게), BEST는 성과 카드가 모두 기록 갱신이라 따로 붙이지 않는다 */}
+      {card.sent && (
         <div className="capture-card-marks-top">
-          {card.judgement && <JudgementChip kind={card.judgement} />}
           {card.sent && (
             <span className="badge sent" title="V-Archive로 송신함">
               Sent
@@ -20,7 +20,6 @@ function CaptureMarks({ card }: { card: CaptureCardView }) {
       <div className="capture-card-marks-row">
         {card.comboKind === 'PerfectPlay' && <span className="badge pp">PP</span>}
         {card.comboKind === 'MaxCombo' && <span className="badge mc">MC</span>}
-        {card.isBest && <span className="badge record">BEST</span>}
       </div>
     </div>
   )
@@ -105,7 +104,24 @@ export function CaptureCard({
       </div>
 
       <div className="capture-card-score" aria-label="인식 성적">
-        <span className="capture-card-acc-label">Acc.</span>
+        {/* 이전 기록보다 오른 폭은 ACC. 왼쪽 */}
+        <div className="capture-card-acc-line">
+          {card.gainLabel ? (
+            <span className="capture-card-gain mono" title="이전 기록보다 오른 정확도">
+              {card.gainLabel.startsWith('▲') ? (
+                <>
+                  <span className="capture-card-gain-tri" aria-hidden="true">
+                    ▲
+                  </span>
+                  {card.gainLabel.slice(1)}
+                </>
+              ) : (
+                card.gainLabel
+              )}
+            </span>
+          ) : null}
+          <span className="capture-card-acc-label">Acc.</span>
+        </div>
         <div className="capture-card-score-row">
           <CaptureMarks card={card} />
           <span className="capture-card-rate">

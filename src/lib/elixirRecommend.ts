@@ -1,5 +1,6 @@
 import { hangCatalog, type HangSong } from './hangCatalog'
 import { patternThemes } from './patternThemes'
+import type { PlayerFit } from './playerFit'
 import type { ButtonMode, Difficulty } from '../types'
 
 // 층 거리는 모두 "칸" 단위다. 층 이름 12.1·12.2·12.3은 12층 하·중·상이고 13.3 다음 칸은 14.1이다.
@@ -38,6 +39,8 @@ export interface RecommendPick {
   /** 기준 곡과 같은 패턴 주제(플레이리스트 묶음). 순위에만 쓰고 화면에는 행이봇 상수만 보여 준다. */
   sharedThemes: string[]
   tags: TagChip[]
+  /** TOP100에 넣어 더 얻을 수 있는 DJ POWER (점수). 모르면 없음 */
+  djPowerGain?: number
 }
 
 export interface ElixirRecommendation {
@@ -91,6 +94,14 @@ const COSINE_WEIGHT = 0.45
  */
 const THEME_FLOOR_WORTH = 0.9
 const THEME_MAX = 1
+/**
+ * 내 기록 보정 (추천곡만). 둘을 합쳐도 한 칸보다 작게 해서 층·상수로 정한 순서를 크게 뒤집지 않는다.
+ * - TOP100에 넣어 더 얻을 DJ POWER: 추천 범위 안에서 가장 큰 곡을 0.6칸, 나머지는 그 비율만큼 (DJ CLASS가 실제로 오르는 곡).
+ * - 같은 층대 평소 정확도보다 낮게 친 만큼: 1%p 이상이면 0.4칸 (연습하면 오를 곡).
+ */
+const DJ_POWER_GAIN_WORTH = 0.6
+const DEFICIT_WORTH = 0.4
+const DEFICIT_FULL = 1
 
 /** 서로 상수 3인 태그 개수. 1·2와 깨진 큰 숫자는 넣지 않는다. */
 function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>): number {
@@ -106,10 +117,12 @@ function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>):
  * 가까운 층이 기본이고, 상수 3을 하나 공유하면 2칸 떨어진 것까지 같은 칸보다 앞선다 (13.3 기준 14.1·14.2도 해당).
  * 유사도는 그 차이를 뒤집지 못할 만큼만 더한다.
  */
-function recommendFit(row: RankedSong): number {
+function recommendFit(row: RankedSong, gainFull = 1): number {
   return (
     row.sharedTag3 * TAG3_FLOOR_WORTH +
     Math.min(row.sharedThemes.length, THEME_MAX) * THEME_FLOOR_WORTH +
+    Math.min((row.djPowerGain ?? 0) / gainFull, 1) * DJ_POWER_GAIN_WORTH +
+    Math.min(Math.max(row.deficit ?? 0, 0) / DEFICIT_FULL, 1) * DEFICIT_WORTH +
     row.score * COSINE_WEIGHT -
     Math.abs(row.floorDelta)
   )
@@ -134,6 +147,16 @@ interface RankedSong {
   step: number
   /** 기준 곡과의 칸 차이 */
   floorDelta: number
+  /** TOP100에 넣어 더 얻을 수 있는 DJ POWER. 모르면 null */
+  djPowerGain: number | null
+  /** 같은 층대 평소 정확도 − 내 정확도 (%p). 안 친 곡이면 null */
+  deficit: number | null
+}
+
+/** `jackets/553.webp` → 553 (V-ARCHIVE 곡 번호) */
+function songIdOfJacket(jacket: string | undefined): number | null {
+  const m = jacket ? /(\d+)\.\w+$/.exec(jacket) : null
+  return m ? Number(m[1]) : null
 }
 
 function restTagBlocked(row: RankedSong): boolean {
@@ -174,11 +197,13 @@ function rankSongs(
   seed: HangSong,
   seedTags: Map<string, number>,
   button: string,
+  fit?: PlayerFit | null,
 ): RankedSong[] {
   const seedThemes = new Set(patternThemes(button, seed.title, seed.pattern))
   const seedStep = floorStep(seed.floor)
   return songs
-    .filter((song) => (song.title !== seed.title || song.pattern !== seed.pattern) && Number.isFinite(song.floor))
+    // 가운데 곡 자신만 뺀다 (동명곡의 다른 곡은 추천 후보로 남긴다)
+    .filter((song) => song !== seed && Number.isFinite(song.floor))
     .map((song) => {
       const tags = tagsOf(song.tags)
       return {
@@ -192,6 +217,14 @@ function rankSongs(
             : patternThemes(button, song.title, song.pattern).filter((t) => seedThemes.has(t)),
         step: floorStep(song.floor),
         floorDelta: floorStep(song.floor) - seedStep,
+        ...(() => {
+          const id = songIdOfJacket(song.title_jacket)
+          if (id == null || !fit) return { djPowerGain: null, deficit: null }
+          return {
+            djPowerGain: fit.gain(id, song.pattern, song.level),
+            deficit: fit.deficit(id, song.pattern, song.floor),
+          }
+        })(),
       }
     })
 }
@@ -207,6 +240,7 @@ function toPick(seedTags: Map<string, number>, row: RankedSong): RecommendPick {
     sharedTags: sharedTags(seedTags, row.tags),
     sharedThemes: row.sharedThemes,
     tags: chips(row.tags),
+    djPowerGain: row.djPowerGain ?? undefined,
   }
 }
 
@@ -233,14 +267,22 @@ function nearestStep(rows: RankedSong[], step: number, below: boolean): number |
 export function recommendForChart(
   chart: {
     title: string
+    /** songs.json 곡 번호. 있으면 행이봇 곡을 번호로 찾는다 (동명곡 구분) */
+    titleId?: number
     button: ButtonMode
     pattern: Difficulty
   },
   rolls?: { picks?: number; rests?: number },
+  /** 내 V-ARCHIVE 기록 보정. 있으면 추천곡은 DJ POWER · 정확도로, 쉬는곡은 편한 곡 순으로 */
+  fit?: PlayerFit | null,
 ): ElixirRecommendation {
   const file = hangCatalog(chart.button)
   const seedSong = file.songs.find(
-    (song) => song.title === chart.title && song.pattern === chart.pattern,
+    (song) =>
+      song.pattern === chart.pattern &&
+      (chart.titleId != null && song.titleId != null
+        ? song.titleId === chart.titleId
+        : song.title === chart.title),
   )
   if (!seedSong) {
     return {
@@ -254,14 +296,16 @@ export function recommendForChart(
     }
   }
   const seedTags = tagsOf(seedSong.tags)
-  const ranked = rankSongs(file.songs, seedSong, seedTags, chart.button)
+  const ranked = rankSongs(file.songs, seedSong, seedTags, chart.button, fit)
   const eligible = ranked.filter((row) => Math.abs(row.floorDelta) <= FLOOR_LIMIT)
+  // DJ POWER 가산은 추천 범위 안에서 가장 큰 값 대비 비율로 (커트라인보다 높은 층은 거의 다 크게 나와서)
+  const gainFull = Math.max(1, ...eligible.map((row) => row.djPowerGain ?? 0))
   const pickRoll = rolls?.picks ?? 0
   const picks = (
     pickRoll === 0
       ? eligible
           .slice()
-          .sort((a, b) => recommendFit(b) - recommendFit(a) || byTitle(a, b))
+          .sort((a, b) => recommendFit(b, gainFull) - recommendFit(a, gainFull) || byTitle(a, b))
       : shuffle(
           eligible,
           rollRandom(seedSong.title, seedSong.pattern, pickRoll, 1),
@@ -295,9 +339,11 @@ export function recommendForChart(
   const pickRest = (pool: RankedSong[], count: number, salt: number) => {
     if (count <= 0 || pool.length === 0) return []
     const random = rollRandom(seedSong.title, seedSong.pattern, restRoll, salt)
+    // 쉬는곡 기본 순서: 내가 평소 정확도 이상으로 친 편한 곡 → 안 친 곡 → 평소보다 낮게 친 곡, 그 안에서는 결이 다른 곡부터
+    const ease = (row: RankedSong) => (row.deficit == null ? 1 : row.deficit <= 0 ? 2 : 0)
     const ordered =
       restRoll === 0
-        ? shuffle(pool, random).sort((a, b) => a.score - b.score)
+        ? shuffle(pool, random).sort((a, b) => ease(b) - ease(a) || a.score - b.score)
         : shuffle(pool, random)
     return ordered.slice(0, count)
   }

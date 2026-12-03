@@ -59,11 +59,13 @@ export function routeCaptureResult(
   const graphed =
     (recording && graphChartId != null) ||
     achievement!.kind === 'archive-pending'
+  const previous = achievement!.previousAccuracy
   const item = toCaptureQueueItem(
     result,
     {
       kind: achievement!.kind,
       effectiveRate: achievementRate(achievement!),
+      previousRate: previous == null ? null : Math.round(previous * 100),
     },
     { alreadyOnGraph: graphed },
   )
@@ -99,6 +101,8 @@ export function refreshCaptureQueueAchievements(
       achievement: {
         kind: achievement.kind,
         effectiveRate: achievementRate(achievement),
+        previousRate:
+          achievement.previousAccuracy == null ? null : Math.round(achievement.previousAccuracy * 100),
       },
     })
   }

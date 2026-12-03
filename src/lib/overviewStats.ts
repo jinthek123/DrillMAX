@@ -2,6 +2,7 @@ import type { AppData, ButtonMode, Chart, Play } from '../types'
 import { round2 } from './math'
 import { isPerfectPlay } from '../types'
 import { computeHighest } from './highest'
+import { buildProgressPoints } from './progressChartData'
 
 export type ButtonFilter = 'ALL' | ButtonMode
 
@@ -19,7 +20,10 @@ export interface ChartOverviewRow {
   /** 마지막으로 기록을 넘긴 점수 차이. 없으면 0 */
   recordGain: number
   acc999Count: number
-  acc998Count: number
+  /** accuracy >= 99.00 */
+  acc990Count: number
+  /** 그래프의 별(★): 그때 최고 기록을 갱신한 플레이 수 */
+  starCount: number
 }
 
 export interface OverviewSummary {
@@ -29,8 +33,10 @@ export interface OverviewSummary {
   mcCount: number
   /** accuracy >= 99.9 */
   acc999Count: number
-  /** accuracy >= 99.8 */
-  acc998Count: number
+  /** accuracy >= 99.00 */
+  acc990Count: number
+  /** 그래프 별(★) 수 (DrillMAX 탭 그래프와 같은 기준) */
+  starCount: number
 }
 
 export function buildChartOverview(data: AppData): ChartOverviewRow[] {
@@ -52,7 +58,12 @@ export function buildChartOverview(data: AppData): ChartOverviewRow[] {
     let pendingCount = 0
     const recordGain = latestRecordGain(plays, archiveBest)
     let acc999Count = 0
-    let acc998Count = 0
+    let acc990Count = 0
+    // 별(★)은 단일 곡 그래프와 같은 계산으로 센다 (시간순 플레이 + V-ARCHIVE 기록에서 시작)
+    const ordered = plays
+      .slice()
+      .sort((a, b) => new Date(a.playedAt).getTime() - new Date(b.playedAt).getTime())
+    const starCount = buildProgressPoints(ordered, archiveBest).filter((r) => r.hrUpdate).length
     for (const p of plays) {
       const at = Date.parse(p.playedAt)
       if (Number.isFinite(at) && (latestAt == null || at >= latestAt)) {
@@ -63,7 +74,7 @@ export function buildChartOverview(data: AppData): ChartOverviewRow[] {
       else if (p.maxCombo) mcCount += 1
       if (p.status === '미갱신') pendingCount += 1
       if (p.accuracy >= 99.9) acc999Count += 1
-      if (p.accuracy >= 99.8) acc998Count += 1
+      if (p.accuracy >= 99) acc990Count += 1
     }
     return {
       chart,
@@ -77,7 +88,8 @@ export function buildChartOverview(data: AppData): ChartOverviewRow[] {
       pendingCount,
       recordGain,
       acc999Count,
-      acc998Count,
+      acc990Count,
+      starCount,
     }
   })
 }
@@ -106,14 +118,16 @@ export function summarizeOverview(rows: ChartOverviewRow[]): OverviewSummary {
   let ppCount = 0
   let mcCount = 0
   let acc999Count = 0
-  let acc998Count = 0
+  let acc990Count = 0
+  let starCount = 0
 
   for (const row of rows) {
     playCount += row.playCount
     ppCount += row.ppCount
     mcCount += row.mcCount
     acc999Count += row.acc999Count
-    acc998Count += row.acc998Count
+    acc990Count += row.acc990Count
+    starCount += row.starCount
   }
 
   return {
@@ -122,6 +136,7 @@ export function summarizeOverview(rows: ChartOverviewRow[]): OverviewSummary {
     ppCount,
     mcCount,
     acc999Count,
-    acc998Count,
+    acc990Count,
+    starCount,
   }
 }
