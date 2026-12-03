@@ -1,6 +1,6 @@
 [package]
 name = "drillmax"
-version = "1.4.4"
+version = "1.4.5"
 description = "DrillMAX — local V-ARCHIVE play tracker"
 authors = ["DrillMAX"]
 edition = "2021"

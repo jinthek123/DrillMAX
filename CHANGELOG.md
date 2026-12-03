@@ -2,6 +2,16 @@
 
 설치본과 소스의 변경입니다. 사용 방법은 [README](./README.md)에 있습니다.
 
+## 1.4.5 — 2026-12-03
+
+설치본은 [v1.4.5](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.5)의 `DrillMAX_1.4.5_x64-setup.exe`입니다.
+
+### 곡 정보
+
+- 새 곡 **Code:Limette**(Reku Mochizuki)를 곡 목록과 자켓에 넣었습니다.
+<!-- demo:jacket-846 -->
+- 앱에 든 V-ARCHIVE 서열표를 최신으로 바꿨습니다(새 패턴 76개, 값이 바뀐 패턴 20개).
+
 ## 1.4.4 — 2026-12-03
 
 설치본은 [v1.4.4](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.4)의 `DrillMAX_1.4.4_x64-setup.exe`입니다.

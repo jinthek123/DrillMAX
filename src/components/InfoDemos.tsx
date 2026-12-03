@@ -31,6 +31,15 @@ export function Demo({ children, width }: { children: ReactNode; width?: number 
   )
 }
 
+/** 곡 자켓 한 장 (CHANGELOG의 새 곡 소개) */
+export function JacketDemo({ titleId }: { titleId: number }) {
+  return (
+    <Demo>
+      <img className="info-jacket" src={jacketSrcForId(titleId)} alt="" />
+    </Demo>
+  )
+}
+
 export function ThemeDemo() {
   return (
     <Demo>

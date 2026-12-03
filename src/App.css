@@ -3955,3 +3955,11 @@ a:focus-visible {
 [data-theme='light'] .floor-mark .floor-gap {
   color: inherit;
 }
+
+/* CHANGELOG: 새 곡 자켓 */
+.info-jacket {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+}

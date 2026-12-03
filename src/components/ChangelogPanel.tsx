@@ -7,6 +7,7 @@ import {
   CaptureToolbarDemo,
   ChartItemDemo,
   GearSwitchDemo,
+  JacketDemo,
   KpiDemo,
   PromotionDemo,
   RecordDemo,
@@ -37,6 +38,12 @@ const DEMOS: Record<string, () => ReactNode> = {
   'sidebar-icons': () => <SidebarIconsDemo />,
   'chart-item': () => <ChartItemDemo />,
   record: () => <RecordDemo />,
+}
+
+/** `jacket-<곡 번호>`는 그 곡 자켓, 나머지는 DEMOS에서 찾는다 */
+function renderDemo(name: string): ReactNode {
+  const jacket = /^jacket-(\d+)$/.exec(name)
+  return jacket ? <JacketDemo titleId={Number(jacket[1])} /> : DEMOS[name]?.()
 }
 
 interface Item {
@@ -147,10 +154,10 @@ export function ChangelogPanel() {
                       <li key={i}>
                         {inline(item.text)}
                         {item.demos.map((name) => {
-                          const render = DEMOS[name]
-                          return render ? (
+                          const demo = renderDemo(name)
+                          return demo ? (
                             <div key={name} className="info-figure is-demo changelog-figure">
-                              {render()}
+                              {demo}
                             </div>
                           ) : null
                         })}
