@@ -1,4 +1,4 @@
-import { judgementCode, judgementLabel } from '../judgement'
+import { judgedMode } from '../judge'
 import {
   achievementRate,
   chartHadMaxCombo,
@@ -16,7 +16,7 @@ import {
 import { computeLocalHighest } from '../highest'
 import { jacketSrcForChart } from '../jacketSrc'
 import { findSongExact, type SongIndex } from '../songCatalog'
-import type { ButtonMode, Chart, Difficulty, Play } from '../../types'
+import type { ButtonMode, Chart, Difficulty, Play, JudgedMode } from '../../types'
 
 export interface CaptureCardView {
   id: string
@@ -42,7 +42,7 @@ export interface CaptureCardView {
   /** V-Archive로 이미 송신함 */
   sent?: boolean
   /** 하드(HJ) · 맥스(MJ) 판정. 노말은 없음 */
-  judgement?: 'HARD' | 'MAX'
+  judge?: JudgedMode
 }
 
 /** chartId → 로컬 그래프 PB (브이아카 archiveBest 제외). */
@@ -157,7 +157,7 @@ function buildCardView(
     isBest: best,
     isNewBest: best,
     sent: result.archiveSent || undefined,
-    judgement: judgementLabel(judgementCode(result.judgement)) ?? undefined,
+    judge: judgedMode(result.judge),
   }
 }
 

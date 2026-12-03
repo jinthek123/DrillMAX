@@ -1,4 +1,4 @@
-import { chartJudgement } from './chartIdentity'
+import { chartJudge } from './chartIdentity'
 import { sanitizeAppData } from './dailyBest'
 import { canonicalSongTitle, findSongById, resolveSongId, type SongIndex } from './songCatalog'
 import type { AppData, Chart } from '../types'
@@ -38,7 +38,7 @@ export function attachSongIds(data: AppData, index: SongIndex): AppData {
     )
   for (const { chart } of ordered) {
     if (typeof chart.titleId !== 'number') continue
-    const key = `${chart.titleId}|${chart.button}|${chart.difficulty}|${chartJudgement(chart)}`
+    const key = `${chart.titleId}|${chart.button}|${chart.difficulty}|${chartJudge(chart)}`
     const keeper = keeperByKey.get(key)
     if (!keeper) {
       keeperByKey.set(key, chart)

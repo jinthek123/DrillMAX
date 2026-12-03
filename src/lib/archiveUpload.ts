@@ -7,6 +7,7 @@ import {
 import { archiveUrl } from './bridgeUrl'
 import { loadSettings, saveSettings } from './settings'
 import { findSongExact, type SongIndex } from './songCatalog'
+import { judgedMode } from './judge'
 import type { Difficulty } from '../types'
 
 /** 기록 등록용 — account.txt 의 userNo + token */
@@ -144,6 +145,9 @@ export async function uploadCaptureToArchive(
     maxCombo,
   }
   if (song?.composer) body.composer = song.composer
+  // 하판 · 맥저만 judge를 넣는다 (생략하면 V-ARCHIVE가 NM으로 본다)
+  const judge = judgedMode(item.judge)
+  if (judge) body.judge = judge
 
   // 기록 등록 API는 account.txt 토큰(Bearer 없음)을 쓴다.
   const res = await fetch(

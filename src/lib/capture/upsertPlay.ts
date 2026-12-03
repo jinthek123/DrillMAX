@@ -8,7 +8,7 @@ import {
   isNearDuplicatePlay,
 } from '../chartIdentity'
 import { round2 } from '../math'
-import type { AppData, ButtonMode, Chart, Difficulty, Play, JudgementCode } from '../../types'
+import type { AppData, ButtonMode, Chart, Difficulty, Play, Judge } from '../../types'
 
 function uid(): string {
   return crypto.randomUUID()
@@ -21,13 +21,13 @@ export function ensureChart(
   button: ButtonMode,
   difficulty: Difficulty,
   create = true,
-  /** 0 = 노말, 1 = 하판, 2 = 맥저 차트 */
-  judgement: JudgementCode = 0,
+  /** 판정 모드 차트 */
+  judge: Judge = 'NM',
 ): { charts: Chart[]; chart: Chart } | null {
-  const existing = findChart(charts, title, button, difficulty, judgement)
+  const existing = findChart(charts, title, button, difficulty, judge)
   if (existing) return { charts, chart: existing }
   if (!create) return null
-  const chart = createChart(title, button, difficulty, uid(), judgement)
+  const chart = createChart(title, button, difficulty, uid(), judge)
   return { charts: [...charts, chart], chart }
 }
 

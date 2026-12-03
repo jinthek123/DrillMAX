@@ -1,10 +1,9 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { ButtonMode, Difficulty } from '../../types'
+import type { ButtonMode, Difficulty, Judge } from '../../types'
+import { judgedMode } from '../judge'
 import { isTauri } from '../bridgeUrl'
 
 export type CaptureCombo = 'PerfectPlay' | 'MaxCombo' | 'None'
-/** 판정 모드. 판정 뱃지가 있는 화면(라운드 결과)에서만 온다. 없으면 노말. */
-export type CaptureJudgement = 'NORMAL' | 'HARD' | 'MAX'
 
 /** 네이티브 캡쳐 인식 결과 (`capture-result` 이벤트). Type1/Type2 공통 페이로드. */
 export interface CaptureResult {
@@ -16,7 +15,8 @@ export interface CaptureResult {
   /** 정확도 × 100 (`99.86%` → 9986) */
   rate: number | null
   combo: CaptureCombo | null
-  judgement?: CaptureJudgement
+  /** 판정 모드. 판정을 알 수 있는 화면(버서스)에서만 온다. 없거나 null이면 노말('NM'). */
+  judge?: Judge | null
 }
 
 /** 로컬 그래프 [달성] 또는 V-Archive 미송신으로 큐에 들어온 캡쳐 메타. */
@@ -114,10 +114,6 @@ function asCombo(value: unknown): CaptureCombo | null {
     : null
 }
 
-function asJudgement(value: unknown): CaptureJudgement | undefined {
-  return value === 'HARD' || value === 'MAX' || value === 'NORMAL' ? value : undefined
-}
-
 function asQueueItem(value: unknown): CaptureQueueItem | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Record<string, unknown>
@@ -163,7 +159,8 @@ function asQueueItem(value: unknown): CaptureQueueItem | null {
         : undefined,
     rate,
     combo: asCombo(row.combo),
-    judgement: asJudgement(row.judgement),
+    // 1.4.5까지는 judgement: 'HARD' | 'MAX'로 저장했다
+    judge: judgedMode(row.judge ?? row.judgement),
     achievement,
     alreadyOnGraph: row.alreadyOnGraph === true ? true : undefined,
     archiveSent: row.archiveSent === true ? true : undefined,
@@ -178,9 +175,9 @@ export function saveCaptureQueue(queue: CaptureQueueItem[]): void {
   saveQueue(CAPTURE_QUEUE_KEY, queue)
 }
 
-/** 하드 · 맥스 판정이면 true. 이런 캡쳐는 노말 그래프에 넣거나 V-Archive로 보내지 않는다. */
-export function isJudgedCapture(item: Pick<CaptureResult, 'judgement'>): boolean {
-  return item.judgement === 'HARD' || item.judgement === 'MAX'
+/** 하드 · 맥스 판정이면 true. 이런 캡쳐는 노말 그래프 · 노말 기록과 섞지 않는다. */
+export function isJudgedCapture(item: Pick<CaptureResult, 'judge'>): boolean {
+  return judgedMode(item.judge) != null
 }
 
 export function loadJudgedCaptures(): CaptureQueueItem[] {
@@ -212,7 +209,7 @@ export function saveUnimprovedCaptures(queue: CaptureQueueItem[]): void {
 
 /**
  * HJ · MJ 보관함: ✓로 등록한 하판 · 맥저 성과 카드.
- * V-Archive가 판정 모드 기록을 받게 될 때까지 임시로 모아 둔다. 개수 제한 없음.
+ * V-Archive로 보낸 뒤에도 남는다 (송신됨 표시). 개수 제한 없음.
  */
 const CAPTURE_JUDGED_ARCHIVE_KEY = 'drillmax-capture-judged-archive-v1'
 

@@ -5,10 +5,12 @@ import type {
   DailyBest,
   Difficulty,
   Play,
-  JudgementCode,
+  Judge,
+  JudgedMode,
 } from '../types'
 import { buildSongIndex, chartSong, type SongEntry } from './songCatalog'
 import { isDiscardAccuracy } from './dailyBest'
+import { judgedMode } from './judge'
 import { round2 } from './math'
 
 /** V-ARCHIVE songs.json 과 맞춘 패턴 필드 + DrillMax 성적 */
@@ -78,8 +80,10 @@ export interface RecordChart {
   order?: number
   archiveBest?: number
   createdAt: string
-  /** 판정 모드 차트: 1 = 하드(하판), 2 = 맥스(맥저). 없으면 노말 */
-  judgement?: 1 | 2
+  /** 판정 모드 차트: 'HD' 하판 · 'MX' 맥저. 없으면 노말 */
+  judge?: JudgedMode
+  /** 1.4.5까지의 이름 (1 하판 · 2 맥저). 읽기만 한다 */
+  judgement?: number
 }
 
 export interface RecordPlay {
@@ -90,8 +94,10 @@ export interface RecordPlay {
   maxCombo?: boolean
   status?: '미갱신' | '성공'
   source?: Play['source']
-  /** 판정 모드: 0 또는 없음 = 노말, 1 = 하드(하판), 2 = 맥스(맥저). 그 플레이의 차트 판정 모드와 같다. */
-  judgement?: JudgementCode
+  /** 판정 모드: 'HD' 하판 · 'MX' 맥저. 없으면 노말. 그 플레이의 차트 판정 모드와 같다. */
+  judge?: JudgedMode
+  /** 1.4.5까지의 이름 (1 하판 · 2 맥저). 읽기만 한다 */
+  judgement?: number
   /** 예전 형식(차트 없이 저장한 하판·맥저 플레이)을 읽을 때만 쓴다 */
   title?: string
   button?: ButtonMode
@@ -114,9 +120,11 @@ function stableChartId(
   name: string,
   button: ButtonMode,
   difficulty: Difficulty,
-  judgement: JudgementCode = 0,
+  judge: Judge = 'NM',
 ): string {
-  return judgement ? `rf:${button}|${difficulty}|${name}|J${judgement}` : `rf:${button}|${difficulty}|${name}`
+  // 예전 파일의 id와 같게 하판은 J1, 맥저는 J2
+  const suffix = judge === 'HD' ? '|J1' : judge === 'MX' ? '|J2' : ''
+  return `rf:${button}|${difficulty}|${name}${suffix}`
 }
 
 function finiteLevel(value: unknown): number | undefined {
@@ -153,11 +161,11 @@ export function toRecordFile(
     if (floorName) row.floorName = floorName
     if (typeof chart.order === 'number') row.order = chart.order
     if (typeof chart.archiveBest === 'number') row.archiveBest = round2(chart.archiveBest)
-    if (chart.judgement === 1 || chart.judgement === 2) row.judgement = chart.judgement
+    if (chart.judge) row.judge = chart.judge
     return row
   })
-  const judgementOf = new Map(
-    data.charts.filter((chart) => chart.judgement).map((chart) => [chart.id, chart.judgement!]),
+  const judgeOf = new Map(
+    data.charts.filter((chart) => chart.judge).map((chart) => [chart.id, chart.judge!]),
   )
   charts.sort(
     (a, b) =>
@@ -177,9 +185,9 @@ export function toRecordFile(
     }
     if (play.maxCombo) row.maxCombo = true
     if (play.status) row.status = play.status
-    // 판정 모드: 하판 1 · 맥저 2 (노말은 적지 않는다 = 0)
-    const judgement = judgementOf.get(play.chartId)
-    if (judgement) row.judgement = judgement
+    // 판정 모드: 하판 HD · 맥저 MX (노말은 적지 않는다)
+    const judge = judgeOf.get(play.chartId)
+    if (judge) row.judge = judge
     return row
   })
   plays.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
@@ -335,20 +343,21 @@ export function fromRecordFile(file: RecordFile): AppData {
       floor: typeof row.floor === 'number' && Number.isFinite(row.floor) ? row.floor : undefined,
       floorName: row.floorName || undefined,
       archiveBest: typeof row.archiveBest === 'number' ? row.archiveBest : undefined,
-      judgement: row.judgement === 1 || row.judgement === 2 ? row.judgement : undefined,
+      judge: judgedMode(row.judge ?? row.judgement),
     })
   }
   const chartById = new Map(charts.map((chart) => [chart.id, chart]))
   for (const row of file.plays ?? []) {
-    // 예전 형식: 판정 모드 차트 없이 저장한 하판(1)·맥저(2) 플레이 → 그 판정 모드 차트로 옮긴다.
-    if (row && (row.judgement === 1 || row.judgement === 2)) {
+    // 예전 형식: 판정 모드 차트 없이 저장한 하판·맥저 플레이 → 그 판정 모드 차트로 옮긴다.
+    const judge = judgedMode(row?.judge ?? row?.judgement)
+    if (row && judge) {
       const owner = chartById.get(row.chartId)
-      if (!owner || owner.judgement !== row.judgement) {
+      if (!owner || owner.judge !== judge) {
         const title = (typeof row.title === 'string' ? row.title : owner?.title)?.trim()
         const button = isButton(row.button) ? row.button : owner?.button
         const difficulty = isDifficulty(row.difficulty) ? row.difficulty : owner?.difficulty
         if (!title || !button || !difficulty) continue
-        const id = stableChartId(title, button, difficulty, row.judgement)
+        const id = stableChartId(title, button, difficulty, judge)
         if (!chartById.has(id)) {
           const chart: Chart = {
             id,
@@ -356,7 +365,7 @@ export function fromRecordFile(file: RecordFile): AppData {
             button,
             difficulty,
             createdAt: row.at || file.updatedAt || new Date().toISOString(),
-            judgement: row.judgement,
+            judge,
           }
           charts.push(chart)
           chartById.set(id, chart)

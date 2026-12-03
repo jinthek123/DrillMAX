@@ -26,7 +26,7 @@ export function RecordSummary({ data, songIndex, onSelect }: RecordSummaryProps)
     () => rows.filter((r) => button === 'ALL' || r.chart.button === (button as ButtonMode)),
     [rows, button],
   )
-  const summary = useMemo(() => summarizeOverview(inButton.filter((r) => !r.chart.judgement)), [inButton])
+  const summary = useMemo(() => summarizeOverview(inButton.filter((r) => !r.chart.judge)), [inButton])
 
   const q = query.trim().toLowerCase()
   const matches = useMemo(() => {

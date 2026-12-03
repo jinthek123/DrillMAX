@@ -7,6 +7,8 @@ export interface ArchiveRecord {
   title?: number
   name: string
   pattern: string
+  /** 판정 모드 (NM · HD · MX). 지금 조회 API는 주지 않지만, 오면 노말 기록만 쓴다. */
+  judge?: string | null
   score: number
   maxCombo?: boolean | number
   button?: number
@@ -229,6 +231,8 @@ export async function fetchButtonBests(
   for (const r of result.records) {
     const diff = String(r.pattern || '').toUpperCase() as Difficulty
     if (!r.name || typeof r.score !== 'number') continue
+    // 하판 · 맥저 기록이 노말 최고 기록에 섞이지 않게
+    if (r.judge && r.judge !== 'NM') continue
     if (!['NM', 'HD', 'MX', 'SC'].includes(diff)) continue
     const score = Math.round(r.score * 100) / 100
     const keys = [archiveKey(button, diff, r.name)]

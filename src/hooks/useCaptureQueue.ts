@@ -77,7 +77,7 @@ export function useCaptureQueue({
     })
 
     async function judgeAfterRefresh(result: CaptureResult) {
-      // V-Archive는 하드 · 맥스 판정을 손으로만 넣는다. 노말 기록으로 보내지 않게 따로 모은다.
+      // 하드 · 맥스 판정은 노말 기록과 비교하거나 섞지 않게 따로 모은다.
       if (isJudgedCapture(result)) {
         judgedRef.current(result)
         setTabRef.current('capture')

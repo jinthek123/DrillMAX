@@ -363,8 +363,8 @@ export function JudgementChipsDemo() {
   return (
     <Demo>
       <span className="info-chip-row">
-        <JudgementChip kind="HARD" />
-        <JudgementChip kind="MAX" />
+        <JudgementChip kind="HD" />
+        <JudgementChip kind="MX" />
         <span className="badge mc">MC</span>
         <span className="badge pp">PP</span>
       </span>
@@ -394,7 +394,7 @@ const SAMPLE_CARD: CaptureCardView = {
 /** 성과 등록: 실제 성과 카드. sent면 V-Archive로 보낸 뒤, judged면 하판 카드 */
 export function CaptureCardDemo({ sent = false, judged = false }: { sent?: boolean; judged?: boolean }) {
   const card: CaptureCardView = judged
-    ? { ...SAMPLE_CARD, id: 'info-judged', judgement: 'HARD', comboKind: null, accuracyLabel: '98.50%', gainLabel: '▲0.50%' }
+    ? { ...SAMPLE_CARD, id: 'info-judged', judge: 'HD', comboKind: null, accuracyLabel: '98.50%', gainLabel: '▲0.50%' }
     : { ...SAMPLE_CARD, sent }
   return (
     <Demo width={760}>

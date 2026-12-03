@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.5-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.6-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -48,7 +48,7 @@
 |:--|:--|
 | **Insert 성과 등록** | 게임 화면을 읽어 곡·버튼·난이도·정확도·콤보(PP·MC)를 자동 인식 |
 | **V-ARCHIVE 기준 판정** | 기존 V-ARCHIVE 기록보다 높거나 첫 MC면 달성, 아니면 미갱신으로 분류 |
-| **V-ARCHIVE 송신** | 달성한 노말 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
+| **V-ARCHIVE 송신** | 달성한 노말 · 하판 · 맥저 기록을 앱에서 바로 V-ARCHIVE에 등록 (동명곡은 작곡가까지 구분) |
 | **HJ · MJ 성과** | 하드 판정(하판) · 맥스 판정(맥저) 기록도 같은 목록에 쌓고, ✓하면 HJMJ 성과 보관함에 모음 |
 | **DJ CLASS UPDATE !** | 송신 뒤 DJ CLASS가 오르면 축하 카드 표시 |
 | **GEAR (L · C · R)** | 내 기어 위치에 맞춰 캡쳐 위치를 옮겨 읽음 (2인 결과 · 버서스) |
@@ -61,8 +61,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.5">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.5-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.6">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.6-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -71,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.5_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.6_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -162,7 +162,7 @@
 | **미갱신** | 달성이 아니었던 최근 50개. ✓로 그래프에 `[미갱신]` 추가 |
 | **이미지로 저장** | 보이는 카드 전체(닫지 않은 DJ CLASS UPDATE ! 카드 포함)를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
 | **HJMJ 성과 보관함** | ✓로 등록한 HJ · MJ 카드 모음 |
-| **V-Archive 송신** | 아직 보내지 않은 노말 카드를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
+| **V-Archive 송신** | 아직 보내지 않은 노말 · HJ · MJ 카드(보관함 포함)를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
 | **톱니바퀴** | 캡쳐 단축키(기본 Insert), 캡쳐할 모니터, **GEAR (L · C · R)** |
 | **휴지통** | 보이는 목록(성과 · 미갱신 · 보관함) 일괄 삭제 |
 | **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체. 기존 차트의 레벨 · 층도 바로 바뀜 |
@@ -193,7 +193,7 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 - 같은 판정 모드의 내 기존 기록보다 높거나 첫 MC면 성과, 아니면 미갱신입니다.
 - 하판 · 맥저는 서열표를 따르지 않아 층 자리에 **HJ · MJ** 뱃지가 붙습니다.
 - ✓는 카드를 **HJMJ 성과 보관함**으로 옮기고, **차트 등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
-- V-ARCHIVE가 아직 판정 모드 값을 받지 않아 **V-Archive 송신**에서는 빠집니다. 보관함은 개수 제한이 없습니다.
+- **V-Archive 송신** 때 판정 모드(`judge`: 하판 `HD`, 맥저 `MX`)와 함께 보냅니다. 보관함은 개수 제한이 없습니다.
 - 판정은 화면에서 정합니다. 버서스 라운드 결과는 HARD · MAX JUDGEMENT 뱃지를, 버서스 최종 결과는 내 카드 아래 티어를 읽습니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. 티어를 못 읽으면 등록하지 않습니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
 
 ### 행이봇 × DrillMAX
@@ -251,7 +251,7 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 | `difficulty` | `NM` `HD` `MX` `SC` |
 | `level`, `floor`, `floorName` | 레벨과 상수. 저장할 때 songs.json(최신 서열표) 값으로 적음. 없는 값은 생략 |
 | `archiveBest` | V-ARCHIVE 최고기록 |
-| `judgement` | 판정 모드 차트: `1` 하드(하판), `2` 맥스(맥저). 없으면 노말 |
+| `judge` | 판정 모드 차트: `HD` 하판, `MX` 맥저. 생략하거나 `null`이면 `NM`(노말) |
 | `order` | 사용자 지정 순서. 작을수록 위 |
 | `createdAt` | 채보를 넣은 시각 |
 
@@ -266,7 +266,7 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 | `status` | `미갱신` 또는 `성공` |
 | `source` | `manual`, `log` (이전 버전의 `live`도 그대로 읽음) |
 | `maxCombo` | Max Combo일 때만 존재 |
-| `judgement` | 판정 모드: `0` 또는 없음 노말, `1` 하드(하판), `2` 맥스(맥저). 채보의 `judgement`와 같음 |
+| `judge` | 판정 모드: `HD` 하판, `MX` 맥저. 생략하거나 `null`이면 `NM`(노말). 채보의 `judge`와 같음 |
 
 `0.00%` 플레이는 저장하지 않습니다.
 

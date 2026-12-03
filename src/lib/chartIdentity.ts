@@ -1,9 +1,9 @@
-import type { ButtonMode, Chart, Difficulty, JudgementCode } from '../types'
+import type { ButtonMode, Chart, Difficulty, Judge } from '../types'
 import { activeSongIndex, canonicalSongTitle, findSongById, resolveSongId } from './songCatalog'
 
-/** 차트의 판정 모드 (0 = 노말, 1 = 하판, 2 = 맥저) */
-export function chartJudgement(chart: Pick<Chart, 'judgement'>): JudgementCode {
-  return chart.judgement === 1 || chart.judgement === 2 ? chart.judgement : 0
+/** 차트의 판정 모드 (없으면 노말) */
+export function chartJudge(chart: Pick<Chart, 'judge'>): Judge {
+  return chart.judge ?? 'NM'
 }
 
 /** 차트의 songs.json 곡 번호. 저장된 번호가 없으면 제목으로 찾는다 (동명곡은 정할 수 있을 때만). */
@@ -21,7 +21,7 @@ export function findChart(
   title: string,
   button: ButtonMode,
   difficulty: Difficulty,
-  judgement: JudgementCode = 0,
+  judge: Judge = 'NM',
   songId?: number,
 ): Chart | undefined {
   const id = songId ?? resolveSongId(activeSongIndex(), title)
@@ -29,7 +29,7 @@ export function findChart(
     (c) =>
       c.button === button &&
       c.difficulty === difficulty &&
-      chartJudgement(c) === judgement &&
+      chartJudge(c) === judge &&
       (id != null ? chartSongId(c) === id : c.title === title),
   )
 }
@@ -52,7 +52,7 @@ export function createChart(
   button: ButtonMode,
   difficulty: Difficulty,
   id: string = crypto.randomUUID(),
-  judgement: JudgementCode = 0,
+  judge: Judge = 'NM',
   songId?: number,
 ): Chart {
   const index = activeSongIndex()
@@ -65,7 +65,7 @@ export function createChart(
     createdAt: new Date().toISOString(),
   }
   if (typeof song?.title === 'number') chart.titleId = song.title
-  if (judgement === 1 || judgement === 2) chart.judgement = judgement
+  if (judge !== 'NM') chart.judge = judge
   return chart
 }
 

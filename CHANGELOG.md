@@ -2,6 +2,18 @@
 
 설치본과 소스의 변경입니다. 사용 방법은 [README](./README.md)에 있습니다.
 
+## 1.4.6 — 2026-12-03
+
+설치본은 [v1.4.6](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.6)의 `DrillMAX_1.4.6_x64-setup.exe`입니다.
+
+### 성과 등록
+
+- **V-Archive 송신**이 **HJ · MJ** 성과도 보냅니다. V-ARCHIVE 기록 등록 API에 판정 모드(`judge`)가 생겨, 하판은 `HD`, 맥저는 `MX`로 보냅니다.
+<!-- demo:judged-card -->
+- **HJMJ 성과 보관함**에 모아 둔 카드도 아직 안 보냈으면 함께 보내고, 보낸 카드에는 **Sent**가 붙습니다.
+<!-- demo:capture-toolbar -->
+- `drillMax.json`의 판정 모드 이름을 `judgement`에서 V-ARCHIVE와 같은 `judge`로 바꿨습니다. 값은 `NM` · `HD` · `MX`이고, 생략하거나 `null`이면 `NM`입니다. 예전 기록도 그대로 읽습니다. 1.4.6에서 저장한 기록을 1.4.5 이하에서 열면 하판 · 맥저가 노말로 읽히니 주의해 주세요.
+
 ## 1.4.5 — 2026-12-03
 
 설치본은 [v1.4.5](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.5)의 `DrillMAX_1.4.5_x64-setup.exe`입니다.

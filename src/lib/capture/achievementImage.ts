@@ -334,9 +334,9 @@ export async function renderAchievementImage(
       badge(`${c.difficulty}${level}`, difficultyTone(c.difficulty as Difficulty, c.level), 48)
     }
     // 하판 · 맥저는 층 대신 HJ · MJ 뱃지 (앱 카드와 같은 자리)
-    if (c.judgement) {
-      const key = c.judgement === 'HARD' ? 'hj' : 'mj'
-      const label = c.judgement === 'HARD' ? 'HJ' : 'MJ'
+    if (c.judge) {
+      const key = c.judge === 'HD' ? 'hj' : 'mj'
+      const label = c.judge === 'HD' ? 'HJ' : 'MJ'
       const m = look.get(key)
       ctx.font = `800 12px ${look.family}`
       const jw = ctx.measureText(label).width + 16

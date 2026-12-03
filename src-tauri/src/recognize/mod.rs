@@ -151,9 +151,9 @@ pub struct Roi1Values {
     /// 정확도 × 100 (`99.86%` → 9986).
     pub rate: Option<u32>,
     pub combo: Option<ComboMark>,
-    /// 판정 모드 `NORMAL` / `HARD` / `MAX`. 화면에 판정 뱃지가 있는 유형(ROI8)에서만 읽는다.
+    /// 판정 모드 `NM` / `HD`(하판) / `MX`(맥저). 없으면 NM. 화면에 판정 뱃지가 있는 유형(ROI8)에서만 읽는다.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub judgement: Option<&'static str>,
+    pub judge: Option<&'static str>,
 }
 
 impl Roi1Values {

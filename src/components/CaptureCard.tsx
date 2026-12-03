@@ -1,6 +1,6 @@
 import type { CaptureCardView } from '../lib/capture'
 import { ChartBadges } from './ChartBadges'
-import { JUDGE_CHIP } from '../lib/judgement'
+import { JUDGE_CHIP } from '../lib/judge'
 import { FloorOrJudgement } from './JudgementChips'
 
 function CaptureMarks({ card }: { card: CaptureCardView }) {
@@ -57,7 +57,7 @@ export function CaptureCard({
     <article
       className={`capture-card${card.isNewBest ? ' is-new-best' : ''}${
         card.comboKind === 'PerfectPlay' ? ' is-pp' : card.comboKind === 'MaxCombo' ? ' is-mc' : ''
-      }${card.judgement ? ` is-${JUDGE_CHIP[card.judgement].cls}` : ''}`}
+      }${card.judge ? ` is-${JUDGE_CHIP[card.judge].cls}` : ''}`}
       aria-label="캡쳐 결과"
     >
       <div className="capture-card-song">
@@ -93,7 +93,7 @@ export function CaptureCard({
               </span>
             )}
             {/* 하판·맥저는 서열표를 따르지 않는다: 층 대신 판정 뱃지 */}
-            <FloorOrJudgement judgement={card.judgement} floorName={card.floorName} />
+            <FloorOrJudgement judge={card.judge} floorName={card.floorName} />
             {capturedLabel ? (
               <span className="capture-card-time mono" title="캡쳐 시각">
                 {capturedLabel}

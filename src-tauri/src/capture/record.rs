@@ -183,7 +183,7 @@ pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32, 
         rate,
         // 화면에 MAX COMBO 표시가 없어 점수로만 정한다 (1,000,000이면 PP)
         combo: rate.map(|r| roi::combo_mark(r, || false)),
-        judgement: hard.map(|hard| recognize::versus_round_judgement(hard, round)),
+        judge: hard.map(|hard| recognize::versus_round_judgement(hard, round)),
     };
     let mut missing = missing_fields(&values);
     if hard.is_none() {
@@ -228,6 +228,6 @@ pub(crate) fn roi3_values(engine: &Engine, fields: &[AnalyzeField]) -> Roi1Value
         title_score,
         rate,
         combo: rate.map(|r| roi::combo_mark(r, || max_combo)),
-        judgement: None,
+        judge: None,
     }
 }

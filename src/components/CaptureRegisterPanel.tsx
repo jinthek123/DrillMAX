@@ -15,7 +15,7 @@ import {
   type CaptureCardView,
   type CaptureQueueItem,
 } from '../lib/capture'
-import { JUDGE_CHIP } from '../lib/judgement'
+import { JUDGE_CHIP } from '../lib/judge'
 import type { ShortcutBindings } from '../lib/shortcuts'
 import type { SongIndex, SongSyncStatus } from '../lib/songCatalog'
 import { SongSyncFooter } from './SongSyncFooter'
@@ -37,7 +37,7 @@ import { HotkeyOptionsModal } from './HotkeyOptionsModal'
 
 function cardLabel(card: CaptureCardView): string {
   const title = card.title ?? '제목 미인식'
-  const mode = card.judgement ? ` · ${JUDGE_CHIP[card.judgement].text}` : ''
+  const mode = card.judge ? ` · ${JUDGE_CHIP[card.judge].text}` : ''
   const pattern =
     card.button && card.difficulty
       ? `${card.button} ${card.difficulty}${mode}`
@@ -201,9 +201,12 @@ export function CaptureRegisterPanel({
     [view, judged.archive, songIndex],
   )
 
-  // V-Archive 송신은 노말만 (V-Archive가 아직 판정 모드 값을 받지 않는다). 이미 송신한 카드는 다시 보내지 않는다.
+  // V-Archive 송신: 노말 + 하판 · 맥저(성과 목록 · 보관함). 이미 송신한 카드는 다시 보내지 않는다.
   const pendingCards = normalCards.filter((card) => !card.sent)
-  const canSend = pendingCards.length > 0 && !sending
+  const pendingJudged = judged.judged.filter((item) => !item.archiveSent)
+  const pendingArchived = judged.archive.filter((item) => !item.archiveSent)
+  const pendingJudgedCount = pendingJudged.length + pendingArchived.length
+  const canSend = pendingCards.length + pendingJudgedCount > 0 && !sending
   // 지금 성과 목록의 기록 갱신 수 (BEST 전체, 그중 MC·PP)
   const bestCount = cards.filter((card) => card.isBest).length
   const mcCount = cards.filter((card) => card.isBest && card.comboKind === 'MaxCombo').length
@@ -245,7 +248,7 @@ export function CaptureRegisterPanel({
 
   const confirmAccept = (card: CaptureCardView) =>
     withBusy(card, async () => {
-      if (card.judgement) {
+      if (card.judge) {
         // 하판 · 맥저: 보관함으로 (차트 등록 시작 중이면 그 판정 모드 그래프에도)
         const ok = await confirm({
           title: 'HJ · MJ 기록 등록',
@@ -277,9 +280,9 @@ export function CaptureRegisterPanel({
       await confirmDelete(confirm, notice, () => {
         if (view === 'archive') judged.rejectArchived(card.id)
         else if (view === 'unimproved') {
-          if (card.judgement) judged.rejectJudgedUnimproved(card.id)
+          if (card.judge) judged.rejectJudgedUnimproved(card.id)
           else onRejectUnimproved(card.id)
-        } else if (card.judgement) judged.rejectJudged(card.id)
+        } else if (card.judge) judged.rejectJudged(card.id)
         else onReject(card.id)
       })
     })
@@ -303,7 +306,12 @@ export function CaptureRegisterPanel({
   /** 지금 보는 목록(성과 · 미갱신 · 보관함)을 한 번에 지운다. */
   async function confirmClearAll() {
     if (shownCount === 0) return
-    const unsent = view === 'cards' ? pendingCards.length : 0
+    const unsent =
+      view === 'cards'
+        ? pendingCards.length + pendingJudged.length
+        : view === 'archive'
+          ? pendingArchived.length
+          : 0
     const ok = await confirm({
       title: `${viewName} 일괄 삭제`,
       message:
@@ -325,14 +333,14 @@ export function CaptureRegisterPanel({
 
   async function sendToArchive() {
     if (!canSend) return
-    const count = pendingCards.length
-    const judgedCount = judgedCards.length
+    const count = pendingCards.length + pendingJudgedCount
     const ok = await confirm({
       title: 'V-ARCHIVE 송신',
       message:
         `V-ARCHIVE로 갱신한 기록 ${count}건을 송신하시겠습니까?` +
-        (judgedCount > 0
-          ? `\nHJ · MJ 카드 ${judgedCount}건은 V-ARCHIVE가 판정 모드를 받지 않아 송신하지 않습니다.`
+        (pendingJudgedCount > 0
+          ? `\n노말 ${pendingCards.length}건 · HJ · MJ ${pendingJudgedCount}건` +
+            (pendingArchived.length > 0 ? ` (보관함 ${pendingArchived.length}건 포함)` : '')
           : ''),
       okLabel: '송신',
     })
@@ -351,10 +359,11 @@ export function CaptureRegisterPanel({
     setSending(true)
     setSendMsg(null)
     try {
-      const queueItems = results.filter((r) => pendingCards.some((c) => c.id === r.id))
+      const normalItems = results.filter((r) => pendingCards.some((c) => c.id === r.id))
+      const queueItems = [...normalItems, ...pendingJudged, ...pendingArchived]
       // 송신 직전 DJ CLASS: 받아 둔 값 (실패해도 송신은 한다)
       const buttons = [
-        ...new Set(queueItems.map((item) => captureButtonMode(item.button)).filter((b) => b != null)),
+        ...new Set(normalItems.map((item) => captureButtonMode(item.button)).filter((b) => b != null)),
       ]
       const before = await loadDjClasses(buttons).catch(() => djClasses)
       const detailed = await uploadCaptureQueue(queueItems, songIndex, auth)
@@ -375,7 +384,12 @@ export function CaptureRegisterPanel({
       const sentIds = detailed.results
         .map((r, i) => (r.ok ? queueItems[i].id : null))
         .filter((id): id is string => id != null)
-      if (sentIds.length > 0) onSent(sentIds)
+      if (sentIds.length > 0) {
+        // onSent는 노말 카드만 V-Archive 최고 기록에 반영한다 (하판 · 맥저 점수가 섞이지 않게)
+        const normalIds = new Set(normalItems.map((item) => item.id))
+        onSent(sentIds.filter((id) => normalIds.has(id)))
+        judged.markJudgedSent(sentIds.filter((id) => !normalIds.has(id)))
+      }
 
       const djText = djLines.length > 0 ? `\n${djLines.join('\n')}` : ''
       if (detailed.fail === 0) {
@@ -478,7 +492,7 @@ export function CaptureRegisterPanel({
             type="button"
             className={`btn-ghost capture-unimproved-toggle${view === 'archive' ? ' on' : ''}`}
             aria-pressed={view === 'archive'}
-            title="✓로 등록한 HJ · MJ 성과. V-Archive가 판정 모드를 받을 때까지 여기 모아 둡니다."
+            title="✓로 등록한 HJ · MJ 성과를 모아 둡니다."
             onClick={() => toggleView('archive')}
           >
             <HjmjArchiveLabel count={judged.archive.length} />
@@ -487,7 +501,7 @@ export function CaptureRegisterPanel({
             type="button"
             className="btn-primary"
             disabled={!canSend}
-            title="노말 판정 성과만 송신합니다 (HJ · MJ는 V-Archive가 아직 판정 모드를 받지 않음)"
+            title="아직 보내지 않은 노말 · HJ · MJ 성과를 송신합니다 (보관함 포함)"
             onClick={() => {
               void sendToArchive()
             }}
@@ -513,14 +527,14 @@ export function CaptureRegisterPanel({
               acceptLabel={
                 view === 'unimproved'
                   ? '그래프에 추가'
-                  : card.judgement
+                  : card.judge
                     ? 'HJMJ 성과 보관함으로 (차트 등록 시작 중이면 그래프에도 등록)'
                     : undefined
               }
               onAccept={
                 view === 'cards'
                   ? () => void confirmAccept(card)
-                  : view === 'unimproved' && !card.judgement
+                  : view === 'unimproved' && !card.judge
                     ? () => void confirmAddUnimproved(card)
                     : undefined
               }

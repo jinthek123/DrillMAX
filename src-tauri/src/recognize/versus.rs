@@ -73,13 +73,13 @@ fn has_result_title(screen: &RgbaImage) -> bool {
 
 /// 버서스 결과(ROI9) `round`번째 라운드(1부터)의 판정. 화면에 판정 뱃지가 없어 매치 티어로 정한다.
 /// 마지막 라운드(FINAL ROUND, 3줄)는 한 단계 높다:
-/// 노말 매치 → 1·2라운드 NORMAL, 마지막 HARD(하판). 하판 매치(DIAMOND I · MASTER · GRAND MASTER)
-/// → 1·2라운드 HARD(하판), 마지막 MAX(맥저).
+/// 노말 매치 → 1·2라운드 NM, 마지막 HD(하판). 하판 매치(DIAMOND I · MASTER · GRAND MASTER)
+/// → 1·2라운드 HD(하판), 마지막 MX(맥저).
 pub fn versus_round_judgement(hard_match: bool, round: u32) -> &'static str {
     match (hard_match, round == roi::ROI9_ROWS) {
-        (false, false) => "NORMAL",
-        (false, true) | (true, false) => "HARD",
-        (true, true) => "MAX",
+        (false, false) => "NM",
+        (false, true) | (true, false) => "HD",
+        (true, true) => "MX",
     }
 }
 

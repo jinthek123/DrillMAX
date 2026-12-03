@@ -208,7 +208,7 @@ export function InfoPanel() {
             톱니바퀴 안에 있습니다. 게임에서 내 자리(기어 위치)를 고르며, 누를 때마다 L → C → R로 바뀝니다. 2인 Free Match 결과는 L · C면 왼쪽, R이면 오른쪽 기록을 읽고, 버서스 라운드 결과는 L · R이면 가운데 패널, C면 왼쪽 패널을 읽습니다. 버서스 최종 결과는 L · C면 왼쪽, R이면 오른쪽 점수가 내 기록입니다. 게임에서 기어를 바꿨다면 여기도 같이 바꿔 주세요.
           </Shot>
           <Shot demo={<CaptureCardDemo />} title="성과 카드">
-            V-ARCHIVE 기록보다 높거나 첫 MC면 카드가 쌓이고, 아니면 미갱신으로 갑니다. ACC. 왼쪽 ▲는 이전 기록보다 오른 폭입니다. PP · MC 카드는 반짝입니다. ✓는 그래프에 등록, ✕는 삭제이며, 등록하거나 송신해도 카드는 남습니다(성과 이미지용). 보낸 카드에는 Sent가 붙습니다. 목록 아래쪽 카드는 살짝 비켜 있다가 스크롤하면 제자리로 옵니다.
+            V-ARCHIVE 기록보다 높거나 첫 MC면 카드가 쌓이고, 아니면 미갱신으로 갑니다. ACC. 왼쪽 ▲는 이전 기록보다 오른 폭입니다. PP · MC 카드는 반짝입니다. ✓는 그래프에 등록, ✕는 삭제이며, 등록하거나 송신해도 카드는 남습니다(성과 이미지용). 보낸 카드에는 Sent가 붙습니다.
           </Shot>
           <Shot demo={<CaptureCardDemo judged />} title="HJ · MJ 카드">
             하판 · 맥저 결과는 층 자리에 HJ · MJ 뱃지가 붙고, 그 판정 모드의 내 기록과 따로 비교합니다. ✓를 누르면 HJMJ 성과 보관함으로 옮겨지고, 차트 등록 시작 중이면 하판 · 맥저 차트 그래프에도 들어갑니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
@@ -226,10 +226,10 @@ export function InfoPanel() {
             지금 보이는 목록을 한 장의 이미지(.png)로 만들어 데이터 폴더의 성과 폴더에 저장하고, 탐색기에서 그 파일을 보여 줍니다. 성과 목록이면 닫지 않은 DJ CLASS 승급 카드도 맨 위에 함께 들어갑니다. 이미지에는 반짝이가 들어가지 않습니다.
           </Shot>
           <Shot demo={<ButtonDemo label={<HjmjArchiveLabel count={2} />} />} title="HJMJ 성과 보관함">
-            ✓로 등록한 HJ · MJ 카드가 모이는 곳입니다. V-ARCHIVE가 판정 모드를 받을 때까지 임시로 모아 두며, 다음 성과 판단의 기준에도 들어갑니다. 여기서 지워도 그래프에 등록한 기록은 남습니다.
+            ✓로 등록한 HJ · MJ 카드가 모이는 곳입니다. 다음 성과 판단의 기준에도 들어가며, 아직 안 보낸 카드는 V-Archive 송신 때 함께 보냅니다. 여기서 지워도 그래프에 등록한 기록은 남습니다.
           </Shot>
           <Shot demo={<ButtonDemo label="V-Archive 송신" primary />} title="V-Archive 송신">
-            아직 보내지 않은 노말 성과 카드를 V-ARCHIVE에 올립니다. HJ · MJ 카드는 V-ARCHIVE가 아직 판정 모드를 받지 않아 빼고 보냅니다. 동명곡(Alone 등)은 작곡가까지 맞춰 보냅니다. 보낸 뒤 V-ARCHIVE DJ CLASS를 다시 읽어 바뀐 버튼의 DJ CLASS와 늘어난 DJ POWER를 알려 줍니다.
+            아직 보내지 않은 노말 · HJ · MJ 성과 카드(보관함 포함)를 V-ARCHIVE에 올립니다. HJ · MJ는 판정 모드까지 함께 보내 노말 기록과 따로 등록합니다. 동명곡(Alone 등)은 작곡가까지 맞춰 보냅니다. 보낸 뒤 V-ARCHIVE DJ CLASS를 다시 읽어 바뀐 버튼의 DJ CLASS와 늘어난 DJ POWER를 알려 줍니다.
           </Shot>
           <Shot demo={<PromotionDemo />} title="DJ CLASS UPDATE !">
             송신 뒤 DJ CLASS가 올랐으면(예: MIDDLEMAN III → II, SHOWSTOPPER I → BEAT MAESTRO IV) 성과 목록 맨 위에 축하 카드가 나옵니다. 다른 카드처럼 목록 안에서 함께 스크롤되고, ✕로 닫을 때까지 남습니다.

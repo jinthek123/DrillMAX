@@ -55,7 +55,7 @@ pub(crate) fn read_roi_fields(
             Method::Presence => max_combo = Some(&crop.raw),
             // type3 판별은 `looks_like_free_match`에서 별도 처리.
             Method::FreeMatchF => {}
-            Method::Judgement => values.judgement = Some(judgement_from_badge(engine, &crop.raw)),
+            Method::Judgement => values.judge = Some(judgement_from_badge(engine, &crop.raw)),
             // 자켓은 제목 읽기에서 화면을 직접 자른다.
             Method::Jacket => {}
         }

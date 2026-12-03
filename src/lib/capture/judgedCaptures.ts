@@ -1,12 +1,12 @@
 /**
  * 하드 판정(HJ) · 맥스 판정(MJ) 성과.
- * V-Archive는 판정 모드를 손으로만 넣으므로 노말 그래프·V-Archive와 따로, 판정 모드별 내 기록으로 관리한다.
+ * V-Archive 조회 API는 판정 모드 기록을 주지 않으므로, 노말과 따로 판정 모드별 내 기록으로 관리한다.
  * - 판정 모드 + 곡 + 버튼 + 난이도마다 등록한 최고 기록(정확도, MC 여부)을 둔다.
  * - 새 캡쳐가 그 기록(과 아직 등록 안 한 성과 카드)보다 정확도가 높거나 첫 MC면 성과, 아니면 미갱신.
  * - 첫 MC인데 정확도가 낮으면 정확도는 더 높은 기존 기록을 유지한다 (노말과 같은 규칙).
  */
 import type { Chart, JudgedPlay, Play } from '../../types'
-import { judgementCode, judgementLabel } from '../judgement'
+import { judgedMode } from '../judge'
 import type { CaptureAchievementMeta, CaptureQueueItem } from './captureResult'
 import { captureAccuracy, captureButtonMode } from './captureResult'
 
@@ -26,25 +26,26 @@ function hasMaxCombo(item: Pick<CaptureQueueItem, 'combo'>): boolean {
   return item.combo === 'MaxCombo' || item.combo === 'PerfectPlay'
 }
 
-function keyOf(judgement: string, title: string, button: number, difficulty: string): string {
-  return `${judgement}|${title}|${button}|${difficulty}`
+function keyOf(judge: string, title: string, button: number, difficulty: string): string {
+  return `${judge}|${title}|${button}|${difficulty}`
 }
 
 /** 판정 모드 · 곡 · 버튼 · 난이도. 넷 중 하나라도 모르면 null. */
 export function judgedKey(item: CaptureQueueItem): string | null {
-  if (!item.judgement || !item.title || !item.button || !item.difficulty) return null
-  return keyOf(item.judgement, item.title, item.button, item.difficulty)
+  const judge = judgedMode(item.judge)
+  if (!judge || !item.title || !item.button || !item.difficulty) return null
+  return keyOf(judge, item.title, item.button, item.difficulty)
 }
 
 /** 하판·맥저 차트의 플레이 → 판정 모드·곡·버튼·난이도별 최고 기록 (정확도 최고, MC는 한 번이라도). */
 export function judgedRecordsFromData(charts: Chart[], plays: Play[]): JudgedRecords {
   const out: JudgedRecords = {}
-  const judgedCharts = new Map(charts.filter((c) => c.judgement).map((c) => [c.id, c]))
+  const judgedCharts = new Map(charts.filter((c) => c.judge).map((c) => [c.id, c]))
   for (const play of plays) {
     const chart = judgedCharts.get(play.chartId)
-    if (!chart) continue
+    if (!chart?.judge) continue
     const key = keyOf(
-      judgementLabel(chart.judgement) ?? '',
+      chart.judge,
       chart.title,
       Number.parseInt(chart.button, 10),
       chart.difficulty,
@@ -57,14 +58,14 @@ export function judgedRecordsFromData(charts: Chart[], plays: Play[]): JudgedRec
   return out
 }
 
-/** 성과 카드 → drillMax.json에 넣을 하판(1)·맥저(2) 플레이. 칸을 모르면 null. */
+/** 성과 카드 → drillMax.json에 넣을 하판·맥저 플레이. 칸을 모르면 null. */
 export function judgedPlayFromCapture(item: CaptureQueueItem): JudgedPlay | null {
   const button = captureButtonMode(item.button)
   const accuracy = captureAccuracy(item.rate)
-  const judgement = judgementCode(item.judgement)
-  if (!judgement || !item.title || !button || !item.difficulty || accuracy == null) return null
+  const judge = judgedMode(item.judge)
+  if (!judge || !item.title || !button || !item.difficulty || accuracy == null) return null
   const play: JudgedPlay = {
-    judgement,
+    judge,
     title: item.title,
     button,
     difficulty: item.difficulty,
@@ -83,15 +84,14 @@ export function takeLegacyJudgedRecords(): JudgedPlay[] {
   for (const [key, record] of Object.entries(legacy)) {
     const parts = key.split('|')
     if (parts.length < 4) continue
-    const judgementText = parts[0]
     const difficulty = parts[parts.length - 1]
     const button = captureButtonMode(Number(parts[parts.length - 2]))
     const title = parts.slice(1, -2).join('|')
-    const judgement = judgementCode(judgementText)
-    if (!judgement || !button || !title) continue
+    const judge = judgedMode(parts[0])
+    if (!judge || !button || !title) continue
     if (difficulty !== 'NM' && difficulty !== 'HD' && difficulty !== 'MX' && difficulty !== 'SC') continue
     const play: JudgedPlay = {
-      judgement,
+      judge,
       title,
       button,
       difficulty,

@@ -24,7 +24,7 @@ interface UseJudgedCapturesOptions {
   /** 차트·플레이 (하판·맥저 차트만 본다) */
   charts: Chart[]
   plays: Play[]
-  /** ✓ 등록: 그 판정 모드 차트 그래프에 넣는다 (drillMax.json에는 judgement 1·2) */
+  /** ✓ 등록: 그 판정 모드 차트 그래프에 넣는다 (drillMax.json에는 judge: HD·MX) */
   addJudgedPlays: (plays: JudgedPlay[]) => void
   /** 등록 시작 중일 때만 ✓가 그래프에 넣는다 (아니면 보관함으로만 옮긴다) */
   recording: boolean
@@ -45,7 +45,7 @@ export function useJudgedCaptures({ charts, plays, addJudgedPlays, recording }: 
     }
   })
   const [judged, setJudged] = useState<CaptureQueueItem[]>(initial.judged)
-  /** 보관함: ✓로 등록한 성과 카드 (V-Archive가 판정 모드를 받을 때까지 임시 보관) */
+  /** 보관함: ✓로 등록한 성과 카드 */
   const [archive, setArchive] = useState<CaptureQueueItem[]>(initial.archive)
   const [judgedUnimproved, setJudgedUnimproved] = useState<CaptureQueueItem[]>(() =>
     loadJudgedUnimproved(),
@@ -143,6 +143,15 @@ export function useJudgedCaptures({ charts, plays, addJudgedPlays, recording }: 
   const rejectArchived = useCallback((id: string) => {
     setArchive((prev) => prev.filter((row) => row.id !== id))
   }, [])
+  /** V-Archive 송신 성공: 성과 · 보관함 카드를 송신됨으로 표시한다. */
+  const markJudgedSent = useCallback((ids: string[]) => {
+    if (ids.length === 0) return
+    const sent = new Set(ids)
+    const mark = (items: CaptureQueueItem[]) =>
+      items.map((item) => (sent.has(item.id) ? { ...item, archiveSent: true } : item))
+    setJudged(mark)
+    setArchive(mark)
+  }, [])
   const clearJudged = useCallback(() => setJudged([]), [])
   const clearArchive = useCallback(() => setArchive([]), [])
   const clearJudgedUnimproved = useCallback(() => setJudgedUnimproved([]), [])
@@ -153,6 +162,7 @@ export function useJudgedCaptures({ charts, plays, addJudgedPlays, recording }: 
     archive,
     addJudgedCapture,
     acceptJudged,
+    markJudgedSent,
     rejectJudged,
     rejectJudgedUnimproved,
     clearJudged,

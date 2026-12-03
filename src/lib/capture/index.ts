@@ -37,7 +37,6 @@ export {
   toCaptureQueueItem,
   type CaptureAchievementMeta,
   type CaptureCombo,
-  type CaptureJudgement,
   type CaptureQueueItem,
   type CaptureResult,
 } from './captureResult'

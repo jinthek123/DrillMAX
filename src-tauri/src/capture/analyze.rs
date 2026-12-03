@@ -83,12 +83,12 @@ pub(crate) fn values_to_fields(values: &Roi1Values) -> Vec<AnalyzeField> {
         present_conf(values.combo.is_some()),
         None,
     ));
-    if let Some(judgement) = values.judgement {
+    if let Some(judge) = values.judge {
         fields.push(analyze_field(
             "judgement",
-            Some(judgement.to_string()),
+            Some(judge.to_string()),
             Some(1.0),
-            Some("판정 뱃지 색 (빨강 HARD · 보라 MAX · 없음 NORMAL)".into()),
+            Some("판정 뱃지 색 (빨강 HD · 보라 MX · 없음 NM)".into()),
         ));
     }
     fields

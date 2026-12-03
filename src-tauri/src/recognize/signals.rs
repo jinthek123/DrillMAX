@@ -84,11 +84,11 @@ pub fn looks_like_round_result(engine: &Engine, screen: &RgbaImage, left_panel: 
 /// 판정 뱃지 색 비율 문턱. 뱃지가 있으면 0.2~0.5, 없으면 0이었다.
 const JUDGEMENT_COLOR_MIN: f64 = 0.08;
 
-/// 판정 뱃지: 빨간 바탕 `HARD JUDGEMENT` → HARD, 보라 바탕 `MAX JUDGEMENT` → MAX, 없으면 NORMAL.
+/// 판정 뱃지: 빨간 바탕 `HARD JUDGEMENT` → HD, 보라 바탕 `MAX JUDGEMENT` → MX, 없으면 NM.
 /// BGA가 빨갛거나 보라색으로 비칠 때가 있어, 색이 걸리면 글자도 읽어 확인한다 (색이 없으면 OCR 없음).
 pub(crate) fn judgement_from_badge(engine: &Engine, crop: &RgbaImage) -> &'static str {
     let Some(by_color) = judgement_color(crop) else {
-        return "NORMAL";
+        return "NM";
     };
     // 원본 → 2배 순으로 읽는다. 둘 다 `HARD`·`MAX`·`JUDG*`가 안 보이면 뱃지가 아니라 BGA 색이다.
     first_at_scales(crop, &[1, 2], |image| {
@@ -99,9 +99,9 @@ pub(crate) fn judgement_from_badge(engine: &Engine, crop: &RgbaImage) -> &'stati
             .filter(char::is_ascii_alphanumeric)
             .collect();
         if text.contains("HARD") {
-            Some("HARD")
+            Some("HD")
         } else if text.contains("MAX") {
-            Some("MAX")
+            Some("MX")
         } else if text.contains("JUDG") || text.contains("EMENT") {
             // 판정 글자는 보이는데 HARD/MAX만 깨졌으면 색을 따른다.
             Some(by_color)
@@ -109,7 +109,7 @@ pub(crate) fn judgement_from_badge(engine: &Engine, crop: &RgbaImage) -> &'stati
             None
         }
     })
-    .unwrap_or("NORMAL")
+    .unwrap_or("NM")
 }
 
 /// 판정 뱃지 색만 본 결과. 빨강·보라가 문턱 아래면 None.
@@ -141,9 +141,9 @@ fn judgement_color(crop: &RgbaImage) -> Option<&'static str> {
     if red.max(purple) < JUDGEMENT_COLOR_MIN {
         None
     } else if red > purple {
-        Some("HARD")
+        Some("HD")
     } else {
-        Some("MAX")
+        Some("MX")
     }
 }
 
