@@ -114,7 +114,8 @@
 
 ### DrillMAX
 
-<img width="1920" height="1040" alt="2" src="https://github.com/user-attachments/assets/6d43e457-4f19-41ec-ba87-71f148573b97" />
+<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/44131f74-962a-4edb-9d73-3b7950d9a77c" />
+
 
 위에는 등록한 모든 채보의 현황이, 아래에는 고른 채보의 그래프가 나옵니다.
 
@@ -143,7 +144,8 @@
 
 ### 성과 등록
 
-<img width="1920" height="1040" alt="3" src="https://github.com/user-attachments/assets/741b1c9f-ce87-4083-b19b-7144d12b54c1" />
+<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/9532fcf3-1ad2-4e8c-9109-39d363fda5a5" />
+
 
 
 게임 화면에서 **Insert**를 누르면 화면을 읽어 카드로 쌓습니다. 노말 · 하판 · 맥저 결과가 한 목록에 최근 캡쳐부터 쌓입니다. 곡·버튼·난이도·정확도 중 하나라도 확실히 읽지 못하면 등록하지 않고 알려 줍니다(틀린 값을 기록하지 않습니다).
