@@ -136,11 +136,11 @@ pub fn process_capture(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, S
 /// - 내 점수가 `-`(치지 않음)인 라운드는 성과 없음 → 건너뛴다.
 /// - 기록은 틀리면 안 되므로 네 칸(곡 목록 제목·버튼·난이도·레이트)을 다 읽은 라운드만 넣는다.
 /// - 판정은 화면에 뱃지가 없어 내 티어(DIAMOND I · MASTER · GRAND MASTER면 하판 매치) + 라운드로 정한다.
-///   티어를 못 읽으면 판정을 정할 수 없어 등록하지 않는다.
+///   그 밖의 티어이거나 티어를 못 읽으면 노말 매치로 본다 (티어를 못 읽어 결과 전체를 버리지 않게).
 /// - 화면에 MAX COMBO 표시가 없어 콤보는 점수로만 정한다 (1,000,000이면 PP, 아니면 없음).
 fn versus_outcome(engine: &Engine, screen: &RgbaImage, layout: roi::Roi9Layout) -> Outcome {
     let right = current_gear() == Gear::Right;
-    let hard = recognize::read_versus_tier(engine, screen, layout).0.map(recognize::VersusTier::plays_hard_judgement);
+    let (hard, _, _) = recognize::versus_hard_match(engine, screen, layout);
     let mut records = Vec::new();
     let mut failed = Vec::new();
     for n in 0..roi::ROI9_ROWS {
@@ -164,8 +164,8 @@ pub(crate) enum VersusRound {
 }
 
 /// `round`는 1부터. `right`: GEAR R이면 내 점수가 오른쪽.
-/// `hard`: 하드 판정 매치인지 (티어가 DIAMOND I · MASTER · GRAND MASTER). None(티어 못 읽음)이면 판정을 정할 수 없어 실패.
-pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32, hard: Option<bool>) -> VersusRound {
+/// `hard`: 하드 판정 매치인지 (티어가 DIAMOND I · MASTER · GRAND MASTER일 때만 true, 못 읽으면 false).
+pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32, hard: bool) -> VersusRound {
     if !row.present {
         return VersusRound::Skip;
     }
@@ -183,12 +183,9 @@ pub(crate) fn versus_round(row: &recognize::VersusRow, right: bool, round: u32, 
         rate,
         // 화면에 MAX COMBO 표시가 없어 점수로만 정한다 (1,000,000이면 PP)
         combo: rate.map(|r| roi::combo_mark(r, || false)),
-        judge: hard.map(|hard| recognize::versus_round_judgement(hard, round)),
+        judge: Some(recognize::versus_round_judgement(hard, round)),
     };
-    let mut missing = missing_fields(&values);
-    if hard.is_none() {
-        missing.push("티어");
-    }
+    let missing = missing_fields(&values);
     if !missing.is_empty() {
         VersusRound::Failed(missing)
     } else if !has_record(values.rate) {

@@ -246,6 +246,18 @@ fn tier_from(name: Option<(&'static str, bool)>, numeral: Option<u8>) -> Option<
     }
 }
 
+/// 버서스 최종 결과의 매치 판정: 하판 매치는 티어가 DIAMOND I · MASTER · GRAND MASTER로 읽혔을 때만.
+/// 그 밖의 티어이거나 티어를 못 읽으면 노말 매치로 본다 (티어를 못 읽어 결과 전체를 버리지 않게).
+/// 반환: (하판 매치인지, 읽은 티어, 카드별 읽은 내용)
+pub fn versus_hard_match(
+    engine: &Engine,
+    screen: &RgbaImage,
+    layout: roi::Roi9Layout,
+) -> (bool, Option<VersusTier>, [TierCard; 2]) {
+    let (tier, cards) = read_versus_tier(engine, screen, layout);
+    (tier.is_some_and(VersusTier::plays_hard_judgement), tier, cards)
+}
+
 /// 두 카드의 티어(`tier_1` · `tier_2`)를 읽는다. 버서스는 두 사람 티어가 같으므로
 /// - 두 카드 흰 글자 모양이 거의 같으면 한 장만 OCR한다 (비용 절반).
 /// - 둘 다 읽히면 같아야 하고, 한 장이 가려져 못 읽히면 읽힌 쪽을 쓴다. 서로 다르면 None.

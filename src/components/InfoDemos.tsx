@@ -6,7 +6,6 @@ import { HjmjArchiveLabel } from './HjmjArchiveLabel'
 import type { ReactNode } from 'react'
 import { AppTabs, type AppTabId } from './AppTabs'
 import { CaptureCard } from './CaptureCard'
-import { GearIcon } from './CaptureRegisterPanel'
 import { GearSwitch } from './GearSwitch'
 import { JudgementChip } from './JudgementChips'
 import { jacketSrcForId } from '../lib/jacketSrc'
@@ -15,10 +14,14 @@ import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { TrashIcon } from './TrashIcon'
 import { RerollIcon } from './recommend/RecommendColumns'
-import { IdCardIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
+import { GearIcon, IdCardIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
 import { ChartBadges } from './ChartBadges'
 import { FloorMark } from './FloorMark'
 import { DjPromotionCard } from './DjPromotionCard'
+import { PlayHistory } from './PlayHistory'
+import { HOTKEY_DESC, HotkeyBind, OptionRow } from './HotkeyOptionsModal'
+import { TrendBadge } from './TrendBadge'
+import type { Play } from '../types'
 
 const noop = () => {}
 
@@ -48,26 +51,57 @@ export function ThemeDemo() {
   )
 }
 
-/** 사이드바 아이콘 한 줄 (only면 그 아이콘만) */
-export function SidebarIconsDemo({ only }: { only?: 'setup' | 'add' | 'update' }) {
+/** 새 버전이 있을 때 반짝이는 업데이트 아이콘 */
+export function UpdateShineDemo() {
   return (
-    <Demo width={only ? 64 : 236}>
-      <div className="sidebar-icon-row">
-        {(!only || only === 'setup') && (
-          <button type="button" className="sidebar-icon-btn">
-            <IdCardIcon />
-          </button>
-        )}
-        {(!only || only === 'add') && (
-          <button type="button" className="sidebar-icon-btn is-primary">
-            <ScrollAddIcon />
-          </button>
-        )}
-        {(!only || only === 'update') && (
-          <button type="button" className="sidebar-icon-btn update-check">
-            <UpdateIcon />
-          </button>
-        )}
+    <Demo width={64}>
+      <div className="sidebar-icon-grid is-single">
+        <button type="button" className="sidebar-icon-btn update-check has-update">
+          <UpdateIcon />
+        </button>
+      </div>
+    </Demo>
+  )
+}
+
+/** 사이드바 아이콘 2x2: 신분증 · 업데이트 / 차트 추가 · 톱니바퀴 (only면 그 아이콘만) */
+export function SidebarIconsDemo({ only }: { only?: 'setup' | 'add' | 'update' | 'settings' }) {
+  const icons = {
+    setup: (
+      <button type="button" className="sidebar-icon-btn">
+        <IdCardIcon />
+      </button>
+    ),
+    update: (
+      <button type="button" className="sidebar-icon-btn update-check">
+        <UpdateIcon />
+      </button>
+    ),
+    add: (
+      <button type="button" className="sidebar-icon-btn is-primary">
+        <ScrollAddIcon />
+      </button>
+    ),
+    settings: (
+      <button type="button" className="sidebar-icon-btn">
+        <GearIcon />
+      </button>
+    ),
+  }
+  if (only) {
+    return (
+      <Demo width={64}>
+        <div className="sidebar-icon-grid is-single">{icons[only]}</div>
+      </Demo>
+    )
+  }
+  return (
+    <Demo width={236}>
+      <div className="sidebar-icon-grid">
+        {icons.setup}
+        {icons.update}
+        {icons.add}
+        {icons.settings}
       </div>
     </Demo>
   )
@@ -138,6 +172,77 @@ export function KpiDemo() {
           </div>
         ))}
       </section>
+    </Demo>
+  )
+}
+
+const SAMPLE_PLAYS: Play[] = [
+  [97.86, '2026-12-01T20:10:00', '성공'],
+  [98.12, '2026-12-02T21:02:00', '성공'],
+  [99.04, '2026-12-03T22:15:00', '성공'],
+  [99.31, '2026-12-04T23:40:00', '성공', true],
+].map(([accuracy, at, status, maxCombo], i) => ({
+  id: `demo-${i}`,
+  chartId: 'demo',
+  accuracy: accuracy as number,
+  playedAt: new Date(at as string).toISOString(),
+  status: status as Play['status'],
+  maxCombo: maxCombo === true || undefined,
+  source: 'log',
+}))
+
+/** DrillMAX 탭: DASHBOARD (정렬 · 요약 · 별) */
+export function PlayHistoryDemo() {
+  return (
+    <Demo width={760}>
+      <PlayHistory plays={SAMPLE_PLAYS} highest={99.31} archiveBest={97.5} />
+    </Demo>
+  )
+}
+
+/** 사이드바 톱니바퀴: 설정 창 (단축키 두 개 · 캡쳐 디스플레이 · GEAR) */
+export function SettingsDemo() {
+  return (
+    <Demo width={460}>
+      <div className="capture-options-list">
+        <OptionRow name="성과 등록" desc={HOTKEY_DESC.capture}>
+          <HotkeyBind label="Insert" listening={false} onListen={noop} onClear={noop} />
+        </OptionRow>
+        <OptionRow name="차트 등록 시작 · 중지" desc={HOTKEY_DESC.record}>
+          <HotkeyBind label="Home" listening={false} onListen={noop} onClear={noop} />
+        </OptionRow>
+        <OptionRow name="캡쳐 디스플레이" desc="DXGI로 캡쳐할 모니터">
+          <select className="capture-display-select" value={0} disabled>
+            <option value={0}>자동 (포커스 창 → 주 모니터)</option>
+          </select>
+        </OptionRow>
+        <OptionRow name="GEAR" desc="게임의 기어 위치 (결과 화면을 읽는 자리)">
+          <GearSwitch gear="L" onChange={noop} />
+        </OptionRow>
+      </div>
+    </Demo>
+  )
+}
+
+/** 행이봇: 최근 폼을 반영했을 때 추천 목록 위 알림 */
+export function FormNoteDemo() {
+  return (
+    <Demo width={560}>
+      <p className="recommend-form-note">
+        <TrendBadge dir="up" />
+        최근 폼 반영 · LAST 5 +0.53 · STD ±0.22 → 추천곡은 한 칸 위 층부터, 쉬는곡은 4칸 아래에서 골랐습니다.
+      </p>
+    </Demo>
+  )
+}
+
+/** 행이봇: 하판 · 맥저 차트를 골랐을 때 */
+export function HjmjUnsupportedDemo() {
+  return (
+    <Demo width={520}>
+      <div className="recommend-unassigned">
+        <p>HARD JUDGEMENT, MAX JUDGEMENT는 행이봇 x DrillMAX 기능을 지원하지 않습니다.</p>
+      </div>
     </Demo>
   )
 }
@@ -270,18 +375,7 @@ export function ButtonDemo({ label, primary = false }: { label: ReactNode; prima
   )
 }
 
-/** 성과 등록: 톱니바퀴(캡쳐 옵션) */
-export function GearDemo() {
-  return (
-    <Demo>
-      <button type="button" className="btn-icon">
-        <GearIcon />
-      </button>
-    </Demo>
-  )
-}
-
-/** 성과 등록: 톱니바퀴 안 GEAR L · C · R 스위치 */
+/** 사이드바 톱니바퀴(설정) 안 GEAR L · C · R 스위치 */
 export function GearSwitchDemo() {
   return (
     <Demo width={420}>

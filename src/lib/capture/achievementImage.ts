@@ -74,7 +74,7 @@ function probeLooks(host: HTMLElement) {
       <span class="judge-chip hj" data-k="hj">A</span>
       <span class="judge-chip mj" data-k="mj">A</span>
       <span class="eyebrow" data-k="eyebrow">A</span>
-      <span class="capture-card-gain" data-k="gain">A</span>
+      <span class="capture-card-gain-tri" data-k="gainTri">A</span>
       <p class="dj-promo-title" data-k="promoTitle">A</p>
       <span class="dj-promo-from" data-k="promoFrom">A</span>
     </article></main>`
@@ -269,7 +269,7 @@ export async function renderAchievementImage(
       gx -= numW + 2
       if (hasTri) {
         ctx.font = `700 8px ${look.family}`
-        ctx.fillStyle = look.get('gain').color
+        ctx.fillStyle = look.get('gainTri').color
         ctx.fillText('▲', gx, rateBase - 32)
       }
     }

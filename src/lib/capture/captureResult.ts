@@ -1,7 +1,6 @@
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { ButtonMode, Difficulty, Judge } from '../../types'
 import { judgedMode } from '../judge'
-import { isTauri } from '../bridgeUrl'
+import { subscribeTauriEvent } from '../tauriEvent'
 
 export type CaptureCombo = 'PerfectPlay' | 'MaxCombo' | 'None'
 
@@ -250,51 +249,11 @@ function saveQueue(key: string, queue: CaptureQueueItem[], limit: number = CAPTU
 export function subscribeCaptureResult(
   onResult: (result: CaptureResult) => void,
 ): () => void {
-  if (!isTauri()) return () => {}
-
-  let disposed = false
-  let unlisten: UnlistenFn | undefined
-
-  void listen<CaptureResult>(CAPTURE_RESULT_EVENT, (event) => {
-    if (disposed) return
-    try {
-      onResult(event.payload)
-    } catch (e) {
-      console.warn('[drillmax] capture-result handler:', e)
-    }
-  }).then((fn) => {
-    if (disposed) fn()
-    else unlisten = fn
-  })
-
-  return () => {
-    disposed = true
-    unlisten?.()
-  }
+  return subscribeTauriEvent<CaptureResult>(CAPTURE_RESULT_EVENT, onResult)
 }
 
 export function subscribeCaptureNotice(
   onNotice: (message: string) => void,
 ): () => void {
-  if (!isTauri()) return () => {}
-
-  let disposed = false
-  let unlisten: UnlistenFn | undefined
-
-  void listen<string>(CAPTURE_NOTICE_EVENT, (event) => {
-    if (disposed) return
-    try {
-      onNotice(event.payload)
-    } catch (e) {
-      console.warn('[drillmax] capture-notice handler:', e)
-    }
-  }).then((fn) => {
-    if (disposed) fn()
-    else unlisten = fn
-  })
-
-  return () => {
-    disposed = true
-    unlisten?.()
-  }
+  return subscribeTauriEvent<string>(CAPTURE_NOTICE_EVENT, onNotice)
 }

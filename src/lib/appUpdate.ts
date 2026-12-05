@@ -11,6 +11,8 @@ export type UpdateState = 'current' | 'available' | 'installing' | 'failed'
 export interface UpdateReport {
   state: UpdateState
   detail: string
+  /** 새 버전이 있을 때 그 버전 (예: v1.4.7) */
+  latest?: string
 }
 
 export function parseVersion(raw: string): [number, number, number] | null {
@@ -68,7 +70,16 @@ export async function checkAppUpdate(current: string): Promise<UpdateReport> {
     (asset) => typeof asset?.name === 'string' && /^DrillMAX_.+_x64-setup\.exe$/.test(asset.name),
   )
   if (!setup) return { state: 'failed', detail: '설치 파일을 찾지 못했습니다.' }
-  return { state: 'available', detail: '' }
+  return { state: 'available', detail: '', latest: String(body.tag_name) }
+}
+
+/** 앱을 켤 때 한 번만 하는 업데이트 확인 (React 개발 모드에서 두 번 그려져도 한 번만 묻는다) */
+let startupCheck: Promise<UpdateReport> | null = null
+export function checkAppUpdateOnce(): Promise<UpdateReport> {
+  startupCheck ??= currentAppVersion()
+    .then(checkAppUpdate)
+    .catch(() => ({ state: 'failed' as const, detail: '' }))
+  return startupCheck
 }
 
 export async function installAppUpdate(): Promise<UpdateReport> {

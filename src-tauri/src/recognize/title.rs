@@ -375,7 +375,7 @@ pub(crate) fn pick_better_title_ocr(candidates: Vec<String>) -> Option<String> {
     candidates.into_iter().max_by_key(|s| title_ocr_quality(s))
 }
 
-/// 동명곡: 작곡가 OCR로 `Title (Composer)` 붙인다.
+/// 동명곡: 자켓(있는 화면) → 작곡가 OCR 순으로 작곡가를 정해 `Title (Composer)` 붙인다.
 pub(crate) fn disambiguate_duplicate_title(
     engine: &Engine,
     screen: Option<&RgbaImage>,
@@ -389,10 +389,43 @@ pub(crate) fn disambiguate_duplicate_title(
     let Some(screen) = screen else {
         return base.to_string();
     };
-    let Some(composer) = composer_from_screen(engine, screen, base, composer_roi) else {
+    // 결과창 작곡가 줄은 배경이 비치는 흐린 회색 글자라 OCR이 자주 틀린다. 동명곡끼리 자켓은 전혀 다르다.
+    let Some(composer) = jacket_rect_for(composer_roi)
+        .and_then(|rect| composer_by_jacket(engine, screen, base, rect))
+        .or_else(|| composer_from_screen(engine, screen, base, composer_roi))
+    else {
         return base.to_string();
     };
     engine.catalog.format_ambiguous(base, &composer)
+}
+
+/// 동명곡 버전들의 자켓 중 `rect` 자리 자켓과 가장 가까운 곡의 작곡가.
+/// 문턱 밖이거나 다른 버전과 충분히 벌어지지 않으면 None.
+fn composer_by_jacket(engine: &Engine, screen: &RgbaImage, title: &str, rect: Rect) -> Option<String> {
+    let thumb = jacket_thumb(&roi::crop_ref(screen, rect));
+    // 즐겨찾기 별이 덮는 왼쪽 위는 뺀다.
+    let covered = |x: u32, y: u32| x < JACKET_THUMB / 3 && y < JACKET_THUMB / 3;
+    let key = title_key(title);
+    let mut ranked: Vec<(String, f64)> = engine
+        .catalog
+        .ambiguous_versions(title)
+        .into_iter()
+        .filter_map(|(composer, _)| {
+            let song = song_jacket_refs().iter().find(|s| {
+                title_key(&s.title) == key && s.composer.trim().eq_ignore_ascii_case(composer.trim())
+            })?;
+            Some((composer, jacket_diff_except(&thumb, &song.thumb, covered)))
+        })
+        .collect();
+    ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+    match ranked.as_slice() {
+        [(composer, d), (_, second), ..]
+            if *d <= VERSUS_JACKET_MAX_DIFF && second - d >= VERSUS_JACKET_MARGIN =>
+        {
+            Some(composer.clone())
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn strip_composer_suffix<'a>(engine: &Engine, title: &'a str) -> &'a str {

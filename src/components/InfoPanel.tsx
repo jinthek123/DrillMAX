@@ -17,11 +17,15 @@ import {
   ChartItemDemo,
   DataDownloadDemo,
   FloorDemo,
-  GearDemo,
   GearSwitchDemo,
   JudgementChipsDemo,
   KeyDemo,
   KpiDemo,
+  PlayHistoryDemo,
+  SettingsDemo,
+  UpdateShineDemo,
+  FormNoteDemo,
+  HjmjUnsupportedDemo,
   PromotionDemo,
   RecordDemo,
   RerollDemo,
@@ -103,7 +107,7 @@ const CAPTURE_SCREENS: { image: string; title: string; note: string }[] = [
   {
     image: captureRoi9,
     title: '버서스 최종 결과 (RESULT)',
-    note: '라운드별 곡과 점수를 한 번에 등록합니다. 라운드 사이 화면도 끝난 라운드만 읽습니다. 내 점수는 GEAR가 L·C면 왼쪽, R이면 오른쪽이고, -인 라운드는 등록하지 않습니다. 판정 뱃지가 없어 카드 아래 티어(두 사람이 같습니다)로 정합니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 하판. 티어를 못 읽으면 판정을 정할 수 없어 등록하지 않습니다.',
+    note: '라운드별 곡과 점수를 한 번에 등록합니다. 라운드 사이 화면도 끝난 라운드만 읽습니다. 내 점수는 GEAR가 L·C면 왼쪽, R이면 오른쪽이고, -인 라운드는 등록하지 않습니다. 판정 뱃지가 없어 카드 아래 티어(두 사람이 같습니다)로 정합니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 하판. 티어를 못 읽어도 노말 매치로 봅니다.',
   },
 ]
 
@@ -148,10 +152,10 @@ export function InfoPanel() {
             해·달 스위치입니다. 해 쪽으로 옮기면 밝은 화면, 달 쪽으로 옮기면 어두운 화면이 됩니다. 동그라미가 있는 쪽이 지금 모드입니다.
           </Shot>
           <Shot demo={<RecordDemo />} title="차트 등록 시작">
-            해 · 달 옆에 있어서 어느 탭에서든 누를 수 있습니다. 켜 둔 동안 캡쳐 단축키(기본 Insert)로 읽은 결과가 기록 갱신이 아니어도 차트 그래프에 [미갱신]으로 바로 들어갑니다. 끈 동안의 플레이는 나중에 채워 넣지 않습니다.
+            어느 탭에서든 누를 수 있고, 설정에서 정한 단축키로 게임 중에도 켜고 끌 수 있습니다. 켜 둔 동안 캡쳐 단축키(기본 Insert)로 읽은 결과가 기록 갱신이 아니어도 차트 그래프에 [미갱신]으로 바로 들어갑니다. 끈 동안의 플레이는 나중에 채워 넣지 않습니다.
           </Shot>
-          <Shot demo={<SidebarIconsDemo />} title="아이콘 줄">
-            왼쪽부터 V-ARCHIVE 연동 설정(신분증), 차트 추가(양피지 +), 업데이트 확인입니다. 아이콘에 마우스를 올리면 이름이 나옵니다.
+          <Shot demo={<SidebarIconsDemo />} title="아이콘 (2x2)">
+            위 줄은 V-ARCHIVE 연동 설정(신분증) · 업데이트 확인, 아래 줄은 차트 추가(양피지 +) · 설정(톱니바퀴)입니다. 아이콘에 마우스를 올리면 이름이 나옵니다.
           </Shot>
           <Shot demo={<SidebarIconsDemo only="setup" />} title="V-ARCHIVE 연동 설정">
             Open API 조회 토큰과 account.txt를 바꾸거나 다시 등록합니다. 서열표 · 행이봇 상수 데이터도 여기서 다시 받을 수 있습니다.
@@ -159,17 +163,20 @@ export function InfoPanel() {
           <Shot demo={<SidebarIconsDemo only="add" />} title="차트 추가">
             곡 이름, 버튼, 패턴을 골라 왼쪽 목록에 넣습니다.
           </Shot>
-          <Shot demo={<SidebarIconsDemo only="update" />} title="업데이트 확인">
-            공개 저장소의 최신 설치본을 확인합니다. 더 새 버전이 있으면 설치 파일을 받습니다. 확인하는 동안 아이콘이 돕니다.
+          <Shot demo={<UpdateShineDemo />} title="업데이트 확인">
+            공개 저장소의 최신 설치본을 확인합니다. 더 새 버전이 있으면 설치 파일을 받습니다. 앱을 켤 때도 한 번 확인해서, 새 버전이 있으면 이 아이콘이 반짝입니다.
+          </Shot>
+          <Shot demo={<SettingsDemo />} title="설정 (톱니바퀴)">
+            성과 등록 단축키(기본 Insert), 차트 등록 시작 · 중지 단축키(기본 없음), 캡쳐할 모니터, GEAR를 정합니다. 단축키 칸을 누른 뒤 원하는 키를 누르고, 지우기로 끌 수 있습니다. 단축키는 게임 중(앱이 뒤에 있어도) 동작하며, 두 단축키에 같은 키는 쓸 수 없습니다. API 토큰 · account.txt는 신분증 아이콘에서 바꿉니다.
           </Shot>
           <Shot demo={<ChartItemDemo />} title="차트 목록">
-            버튼 · 난이도 · 층이 뱃지로 붙습니다. 누르면 지금 탭을 유지한 채 그 곡으로 옮기고, 고른 차트의 휴지통으로 지웁니다. 손잡이를 끌면 순서를 바꿉니다. 플레이 횟수는 DrillMAX 탭에서 봅니다.
+            버튼 · 난이도 · 층이 뱃지로 붙습니다. 누르면 지금 탭을 유지한 채 그 곡으로 옮기고, 고른 차트의 휴지통으로 지웁니다. 손잡이를 끌면 순서를 바꿉니다.
           </Shot>
         </Group>
 
         <Group title="DrillMAX">
           <Shot demo={<TabDemo active="chart" />} title="DrillMAX">
-            왼쪽 목록에서 고른 곡의 기록과 그래프를 보는 탭입니다. 위 HR은 최고 정확도(V-ARCHIVE 기록과 로컬 기록 중 높은 쪽)이고, 최근은 가장 최근 플레이입니다. 그래프의 별(★)은 그때 최고 기록을 갱신한 플레이입니다. 기록 옆 휴지통으로 플레이를 지웁니다. 한 곡에 최근 50개까지 남습니다.
+            왼쪽 목록에서 고른 곡의 기록과 그래프를 보는 탭입니다. 그래프의 HR 선은 최고 정확도(V-ARCHIVE 기록과 로컬 기록 중 높은 쪽)이고, 마우스를 올리면 그 값과 V-ARCHIVE 기록을 보여 줍니다. 그래프의 별(★)은 그때 최고 기록을 갱신한 플레이입니다. 한 곡에 최근 50개까지 남습니다.
           </Shot>
           <Shot demo={<KpiDemo />} title="위 숫자">
             Charts는 차트 수, Stars는 그래프의 별(★) 수, PP는 100%, MC는 100%가 아닌 Max Combo, 99.90%와 99.00%는 그 정확도 이상인 플레이 수입니다. 99.90% 기록은 99.00%에도 들어갑니다. 하판 · 맥저 차트는 세지 않습니다.
@@ -179,6 +186,9 @@ export function InfoPanel() {
           </Shot>
           <Shot demo={<SearchDemo />} title="곡 제목으로 찾기">
             적은 글자가 들어간 곡을 최근 플레이 순으로 보여 줍니다. 누르거나 Enter를 누르면 그 곡으로 옮깁니다.
+          </Shot>
+          <Shot demo={<PlayHistoryDemo />} title="DASHBOARD">
+            고른 차트의 플레이를 모두 보여 줍니다. 최근 기록 · 오래된 기록 · Rating 높은 · Rating 낮은 순으로 정렬합니다(같은 차트에서는 rating이 정확도와 같은 순서입니다). 위 줄은 COUNT(플레이 수) · AVG.(평균) · HR(최고 기록) · Stars(기록 갱신 수)와 최근 폼인 LAST 5(최근 5판 평균과 그 이전 판 평균의 차) · STD(최근 5판의 기복)입니다. 카드에는 HR과의 차이, 최고 기록을 갱신한 플레이(★), PP · MC, FORM(3번 이상 연속 상승 ↗ · 하락 ↘)이 나옵니다. 카드를 누르면 그래프에서 그 플레이를 짚어 줍니다.
           </Shot>
           <Shot demo={<FloorDemo />} title="층 뱃지">
             서열표 층입니다. 13.1 · 13.2 · 13.3은 13층 하 · 중 · 상입니다. 하판 · 맥저 차트는 층 대신 HJ · MJ 뱃지가 붙습니다.
@@ -201,11 +211,8 @@ export function InfoPanel() {
           <Shot demo={<KeyDemo label="Insert" />} title="캡쳐 단축키로 성과 등록">
             게임 화면에서 캡쳐 단축키를 누르면 화면을 읽어 곡, 버튼, 난이도, 판정, 정확도, 콤보(PP · MC)를 알아냅니다. 게임은 16:9 전체화면이나 테두리 없는 창이어야 합니다. 곡 · 버튼 · 난이도 · 정확도 중 하나라도 확실히 못 읽으면 등록하지 않고 알려 줍니다. 읽을 수 있는 화면은 아래 '캡쳐 가능한 화면'에 있습니다.
           </Shot>
-          <Shot demo={<GearDemo />} title="캡쳐 옵션 (톱니바퀴)">
-            캡쳐 단축키(기본 Insert), 캡쳐할 모니터, GEAR를 정합니다. API 토큰 · account.txt는 사이드바의 신분증 아이콘에서 바꿉니다.
-          </Shot>
           <Shot demo={<GearSwitchDemo />} title="GEAR (L · C · R)">
-            톱니바퀴 안에 있습니다. 게임에서 내 자리(기어 위치)를 고르며, 누를 때마다 L → C → R로 바뀝니다. 2인 Free Match 결과는 L · C면 왼쪽, R이면 오른쪽 기록을 읽고, 버서스 라운드 결과는 L · R이면 가운데 패널, C면 왼쪽 패널을 읽습니다. 버서스 최종 결과는 L · C면 왼쪽, R이면 오른쪽 점수가 내 기록입니다. 게임에서 기어를 바꿨다면 여기도 같이 바꿔 주세요.
+            사이드바의 톱니바퀴(설정) 안에 있습니다. 게임에서 내 자리(기어 위치)를 고르며, 누를 때마다 L → C → R로 바뀝니다. 2인 Free Match 결과는 L · C면 왼쪽, R이면 오른쪽 기록을 읽고, 버서스 라운드 결과는 L · R이면 가운데 패널, C면 왼쪽 패널을 읽습니다. 버서스 최종 결과는 L · C면 왼쪽, R이면 오른쪽 점수가 내 기록입니다. 게임에서 기어를 바꿨다면 여기도 같이 바꿔 주세요.
           </Shot>
           <Shot demo={<CaptureCardDemo />} title="성과 카드">
             V-ARCHIVE 기록보다 높거나 첫 MC면 카드가 쌓이고, 아니면 미갱신으로 갑니다. ACC. 왼쪽 ▲는 이전 기록보다 오른 폭입니다. PP · MC 카드는 반짝입니다. ✓는 그래프에 등록, ✕는 삭제이며, 등록하거나 송신해도 카드는 남습니다(성과 이미지용). 보낸 카드에는 Sent가 붙습니다.
@@ -261,6 +268,12 @@ export function InfoPanel() {
           </Shot>
           <Shot demo={<TabDemo active="ai" />} title="내 기록으로 보정">
             V-ARCHIVE API 키가 있으면 내 기록으로 순서를 보정합니다. 추천곡은 DJ CLASS(DJ POWER TOP100 합계)에 실제로 더해질 DJ POWER가 큰 곡과, 같은 층대 평소 정확도보다 낮게 친 곡을 조금 앞으로 올립니다. 쉬는곡은 평소 정확도 이상으로 친 편한 곡을 먼저 보여 줍니다. 층 · 상수로 정한 순서를 크게 바꾸지는 않습니다.
+          </Shot>
+          <Shot demo={<FormNoteDemo />} title="최근 폼 반영">
+            가운데 곡의 최근 폼(DASHBOARD의 LAST 5 · STD)도 봅니다. 최근 5판 평균이 그 이전 판 평균보다 0.30 이상 높고 기복이 ±0.60 이하면 폼이 좋다고 보고 추천곡을 한 칸 위 층부터, 쉬는곡을 4칸 아래에서 고릅니다. 최근 평균이 이전 판보다 0.30 이상 낮거나 기복이 ±1.00 이상이면 추천곡을 한 칸 아래 층부터, 쉬는곡을 6칸 아래에서 고릅니다. 반영했을 때는 추천 목록 위에 알려 줍니다. 3판보다 적게 친 곡은 반영하지 않습니다.
+          </Shot>
+          <Shot demo={<HjmjUnsupportedDemo />} title="하판 · 맥저 차트">
+            HJ · MJ 차트는 서열표(행이봇 상수)를 따르지 않아 추천곡 · 쉬는곡을 보여 주지 않고 안내만 띄웁니다.
           </Shot>
           <Shot demo={<SyncButtonDemo label="최신 행이봇 상수 불러오기" />} title="최신 행이봇 상수 불러오기">
             하루에 한 번 누를 수 있습니다. 마지막으로 반영한 뒤 행이봇에서 바뀐 상수·설명과 새로 추가된 곡만 받아 데이터 폴더의 api-data에 저장합니다. 실패하면 그날은 다시 누를 수 없고 기존 상수를 유지합니다.

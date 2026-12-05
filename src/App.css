@@ -157,7 +157,21 @@
   font-size: 0.88rem;
 }
 
-.changelog-section h3 {
+.changelog-version + .changelog-version {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* 카드 안 대제목: 1.4.1 등 */
+.changelog-version > h3 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.changelog-section h4 {
   margin: 12px 0 6px;
   font-size: 0.95rem;
 }
@@ -257,12 +271,19 @@
   gap: 10px;
 }
 
-/* 해 · 달 토글과 등록 시작 버튼을 한 줄에 */
+/* 해 · 달 토글과 차트 등록 시작 버튼을 한 줄에. 사이드바 머리(좌우 8px 안쪽)에 있어서 오른쪽만 밖으로 내
+   아래 아이콘 칸 끝과 맞추고, 차트 등록 시작이 남은 폭을 다 쓴다 */
 .sidebar-toggles {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-right: -8px;
+}
+
+.sidebar-toggles .rec-toggle-labeled {
+  flex: 1 1 auto;
+  justify-content: center;
 }
 
 /* 앱 아이콘(public/app-icon.png)은 모서리가 이미 둥글고 투명하다. 그림자도 투명 영역을 따라간다. */
@@ -462,33 +483,6 @@
   }
 }
 
-.scoreboard {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 16px;
-  max-width: 440px;
-}
-
-.score-card {
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 14px 16px 16px;
-  background: var(--panel-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-.score-card.record {
-  border-color: color-mix(in srgb, var(--record) 35%, var(--border));
-}
-
-.score-card.current {
-  border-color: color-mix(in srgb, var(--score) 35%, var(--border));
-}
-
 .score-label {
   font-size: 0.84rem;
   color: var(--muted);
@@ -499,19 +493,6 @@
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-}
-
-.score-card.record .score-value {
-  color: var(--record);
-}
-
-.score-card.current .score-value {
-  color: var(--score);
-}
-
-.score-sub {
-  font-size: 0.82rem;
-  color: var(--muted);
 }
 
 @keyframes pulse {
@@ -536,7 +517,8 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  /* Sidebar.tsx useListReorder의 간격과 같게 */
+  gap: 14px;
 }
 
 .chart-empty {
@@ -578,7 +560,7 @@
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--panel) 42%, transparent);
   border-radius: 16px;
-  padding: 8px 10px 8px 2px;
+  padding: 12px 12px 12px 4px;
   transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -599,7 +581,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -617,11 +599,28 @@
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
+/* 고른 차트: 노란 테두리 · 왼쪽 노란 줄 · 노란 제목으로 확실하게 (바탕은 그대로) */
 .chart-item.active {
   color: inherit;
-  border-color: color-mix(in srgb, var(--ink) 22%, var(--border));
+  border-color: var(--gold);
   background: var(--panel);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+  box-shadow:
+    inset 3px 0 0 var(--gold),
+    0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent),
+    0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+/* 누르는 순간에도 노란 테두리 (회색으로 보이지 않게) */
+.chart-item:has(.chart-item-main:active) {
+  border-color: var(--gold);
+}
+
+.chart-item.active .chart-item-label {
+  color: var(--gold);
+}
+
+[data-theme='light'] .chart-item.active .chart-item-label {
+  color: #8a6200;
 }
 
 .chart-badges {
@@ -722,7 +721,7 @@
   font-size: 1.12rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.25;
+  line-height: 1.3;
   word-break: keep-all;
 }
 
@@ -741,10 +740,11 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  border: 1.5px solid var(--danger);
+  /* 평소엔 배경과 어울리는 흐린 색, 마우스를 올렸을 때만 빨강 */
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   background: transparent;
-  color: var(--danger);
+  color: var(--muted);
   cursor: pointer;
 }
 
@@ -755,7 +755,8 @@
 }
 
 /* 커서를 올리면 빨간 바탕 + 흰 아이콘 */
-.icon-delete:hover {
+.icon-delete:hover:not(:disabled) {
+  border-color: var(--danger);
   background: var(--danger);
   color: #fff;
 }
@@ -766,9 +767,6 @@
   bottom: 10px;
 }
 
-.history-list .icon-delete {
-  margin-left: auto;
-}
 
 .main {
   display: flex;
@@ -1478,14 +1476,9 @@ button.seed-face {
   line-height: 1.15;
 }
 
-.play-head .scoreboard {
-  grid-column: 1;
-  grid-row: 3;
-  margin: 0;
-}
-
 .main-head h1.song-title > span {
   white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .main-head .song-jacket {
@@ -2272,41 +2265,10 @@ button.seed-face {
   user-select: none;
 }
 
-.history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 
-.history-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--panel-soft);
-  border: 1px solid transparent;
-  font-size: 0.92rem;
-}
 
-.history-list li:hover {
-  border-color: var(--border);
-}
 
-.history-list .time {
-  color: var(--muted);
-  font-size: 0.9rem;
-  min-width: 160px;
-}
 
-.history-list .acc {
-  font-weight: 600;
-  font-size: 0.95rem;
-}
 
 .badge {
   font-size: 0.78rem;
@@ -2339,13 +2301,7 @@ button.seed-face {
   color: var(--pp);
 }
 
-.history-list .acc.mc {
-  color: var(--mc);
-}
 
-.history-list .acc.pp {
-  color: var(--pp);
-}
 
 .btn-primary,
 .btn-ghost {
@@ -3198,10 +3154,10 @@ button.seed-face {
   color: var(--muted);
 }
 
-/* 휴지통 버튼(성과 일괄 삭제): 다른 삭제 버튼(.icon-delete)과 같은 빨간 계열 */
+/* 휴지통 버튼(성과 일괄 삭제): 다른 삭제 버튼(.icon-delete)처럼 평소엔 흐리게, 마우스를 올리면 빨강 */
 .btn-icon-danger {
-  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
-  color: var(--danger);
+  border-color: var(--border);
+  color: var(--muted);
 }
 
 .btn-icon-danger:hover:not(:disabled) {
@@ -3768,18 +3724,13 @@ a:focus-visible {
 
 /* 성과 목록 입체감: 아래(뒤)에 있는 카드일수록 오른쪽으로 살짝 밀리고 기울어,
    스크롤하면 바퀴가 돌아가듯 제자리로 온다 (스크롤 연동 애니메이션, 지원하지 않으면 그냥 평평하게) */
-/* 사이드바 아이콘 한 줄: V-ARCHIVE 연동 설정 · 차트 추가 · 업데이트 확인 */
-.sidebar-icon-row {
-  display: flex;
-  gap: 8px;
-}
 
 .sidebar-icon-btn {
-  flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  width: 100%;
+  height: 40px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -3839,11 +3790,13 @@ a:focus-visible {
   vertical-align: 0;
 }
 
+/* 라이트 모드: 다른 뱃지처럼 옅은 청록 바탕 + 진한 청록 글자 (마크의 어두운 팔각형이 바탕에 묻히지 않게) */
 [data-theme='light'] .hang2bot-chip {
-  padding: 3px 10px 3px 6px;
+  padding: 3px 10px 1px 4px;
   border-radius: 999px;
-  background: #0f9e9b;
-  color: #fff;
+  background: color-mix(in srgb, #0f9e9b 16%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #0f9e9b 35%, transparent);
+  color: #0b7a78;
 }
 
 /* 문장 속 '행이봇' 글자: 라이트 모드에서는 짙은 청록 */
@@ -3921,6 +3874,8 @@ a:focus-visible {
 
 .app-tab-ai .hang2bot-chip {
   align-items: baseline;
+  /* 글자 줄 높이를 마크(18px)와 같게: 줄이 낮으면 글자가 버튼 위쪽에 붙는다 */
+  line-height: 18px;
 }
 
 .app-tab-ai .hang2bot-chip .hang2bot-icon {
@@ -3962,4 +3917,503 @@ a:focus-visible {
   width: 96px;
   height: 96px;
   border-radius: 12px;
+}
+
+/* DrillMAX 탭: DASHBOARD (정렬 · 요약 · 정확도 막대 · 그래프 별) */
+.play-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  /* 위 플레이 추가 · 아래 요약 줄과 숨 쉴 틈 */
+  margin: 10px 0 16px;
+}
+
+.play-history-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.play-history-sorts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.play-history-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.play-history-stats b {
+  margin-left: 4px;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.play-history-stats .play-history-star {
+  color: var(--gold);
+}
+
+.play-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.play-history-row {
+  /* 테두리는 HR 카드에만 (나머지는 바탕만) */
+  display: grid;
+  /* index · rating · HR과의 차 · ★ · PP/MC · 상승/하락 · 시간 · 삭제 */
+  /* RATING만 남는 폭을 다 쓰고, 나머지 다섯 칸(HR 차 · ★ · PP·MC · FORM · 시간)은 같은 폭 */
+  --ph-idx: 32px;
+  --ph-rating: minmax(160px, 1fr);
+  --ph-col: minmax(64px, 96px);
+  --ph-del: 32px;
+  grid-template-columns: var(--ph-idx) var(--ph-rating) repeat(5, var(--ph-col)) var(--ph-del);
+  align-items: center;
+  gap: 22px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--panel-soft);
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.play-history-row:hover {
+  transform: translateX(2px);
+}
+
+.play-history-row.is-hr {
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--border));
+  background: color-mix(in srgb, var(--gold) 7%, var(--panel-soft));
+}
+
+.play-history-rank {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.play-history-mark {
+  color: var(--gold);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.play-history-score {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.play-history-acc {
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.play-history-acc.mc {
+  color: var(--mc);
+}
+
+.play-history-acc.pp {
+  color: var(--pp);
+}
+
+.play-history-bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 20%, transparent);
+  overflow: hidden;
+}
+
+.play-history-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.play-history-fill.mc {
+  background: var(--mc);
+}
+
+.play-history-fill.pp {
+  background: var(--pp);
+}
+
+.play-history-diff {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.play-history-mark,
+.play-history-trend {
+  text-align: center;
+}
+
+.play-history-diff.is-hr {
+  color: var(--gold);
+}
+
+.play-history-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.play-history-time {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.play-history-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.play-history-row .icon-delete {
+  margin-left: 0;
+}
+
+/* DASHBOARD는 창 폭이 아니라 자기 폭에 맞춘다 (INFO 그림처럼 좁은 곳에 들어가도 넘치지 않게) */
+.play-history {
+  container: play-history / inline-size;
+}
+
+.ph-year,
+.ph-sec {
+  display: inline;
+}
+
+@container play-history (max-width: 760px) {
+  .play-history-row {
+    --ph-idx: 24px;
+    --ph-rating: minmax(110px, 1fr);
+    --ph-col: minmax(0, 72px);
+    --ph-del: 28px;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  /* 좁으면 연도 · 초를 빼고 12.08 · 12:04로 */
+  .ph-year,
+  .ph-sec {
+    display: none;
+  }
+}
+
+@container play-history (max-width: 520px) {
+  .play-history-row {
+    --ph-idx: 20px;
+    --ph-rating: minmax(80px, 1fr);
+    --ph-col: minmax(0, 1fr);
+    --ph-del: 26px;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .play-history-acc {
+    font-size: 1rem;
+  }
+
+  .play-history-index {
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+}
+
+.play-history-row > * {
+  min-width: 0;
+}
+
+
+/* DASHBOARD 카드를 누르면 그래프의 그 점을 그라데이션 빛으로 점등 */
+.play-history-row.is-clickable {
+  cursor: pointer;
+}
+
+.play-history-row.is-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chart-focus-halo,
+.chart-focus-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.chart-focus-halo {
+  animation: chart-focus-halo 1.6s ease-in-out infinite;
+}
+
+.chart-focus-ring {
+  animation: chart-focus-ring 1.6s ease-in-out infinite;
+}
+
+@keyframes chart-focus-halo {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes chart-focus-ring {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.25) rotate(90deg);
+  }
+}
+
+/* DASHBOARD 칸 이름 줄 */
+.play-history-row.play-history-index {
+  padding-top: 0;
+  padding-bottom: 2px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: default;
+}
+
+.play-history-row.play-history-index:hover {
+  transform: none;
+}
+
+
+
+/* DASHBOARD: ★도 다른 뱃지처럼 (옅은 금색 바탕 + 금색 별) */
+.badge.star {
+  display: inline-block;
+  padding: 3px 7px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+[data-theme='light'] .badge.star {
+  color: #b98300;
+}
+
+/* DASHBOARD: HR에 0.15 이하로 가까우면 빨강(좋음), 1.00 이상 멀면 파랑 (FORM · LAST 5와 같은 뜻: 빨강 = 좋음 · 오름) */
+.play-history-diff.is-near {
+  color: var(--pp);
+}
+
+.play-history-diff.is-far {
+  color: var(--down);
+}
+
+/* DASHBOARD FORM: 화살표도 뱃지로 (상승 빨강 · 하락 파랑) */
+.badge.trend {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.badge.trend.up {
+  background: var(--pp-soft);
+  color: var(--pp);
+}
+
+.badge.trend.down {
+  background: color-mix(in srgb, var(--down) 16%, var(--panel));
+  color: var(--down);
+}
+
+/* DASHBOARD 요약: 최근 5판 평균이 그 이전 판 평균보다 높으면 빨강, 낮으면 파랑 */
+.play-history-stats .play-history-gap {
+  margin-left: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.play-history-stats .play-history-gap.is-up {
+  color: var(--pp);
+}
+
+.play-history-stats .play-history-gap.is-down {
+  color: var(--down);
+}
+
+/* 행이봇: 최근 폼(LAST 5 · STD)을 반영했을 때 알림. 기본 카드 + 화살표 뱃지(상승 빨강 · 하락 파랑)만 색 */
+.recommend-form-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel-soft);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.recommend-form-note .badge.trend {
+  flex: 0 0 auto;
+}
+
+/* DASHBOARD: RATING 뒤 다섯 칸은 가운데 정렬 (같은 간격으로 보이게) */
+.play-history-row > :nth-child(n + 3):nth-child(-n + 7) {
+  justify-self: center;
+  text-align: center;
+}
+
+.play-history-row > .play-history-when {
+  align-items: center;
+}
+
+/* 사이드바 아이콘 2x2: 2사분면 신분증 · 1사분면 업데이트 / 3사분면 차트 추가 · 4사분면 톱니바퀴 */
+.sidebar-icon-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sidebar-icon-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+/* 설정 창: 차트 등록 단축키 + 지우기 */
+.hotkey-bind-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hotkey-clear {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+/* 앱을 켤 때 새 버전이 있으면 업데이트 아이콘이 반짝인다 (PP · MC 카드와 같은 반짝이, 금색) */
+.sidebar-icon-btn.update-check.has-update {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.sidebar-icon-btn.update-check.has-update::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 36%,
+    color-mix(in srgb, var(--gold) 18%, transparent) 43%,
+    color-mix(in srgb, var(--gold) 60%, white) 49%,
+    color-mix(in srgb, var(--gold) 22%, transparent) 55%,
+    transparent 62%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  background-position: 120% 0;
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: capture-foil-shimmer 2.6s linear infinite;
+}
+
+/* 그래프 HR 표시: 마우스를 올리면 최고 기록을 보여 준다 */
+.highest-mark-hit {
+  cursor: default;
+}
+
+.highest-mark-tip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.highest-mark-tip b {
+  color: var(--record);
+}
+
+.highest-mark-tip span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 곡 제목 + 그래프 한 카드: 제목 줄 아래 가는 선으로만 나눈다 */
+.play-card {
+  /* 그래프 칸이 예전처럼 세로 flex 안에 있어야 높이를 잰다 (block이면 그래프 높이가 0) */
+  display: flex;
+  flex-direction: column;
+  background: var(--chart-bg);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  animation: rise 420ms ease both;
+  /* 세로로 쌓는 main 안에서 줄어들지 않게 (overflow: hidden이면 높이가 0까지 줄어든다) */
+  flex-shrink: 0;
+}
+
+.play-card > .main-head {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+.play-card > .chart-section {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
 }

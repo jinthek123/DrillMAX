@@ -53,6 +53,8 @@ export interface ElixirRecommendation {
   tags: TagChip[]
   picks: RecommendPick[]
   rests: RecommendPick[]
+  /** 최근 폼 반영: 1 = 좋음(한 칸 위), −1 = 나쁨(한 칸 아래), 0 = 그대로 */
+  formShift: -1 | 0 | 1
 }
 
 function tagsOf(raw: Record<string, number> | undefined): Map<string, number> {
@@ -117,14 +119,15 @@ function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>):
  * 가까운 층이 기본이고, 상수 3을 하나 공유하면 2칸 떨어진 것까지 같은 칸보다 앞선다 (13.3 기준 14.1·14.2도 해당).
  * 유사도는 그 차이를 뒤집지 못할 만큼만 더한다.
  */
-function recommendFit(row: RankedSong, gainFull = 1): number {
+function recommendFit(row: RankedSong, gainFull = 1, center = 0): number {
   return (
     row.sharedTag3 * TAG3_FLOOR_WORTH +
     Math.min(row.sharedThemes.length, THEME_MAX) * THEME_FLOOR_WORTH +
     Math.min((row.djPowerGain ?? 0) / gainFull, 1) * DJ_POWER_GAIN_WORTH +
     Math.min(Math.max(row.deficit ?? 0, 0) / DEFICIT_FULL, 1) * DEFICIT_WORTH +
     row.score * COSINE_WEIGHT -
-    Math.abs(row.floorDelta)
+    // 최근 폼에 따라 가장 가까운 칸을 한 칸 위(좋음) · 아래(나쁨)로 옮긴다
+    Math.abs(row.floorDelta - center)
   )
 }
 
@@ -275,6 +278,11 @@ export function recommendForChart(
   rolls?: { picks?: number; rests?: number },
   /** 내 V-ARCHIVE 기록 보정. 있으면 추천곡은 DJ POWER · 정확도로, 쉬는곡은 편한 곡 순으로 */
   fit?: PlayerFit | null,
+  /**
+   * 기준 곡의 최근 폼 판정 (`formShift`: DASHBOARD의 LAST 5 · STD). 1이면 추천곡 중심을 한 칸 위로, 쉬는곡은 한 칸 덜 내려가고,
+   * −1이면 추천곡 중심을 한 칸 아래로, 쉬는곡은 한 칸 더 내려간다.
+   */
+  shift: -1 | 0 | 1 = 0,
 ): ElixirRecommendation {
   const file = hangCatalog(chart.button)
   const seedSong = file.songs.find(
@@ -293,6 +301,7 @@ export function recommendForChart(
       tags: [],
       picks: [],
       rests: [],
+      formShift: 0,
     }
   }
   const seedTags = tagsOf(seedSong.tags)
@@ -305,7 +314,7 @@ export function recommendForChart(
     pickRoll === 0
       ? eligible
           .slice()
-          .sort((a, b) => recommendFit(b, gainFull) - recommendFit(a, gainFull) || byTitle(a, b))
+          .sort((a, b) => recommendFit(b, gainFull, shift) - recommendFit(a, gainFull, shift) || byTitle(a, b))
       : shuffle(
           eligible,
           rollRandom(seedSong.title, seedSong.pattern, pickRoll, 1),
@@ -320,7 +329,7 @@ export function recommendForChart(
   )
   const restFloor = fromBottom
     ? bottomStep
-    : nearestStep(ranked, floorStep(seedSong.floor) - REST_FLOOR_DROP, false)
+    : nearestStep(ranked, floorStep(seedSong.floor) - (REST_FLOOR_DROP - shift), false)
   const otherCandidate =
     restFloor == null
       ? null
@@ -370,6 +379,7 @@ export function recommendForChart(
     tags: chips(seedTags),
     picks: picks.map((row) => toPick(seedTags, row)),
     rests: rests.map((row) => toPick(seedTags, row)),
+    formShift: shift,
   }
 }
 

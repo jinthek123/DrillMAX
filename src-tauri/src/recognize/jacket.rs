@@ -27,7 +27,7 @@ pub fn jacket_diff(a: &RgbaImage, b: &RgbaImage) -> f64 {
 }
 
 /// `a` 픽셀마다 `b`의 같은 자리와 RGB 평균 절대 차. `skip(x, y)`인 자리는 뺀다 (`b`는 `a`보다 크거나 같아야 한다).
-fn jacket_diff_except(a: &RgbaImage, b: &RgbaImage, skip: impl Fn(u32, u32) -> bool) -> f64 {
+pub(crate) fn jacket_diff_except(a: &RgbaImage, b: &RgbaImage, skip: impl Fn(u32, u32) -> bool) -> f64 {
     let (mut sum, mut n) = (0_u64, 0_u64);
     for (x, y, p) in a.enumerate_pixels() {
         if skip(x, y) {

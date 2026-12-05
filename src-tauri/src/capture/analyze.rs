@@ -256,12 +256,11 @@ pub(crate) fn analyze_roi9(
         f.rect = Some(rect);
         fields.push(f);
     };
-    // 티어: DIAMOND I · MASTER · GRAND MASTER면 하드 판정 매치. 못 읽으면 판정을 정할 수 없다.
-    let (tier, tier_cards) = recognize::read_versus_tier(engine, screen, layout);
-    let hard = tier.map(recognize::VersusTier::plays_hard_judgement);
+    // 매치 판정은 Insert와 같은 규칙 (`versus_hard_match`)
+    let (hard, tier, tier_cards) = recognize::versus_hard_match(engine, screen, layout);
     let hard_source = match tier {
         Some(t) => format!("티어 {} → {} 매치", t.label(), if t.plays_hard_judgement() { "하판" } else { "노말" }),
-        None => "티어 못 읽음 → 판정 못 정함".to_string(),
+        None => "티어 못 읽음 → 노말 매치로 봄".to_string(),
     };
     for (i, card) in tier_cards.iter().enumerate() {
         let numeral = match card.numeral {
@@ -402,7 +401,7 @@ pub(crate) fn analyze_roi9(
         with_rect(score_field(format!("rate_{k}_opp"), other, format!("상대 · {other_side}")), other_rect);
 
         // 판정: 화면에 판정 뱃지가 없어 티어 + 라운드로 정한다 (`versus_round_judgement`).
-        let judgement = hard.map(|hard| recognize::versus_round_judgement(hard, k));
+        let judgement = Some(recognize::versus_round_judgement(hard, k));
         let why = format!(
             "{hard_source} · {}",
             if k == roi::ROI9_ROWS { "마지막 라운드".to_string() } else { format!("{k}라운드") },

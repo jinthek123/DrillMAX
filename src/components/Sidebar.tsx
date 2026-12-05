@@ -10,7 +10,7 @@ import { FloorOrJudgement } from './JudgementChips'
 import { OrderHandle } from './OrderHandle'
 import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
-import { IdCardIcon, ScrollAddIcon } from './SidebarIcons'
+import { GearIcon, IdCardIcon, ScrollAddIcon } from './SidebarIcons'
 import { UpdateCheckButton } from './UpdateCheckButton'
 import { TrashIcon } from './TrashIcon'
 
@@ -28,6 +28,8 @@ interface SidebarProps {
   /** 차트 등록 시작/중지 (어느 탭에서든 바로 누를 수 있게 해 · 달 옆에 둔다) */
   recording: boolean
   onRecordingChange: (recording: boolean) => void
+  /** 톱니바퀴: 단축키 · 캡쳐 디스플레이 · GEAR 설정 창 */
+  onOpenSettings: () => void
 }
 
 export function Sidebar({
@@ -43,12 +45,14 @@ export function Sidebar({
   onThemeChange,
   recording,
   onRecordingChange,
+  onOpenSettings,
 }: SidebarProps) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const { confirm, notice, dialog } = useConfirmDialog()
   const { drag, setListNode, beginDrag, moveDrag, endDrag } = useListReorder(
     charts.map((chart) => chart.id),
-    10,
+    // 카드 사이 간격 (App.css .chart-list gap과 같아야 끌 때 자리가 맞는다)
+    14,
     onReorder,
   )
 
@@ -68,9 +72,9 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* 아이콘 한 줄: V-ARCHIVE 연동 설정 · 차트 추가 · 업데이트 확인 */}
-      <div className="sidebar-icon-row">
-        {onOpenApiSettings && (
+      {/* 아이콘 2x2 (사분면): 2 신분증 · 1 업데이트 / 3 차트 추가 · 4 톱니바퀴 */}
+      <div className="sidebar-icon-grid">
+        {onOpenApiSettings ? (
           <button
             type="button"
             className="sidebar-icon-btn"
@@ -80,7 +84,10 @@ export function Sidebar({
           >
             <IdCardIcon />
           </button>
+        ) : (
+          <span />
         )}
+        <UpdateCheckButton />
         <button
           type="button"
           className="sidebar-icon-btn is-primary"
@@ -90,7 +97,15 @@ export function Sidebar({
         >
           <ScrollAddIcon />
         </button>
-        <UpdateCheckButton />
+        <button
+          type="button"
+          className="sidebar-icon-btn"
+          aria-label="설정 (단축키 · 캡쳐 디스플레이 · GEAR)"
+          title="설정 (단축키 · 캡쳐 디스플레이 · GEAR)"
+          onClick={onOpenSettings}
+        >
+          <GearIcon />
+        </button>
       </div>
 
       <ul

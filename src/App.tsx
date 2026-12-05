@@ -17,6 +17,8 @@ import { BackupModal } from './components/BackupModal'
 import { ImportLogModal } from './components/ImportLogModal'
 import { AppTabs, type AppTabId } from './components/AppTabs'
 import { Sidebar } from './components/Sidebar'
+import { HotkeyOptionsModal } from './components/HotkeyOptionsModal'
+import { subscribeRecordShortcut } from './lib/applyCaptureShortcut'
 import { InfoPanel } from './components/InfoPanel'
 import { AiRecommendPanel } from './components/AiRecommendPanel'
 import { CaptureRegisterPanel } from './components/CaptureRegisterPanel'
@@ -57,7 +59,6 @@ export default function App() {
     selectedChart,
     selectedPlays,
     highest,
-    latestPlay,
     addChart,
     deleteChart,
     reorderCharts,
@@ -68,6 +69,7 @@ export default function App() {
     deletePlay,
     importLogPlays,
     setArchiveBest,
+    raiseArchiveBests,
     applyArchiveBests,
     importFromJsonText,
     replaceAll,
@@ -99,6 +101,10 @@ export default function App() {
   const [addOpen, setAddOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [recording, setRecording] = useState(false)
+  // 차트 등록 단축키 (게임 중에도): 누를 때마다 시작 · 중지
+  useEffect(() => subscribeRecordShortcut(() => setRecording((on) => !on)), [])
+  /** 사이드바 톱니바퀴: 단축키 · 캡쳐 디스플레이 · GEAR 설정 */
+  const [settingsOpen, setSettingsOpen] = useState(false)
   // 마지막으로 보던 탭을 다음 실행에도 연다
   const [activeTab, setActiveTab] = useState<AppTabId>(() => loadLastTab())
   useEffect(() => {
@@ -158,6 +164,21 @@ export default function App() {
       applyArchiveBests: applyArchiveBestsById,
       songIdOf,
     })
+
+  // 캡쳐 · 미갱신 등록 · HJ·MJ 등록으로 새로 생긴 차트에도 받아 둔 V-ARCHIVE 기록을 붙인다 (HR 기준).
+  // V-ARCHIVE 기록을 받은 뒤(djPowers가 바뀔 때)와 차트가 바뀔 때. 이미 값이 있는 차트는 건드리지 않는다.
+  useEffect(() => {
+    const bests = archiveBestsRef.current
+    if (!bests) return
+    const found = new Map<string, number>()
+    for (const chart of data.charts) {
+      if (chart.judge || chart.archiveBest != null) continue
+      const best = lookupBest(bests, chart.button, chart.difficulty, chart.title, chart.titleId ?? songIdOf(chart.title))
+      if (best != null) found.set(chart.id, best)
+    }
+    // 한 번에 저장한다 (차트마다 저장하면 그만큼 다시 그리고 다시 저장한다)
+    raiseArchiveBests(found)
+  }, [data.charts, djPowers, archiveBestsRef, songIdOf, raiseArchiveBests])
 
   useEffect(() => {
     if (!hydrated) return
@@ -349,6 +370,7 @@ export default function App() {
         onThemeChange={setTheme}
         recording={recording}
         onRecordingChange={setRecording}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
       <div className="workspace">
         <AppTabs active={activeTab} onChange={setActiveTab} />
@@ -362,7 +384,6 @@ export default function App() {
             }
             plays={selectedPlays}
             highest={highest}
-            latestPlay={latestPlay}
             onAddPlay={(accuracy, playedAt, maxCombo) => {
               if (!selectedChart) return
               addPlay(selectedChart.id, accuracy, playedAt, {
@@ -391,8 +412,6 @@ export default function App() {
         )}
         {activeTab === 'capture' && (
           <CaptureRegisterPanel
-            shortcuts={settings.shortcuts}
-            captureDisplay={settings.captureDisplay}
             results={captureQueue}
             unimproved={unimproved}
             onRejectUnimproved={rejectUnimproved}
@@ -400,12 +419,9 @@ export default function App() {
             judged={judgedCaptures}
             songIndex={songIndex}
             onRefreshSongs={refreshSongs}
-            gear={settings.gear}
-            onGearChange={setGear}
             backupDir={settings.backupDir || undefined}
             charts={data.charts}
             plays={data.plays}
-            onSaveCaptureOptions={saveCaptureOptions}
             onAccept={acceptCapture}
             onReject={rejectCapture}
             onSent={onArchiveSent}
@@ -419,12 +435,25 @@ export default function App() {
             selectedId={selectedId}
             onSelect={setSelectedId}
             djPowers={djPowers}
+            plays={data.plays}
           />
         )}
         {activeTab === 'info' && <InfoPanel />}
         {activeTab === 'changelog' && <ChangelogPanel />}
       </div>
 
+      <HotkeyOptionsModal
+        open={settingsOpen}
+        initial={settings.shortcuts}
+        initialCaptureDisplay={settings.captureDisplay}
+        gear={settings.gear}
+        onGearChange={setGear}
+        onClose={() => setSettingsOpen(false)}
+        onSave={async (nextShortcuts, nextDisplay) => {
+          await saveCaptureOptions(nextShortcuts, nextDisplay)
+          setSettingsOpen(false)
+        }}
+      />
       <AddChartModal
         open={addOpen}
         onClose={() => setAddOpen(false)}

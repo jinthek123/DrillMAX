@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   applyCaptureDisplay,
   applyCaptureShortcut,
+  applyRecordShortcut,
   applyGear,
 } from '../lib/applyCaptureShortcut'
 import { pickBackupDir } from '../lib/backup'
@@ -63,6 +64,13 @@ export function useAppSettings() {
 
   useEffect(() => {
     if (!isTauri()) return
+    void applyRecordShortcut(settings.shortcuts.record).catch((e) => {
+      console.warn('[drillmax] record shortcut:', e)
+    })
+  }, [settings.shortcuts.record])
+
+  useEffect(() => {
+    if (!isTauri()) return
     void applyCaptureDisplay(settings.captureDisplay).catch((e) => {
       console.warn('[drillmax] capture display:', e)
     })
@@ -99,6 +107,7 @@ export function useAppSettings() {
     async (shortcuts: ShortcutBindings, captureDisplay: number) => {
       updateSettings({ shortcuts, captureDisplay })
       await applyCaptureShortcut(shortcuts.capture)
+      await applyRecordShortcut(shortcuts.record)
       await applyCaptureDisplay(captureDisplay)
     },
     [updateSettings],

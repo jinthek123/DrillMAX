@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.6-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.7-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -61,8 +61,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.6">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.6-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.7">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.7-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -71,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.6_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.7_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -110,11 +110,14 @@
 | **신분증 아이콘** | V-ARCHIVE 연동 설정 (조회 토큰 · `account.txt`, 서열표 · 행이봇 데이터 다시 받기) |
 | **양피지 + 아이콘** | 차트 추가. 곡 이름(자켓과 함께 검색), 버튼, 패턴을 골라 추적할 채보 등록. 동명곡은 `Alone (Nauts)`처럼 작곡가까지 |
 | **업데이트 확인** | 공개 저장소의 최신 설치본 확인 및 설치 |
+| **톱니바퀴** | 설정: 성과 등록 단축키(기본 Insert), 차트 등록 시작 · 중지 단축키(기본 없음), 캡쳐할 모니터, **GEAR (L · C · R)** |
 | **채보 목록** | 버튼 · 난이도 · 층 뱃지. 손잡이로 순서 변경, 휴지통으로 삭제 |
 
 ### DrillMAX
 
-<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/44131f74-962a-4edb-9d73-3b7950d9a77c" />
+<img width="1920" height="1043" alt="DrillMAX 그래프" src="docs/screenshots/1-1.png" />
+
+<img width="1920" height="1043" alt="DrillMAX DASHBOARD" src="docs/screenshots/1-2.png" />
 
 
 위에는 등록한 모든 채보의 현황이, 아래에는 고른 채보의 그래프가 나옵니다.
@@ -131,12 +134,12 @@
 
 | Indicator | Description |
 |:--|:--|
-| **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽 |
-| **Current** | 가장 최근 플레이 |
+| **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽. 그래프의 HR 표시에 마우스를 올리면 값이 나옴 |
 | **PP / MC** | 정확도 100% / Max Combo |
 
 - 노란 수평선은 HR, 노란 별은 그 플레이가 당시 최고기록이었던 순간
 - 플레이 추가(직접 입력), 기록 옆 휴지통으로 삭제
+- **DASHBOARD**: 최근 · 오래된 · Rating 순 정렬, COUNT · AVG. · HR · Stars · LAST 5 · STD, 기록마다 HR 차 · ★ · PP · MC · FORM(3연속 상승 ↗ · 하락 ↘). 누르면 그래프에서 그 플레이를 짚어 줌
 - 채보당 최근 50판 보관
 - **로그 가져오기**: V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이 보완
 - **기록 가져오기**: 저장해 둔 `drillMax.json`을 불러오기
@@ -144,7 +147,7 @@
 
 ### 성과 등록
 
-<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/9532fcf3-1ad2-4e8c-9109-39d363fda5a5" />
+<img width="1920" height="1043" alt="성과 등록" src="docs/screenshots/2.png" />
 
 
 
@@ -163,7 +166,6 @@
 | **이미지로 저장** | 보이는 카드 전체(닫지 않은 DJ CLASS UPDATE ! 카드 포함)를 한 장의 `.png`로 데이터 폴더의 `성과` 폴더에 저장 |
 | **HJMJ 성과 보관함** | ✓로 등록한 HJ · MJ 카드 모음 |
 | **V-Archive 송신** | 아직 보내지 않은 노말 · HJ · MJ 카드(보관함 포함)를 V-ARCHIVE에 등록. 보낸 카드는 `송신됨`으로 남음 |
-| **톱니바퀴** | 캡쳐 단축키(기본 Insert), 캡쳐할 모니터, **GEAR (L · C · R)** |
 | **휴지통** | 보이는 목록(성과 · 미갱신 · 보관함) 일괄 삭제 |
 | **최신 서열표 상수 불러오기** | V-ARCHIVE 곡 목록(서열표)을 1시간에 한 번 받아 통째로 교체. 기존 차트의 레벨 · 층도 바로 바뀜 |
 
@@ -178,7 +180,7 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 - 버서스 라운드 결과 (ROUND 패널, 판정 뱃지 포함)
 - 버서스 최종 결과 (RESULT, 라운드 사이 화면 포함)
 
-**GEAR와 캡쳐 위치** (톱니바퀴 안의 GEAR를 누를 때마다 L → C → R)
+**GEAR와 캡쳐 위치** (사이드바 톱니바퀴 안의 GEAR를 누를 때마다 L → C → R)
 
 | 화면 | L | C | R |
 |:--|:--|:--|:--|
@@ -194,11 +196,11 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 - 하판 · 맥저는 서열표를 따르지 않아 층 자리에 **HJ · MJ** 뱃지가 붙습니다.
 - ✓는 카드를 **HJMJ 성과 보관함**으로 옮기고, **차트 등록 시작** 중이면 하판 · 맥저 차트 그래프에도 넣습니다. 같은 곡이라도 노말 · 하판 · 맥저 차트는 따로입니다.
 - **V-Archive 송신** 때 판정 모드(`judge`: 하판 `HD`, 맥저 `MX`)와 함께 보냅니다. 보관함은 개수 제한이 없습니다.
-- 판정은 화면에서 정합니다. 버서스 라운드 결과는 HARD · MAX JUDGEMENT 뱃지를, 버서스 최종 결과는 내 카드 아래 티어를 읽습니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. 티어를 못 읽으면 등록하지 않습니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
+- 판정은 화면에서 정합니다. 버서스 라운드 결과는 HARD · MAX JUDGEMENT 뱃지를, 버서스 최종 결과는 내 카드 아래 티어를 읽습니다: DIAMOND I · MASTER · GRAND MASTER면 1·2라운드 하판 · 마지막 라운드 맥저, 그 아래 티어면 1·2라운드 노말 · 마지막 라운드 하판입니다. 티어를 못 읽어도 노말 매치로 봅니다. Freestyle · Open Match · Free Match 결과는 일반 플레이입니다.
 
 ### 행이봇 × DrillMAX
 
-<img width="1920" height="1040" alt="4" src="https://github.com/user-attachments/assets/9bd7975f-9b17-4ba0-a6fd-bae96ff895a2" />
+<img width="1920" height="1043" alt="행이봇 x DrillMAX" src="docs/screenshots/3.png" />
 
 
 [행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 패턴 상수로 가운데 채보를 기준으로 추천곡과 쉬는곡을 각각 5곡 보여 줍니다.

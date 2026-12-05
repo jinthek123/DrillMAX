@@ -75,6 +75,18 @@ function withVisibleLabels(
  * - 기록: 시각 라벨. 바로 옆 칸에 날짜가 있으면 시각은 숨긴다.
  * - 날짜 변경: 점과 점 사이 MM/DD (정각 기록은 그 점에 MM/DD)
  */
+/** 점(`순번:플레이id`)의 플레이 id */
+export function pointPlayId(point: Pick<ProgressPoint, 'axisKey'>): string {
+  return point.axisKey.slice(point.axisKey.indexOf(':') + 1)
+}
+
+/** 그래프 별(★): 그때 최고 기록을 갱신한 플레이 id. 그래프와 같은 규칙으로 센다. */
+export function starPlayIds(plays: Play[], archiveBest?: number | null): Set<string> {
+  const out = new Set<string>()
+  for (const row of buildProgressPoints(plays, archiveBest)) if (row.hrUpdate) out.add(pointPlayId(row))
+  return out
+}
+
 export function buildProgressPoints(
   plays: Play[],
   archiveBest?: number | null,

@@ -2,20 +2,23 @@
 export interface ShortcutBindings {
   /** 화면 캡쳐 및 저장 */
   capture: string
+  /** 차트 등록 시작 · 중지. 빈 문자열이면 없음 */
+  record: string
 }
 
 export const DEFAULT_SHORTCUTS: ShortcutBindings = {
   capture: 'Insert',
+  record: '',
 }
 
 export function normalizeShortcuts(
   raw: Partial<ShortcutBindings> | undefined,
 ): ShortcutBindings {
-  const capture =
-    typeof raw?.capture === 'string' && raw.capture.trim()
-      ? raw.capture.trim()
-      : DEFAULT_SHORTCUTS.capture
-  return { capture }
+  // 지우기로 비운 성과 등록 단축키('')는 그대로 '없음'. 저장값이 아예 없을 때만 기본 Insert
+  const capture = typeof raw?.capture === 'string' ? raw.capture.trim() : DEFAULT_SHORTCUTS.capture
+  // 차트 등록 단축키는 기본값이 없음(빈 문자열)이다
+  const record = typeof raw?.record === 'string' ? raw.record.trim() : DEFAULT_SHORTCUTS.record
+  return { capture, record }
 }
 
 /** UI 표시용 (Insert, Ctrl + Shift + F 등). */

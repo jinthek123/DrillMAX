@@ -1,4 +1,3 @@
-import type { GearSide } from '../lib/settings'
 import { HjmjArchiveLabel } from './HjmjArchiveLabel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeDjClassChange, loadDjClasses, type DjClassMap } from '../lib/archiveApi'
@@ -16,7 +15,6 @@ import {
   type CaptureQueueItem,
 } from '../lib/capture'
 import { JUDGE_CHIP } from '../lib/judge'
-import type { ShortcutBindings } from '../lib/shortcuts'
 import type { SongIndex, SongSyncStatus } from '../lib/songCatalog'
 import { SongSyncFooter } from './SongSyncFooter'
 import {
@@ -33,7 +31,6 @@ import {
   type DjClassPromotionEvent,
 } from '../lib/djClass'
 import { TrashIcon } from './TrashIcon'
-import { HotkeyOptionsModal } from './HotkeyOptionsModal'
 
 function cardLabel(card: CaptureCardView): string {
   const title = card.title ?? '제목 미인식'
@@ -54,12 +51,6 @@ function newestFirst(a: CaptureCardView, b: CaptureCardView) {
 type View = 'cards' | 'unimproved' | 'archive'
 
 interface CaptureRegisterPanelProps {
-  shortcuts: ShortcutBindings
-  captureDisplay: number
-  onSaveCaptureOptions: (
-    shortcuts: ShortcutBindings,
-    captureDisplay: number,
-  ) => void | Promise<void>
   onAccept: (id: string) => void
   onReject: (id: string) => void
   onSent: (ids: string[]) => void
@@ -78,24 +69,10 @@ interface CaptureRegisterPanelProps {
   songIndex: SongIndex
   /** 최신 서열표 상수 불러오기 (V-Archive songs.json, 1시간에 한 번) */
   onRefreshSongs: () => Promise<SongSyncStatus>
-  /** 기어 위치 L / C / R (톱니바퀴 캡쳐 옵션 안) */
-  gear: GearSide
-  onGearChange: (gear: GearSide) => void
   /** 데이터 폴더 (성과 이미지는 그 옆 `성과` 폴더에 저장) */
   backupDir?: string
   charts: Chart[]
   plays: Play[]
-}
-
-export function GearIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.24l2.39-.96c.49.41 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.53 1.63-.94l2.39.96c.25.1.54 0 .68-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
-      />
-    </svg>
-  )
 }
 
 /** DEV 확인용 (임시): 승급 카드 예시를 한 번만 넣는다. 배포 빌드에서는 아무것도 안 한다. */
@@ -118,9 +95,6 @@ function withDevDemoPromotion(events: DjClassPromotionEvent[]): DjClassPromotion
 }
 
 export function CaptureRegisterPanel({
-  shortcuts,
-  captureDisplay,
-  onSaveCaptureOptions,
   onAccept,
   onReject,
   onSent,
@@ -133,15 +107,12 @@ export function CaptureRegisterPanel({
   judged,
   songIndex,
   onRefreshSongs,
-  gear,
-  onGearChange,
   backupDir,
   charts,
   plays,
 }: CaptureRegisterPanelProps) {
   const [view, setView] = useState<View>('cards')
   const toggleView = (target: View) => setView((v) => (v === target ? 'cards' : target))
-  const [hotkeyOpen, setHotkeyOpen] = useState(false)
   const [sending, setSending] = useState(false)
   /** 버튼별 DJ CLASS (V-ARCHIVE). 화면에는 안 그리고 송신 전후 비교(승급 카드)에 쓴다. 못 받으면 null */
   const [djClasses, setDjClasses] = useState<DjClassMap | null>(null)
@@ -448,15 +419,6 @@ export function CaptureRegisterPanel({
         <div className="main-actions capture-register-actions">
           <button
             type="button"
-            className="btn-icon"
-            aria-label="캡쳐 옵션 (단축키 · 디스플레이 · GEAR)"
-            title="캡쳐 옵션 (단축키 · 디스플레이 · GEAR)"
-            onClick={() => setHotkeyOpen(true)}
-          >
-            <GearIcon />
-          </button>
-          <button
-            type="button"
             className="btn-icon btn-icon-danger"
             aria-label={`${viewName} 일괄 삭제`}
             title={`${viewName} 일괄 삭제`}
@@ -546,18 +508,6 @@ export function CaptureRegisterPanel({
 
       <SongSyncFooter onRefresh={onRefreshSongs} />
 
-      <HotkeyOptionsModal
-        open={hotkeyOpen}
-        initial={shortcuts}
-        initialCaptureDisplay={captureDisplay}
-        gear={gear}
-        onGearChange={onGearChange}
-        onClose={() => setHotkeyOpen(false)}
-        onSave={async (nextShortcuts, nextDisplay) => {
-          await onSaveCaptureOptions(nextShortcuts, nextDisplay)
-          setHotkeyOpen(false)
-        }}
-      />
       {dialog}
     </main>
   )

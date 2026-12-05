@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useConfirmDialog } from '../hooks/useConfirmDialog'
-import { checkAppUpdate, currentAppVersion, installAppUpdate } from '../lib/appUpdate'
+import { checkAppUpdate, checkAppUpdateOnce, currentAppVersion, installAppUpdate } from '../lib/appUpdate'
 import { isTauri } from '../lib/bridgeUrl'
 import { UpdateIcon } from './SidebarIcons'
 
@@ -8,9 +8,23 @@ export function UpdateCheckButton() {
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState<'idle' | 'check' | 'install'>('idle')
   const { notice, dialog } = useConfirmDialog()
+  /** 앱을 켤 때 확인한 새 버전 (있으면 버튼이 반짝인다). 없거나 못 물어보면 null */
+  const [available, setAvailable] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    // 조용히 한 번만: 최신이거나 인터넷이 안 되면 아무것도 보이지 않는다
+    void checkAppUpdateOnce().then((report) => {
+      if (alive && report.state === 'available') setAvailable(report.latest || '새 버전')
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   async function onClick() {
     if (busy) return
+    // 누르면 반짝이는 끈다 (확인 · 설치는 지금처럼 진행)
+    setAvailable(null)
     setBusy(true)
     setPhase('check')
     try {
@@ -57,13 +71,19 @@ export function UpdateCheckButton() {
   }
 
   const label =
-    phase === 'install' ? '업데이트 중' : phase === 'check' ? '확인 중' : '업데이트 확인'
+    phase === 'install'
+      ? '업데이트 중'
+      : phase === 'check'
+        ? '확인 중'
+        : available
+          ? `${available} 업데이트가 있습니다 · 눌러서 설치`
+          : '업데이트 확인'
 
   return (
     <>
       <button
         type="button"
-        className={`sidebar-icon-btn update-check${busy ? ' is-busy' : ''}`}
+        className={`sidebar-icon-btn update-check${busy ? ' is-busy' : ''}${available ? ' has-update' : ''}`}
         disabled={busy}
         aria-label={label}
         title={label}

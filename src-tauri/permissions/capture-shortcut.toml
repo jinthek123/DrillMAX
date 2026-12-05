@@ -6,6 +6,11 @@ description = "Enables the set_capture_shortcut command."
 commands.allow = ["set_capture_shortcut"]
 
 [[permission]]
+identifier = "allow-set-record-shortcut"
+description = "Enables the set_record_shortcut command (차트 등록 시작 · 중지 단축키)."
+commands.allow = ["set_record_shortcut"]
+
+[[permission]]
 identifier = "allow-pause-capture-shortcut"
 description = "Enables the pause_capture_shortcut command."
 commands.allow = ["pause_capture_shortcut"]

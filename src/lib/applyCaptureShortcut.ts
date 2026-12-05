@@ -1,5 +1,6 @@
 import type { GearSide } from './settings'
 import { invoke } from '@tauri-apps/api/core'
+import { subscribeTauriEvent } from './tauriEvent'
 import { isTauri } from './bridgeUrl'
 
 export interface CaptureDisplayInfo {
@@ -16,7 +17,18 @@ export async function applyCaptureShortcut(accelerator: string): Promise<void> {
   await invoke('set_capture_shortcut', { accelerator })
 }
 
-/** 키 할당 중 캡쳐 단축키를 잠시 끈다. */
+/** 차트 등록 시작 · 중지 단축키를 네이티브 글로벌 단축키에 반영한다. 빈 문자열이면 끈다. */
+export async function applyRecordShortcut(accelerator: string): Promise<void> {
+  if (!isTauri()) return
+  await invoke('set_record_shortcut', { accelerator })
+}
+
+/** 차트 등록 단축키를 누르면 (앱이 뒤에 있어도) 불린다. 해제 함수를 돌려준다. */
+export function subscribeRecordShortcut(onPress: () => void): () => void {
+  return subscribeTauriEvent<void>('record-shortcut', () => onPress())
+}
+
+/** 키 할당 중 캡쳐 · 차트 등록 단축키를 잠시 끈다. */
 export async function pauseCaptureShortcut(): Promise<void> {
   if (!isTauri()) return
   await invoke('pause_capture_shortcut')

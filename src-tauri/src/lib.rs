@@ -8,50 +8,109 @@ mod update;
 
 use std::sync::Mutex;
 
-use once_cell::sync::Lazy;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-static CAPTURE_SHORTCUT: Lazy<Mutex<Option<String>>> = Lazy::new(|| Mutex::new(None));
-/// 키 할당 UI로 잠시 끈 단축키. resume 때 다시 건다.
-static PAUSED_CAPTURE_SHORTCUT: Lazy<Mutex<Option<String>>> = Lazy::new(|| Mutex::new(None));
+/// 프론트로 보내는 차트 등록 단축키 이벤트
+pub const RECORD_SHORTCUT_EVENT: &str = "record-shortcut";
 
-fn register_capture_shortcut(app: &tauri::AppHandle, accelerator: &str) -> Result<(), String> {
+/// 앱이 거는 글로벌 단축키. 성과 등록(캡쳐)과 차트 등록 시작 · 중지 두 가지.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HotKey {
+    Capture,
+    Record,
+}
+
+/// 단축키 한 칸: 지금 걸린 키, 키 할당 UI로 잠시 끈 키.
+struct HotKeySlot {
+    current: Mutex<Option<String>>,
+    paused: Mutex<Option<String>>,
+}
+
+static CAPTURE_SLOT: HotKeySlot = HotKeySlot { current: Mutex::new(None), paused: Mutex::new(None) };
+static RECORD_SLOT: HotKeySlot = HotKeySlot { current: Mutex::new(None), paused: Mutex::new(None) };
+
+impl HotKey {
+    const ALL: [HotKey; 2] = [HotKey::Capture, HotKey::Record];
+
+    fn slot(self) -> &'static HotKeySlot {
+        match self {
+            HotKey::Capture => &CAPTURE_SLOT,
+            HotKey::Record => &RECORD_SLOT,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            HotKey::Capture => "성과 등록",
+            HotKey::Record => "차트 등록",
+        }
+    }
+
+    /// 눌렀을 때: 성과 등록은 화면을 읽고, 차트 등록은 프론트에 알린다.
+    fn on_press(self, app: &tauri::AppHandle) {
+        match self {
+            HotKey::Capture => capture::spawn_roi1(app.clone()),
+            HotKey::Record => {
+                let _ = app.emit(RECORD_SHORTCUT_EVENT, ());
+            }
+        }
+    }
+}
+
+fn take(cell: &Mutex<Option<String>>) -> Option<String> {
+    cell.lock().ok().and_then(|mut v| v.take())
+}
+
+fn peek(cell: &Mutex<Option<String>>) -> Option<String> {
+    cell.lock().ok().and_then(|v| v.clone())
+}
+
+fn put(cell: &Mutex<Option<String>>, value: Option<String>) {
+    if let Ok(mut v) = cell.lock() {
+        *v = value;
+    }
+}
+
+/// 단축키를 바꾼다. 빈 문자열이면 끈다 (설정 창의 지우기). 다른 단축키와 같은 키는 거절한다.
+fn register_hotkey(app: &tauri::AppHandle, key: HotKey, accelerator: &str) -> Result<(), String> {
     let accel = accelerator.trim();
+    let gs = app.global_shortcut();
+    let slot = key.slot();
+    if let Some(old) = take(&slot.current) {
+        let _ = gs.unregister(old.as_str());
+    }
+    put(&slot.paused, None);
     if accel.is_empty() {
-        return Err("단축키가 비어 있습니다.".into());
+        return Ok(());
     }
     let _parsed: Shortcut = accel
         .parse()
         .map_err(|e| format!("단축키 형식이 올바르지 않습니다: {e}"))?;
-
-    let gs = app.global_shortcut();
-
-    if let Ok(mut cur) = CAPTURE_SHORTCUT.lock() {
-        if let Some(old) = cur.take() {
-            let _ = gs.unregister(old.as_str());
+    for other in HotKey::ALL.into_iter().filter(|&k| k != key) {
+        let used = peek(&other.slot().current).or_else(|| peek(&other.slot().paused));
+        if used.is_some_and(|u| u.eq_ignore_ascii_case(accel)) {
+            return Err(format!("{} 단축키와 같은 키는 쓸 수 없습니다.", other.name()));
         }
     }
-    if let Ok(mut paused) = PAUSED_CAPTURE_SHORTCUT.lock() {
-        paused.take();
-    }
-
     gs.on_shortcut(accel, move |app, _shortcut, event| {
         if event.state == ShortcutState::Pressed {
-            capture::spawn_roi1(app.clone());
+            key.on_press(app);
         }
     })
     .map_err(|e| e.to_string())?;
-
-    if let Ok(mut cur) = CAPTURE_SHORTCUT.lock() {
-        *cur = Some(accel.to_string());
-    }
+    put(&slot.current, Some(accel.to_string()));
     Ok(())
 }
 
 #[tauri::command]
 fn set_capture_shortcut(app: tauri::AppHandle, accelerator: String) -> Result<(), String> {
-    register_capture_shortcut(&app, &accelerator)
+    register_hotkey(&app, HotKey::Capture, &accelerator)
+}
+
+#[tauri::command]
+fn set_record_shortcut(app: tauri::AppHandle, accelerator: String) -> Result<(), String> {
+    register_hotkey(&app, HotKey::Record, &accelerator)
 }
 
 #[tauri::command]
@@ -80,35 +139,28 @@ fn use_song_catalog_file(path: String) -> Result<usize, String> {
     capture::use_song_catalog_file(std::path::Path::new(&path))
 }
 
-/// 키 할당 UI 동안 캡쳐 글로벌 단축키를 잠시 해제한다.
+/// 키 할당 UI 동안 성과 등록 · 차트 등록 단축키를 잠시 해제한다.
 #[tauri::command]
 fn pause_capture_shortcut(app: tauri::AppHandle) -> Result<(), String> {
     let gs = app.global_shortcut();
-    let current = CAPTURE_SHORTCUT
-        .lock()
-        .ok()
-        .and_then(|mut cur| cur.take());
-    let Some(accel) = current else {
-        return Ok(());
-    };
-    gs.unregister(accel.as_str()).map_err(|e| e.to_string())?;
-    if let Ok(mut paused) = PAUSED_CAPTURE_SHORTCUT.lock() {
-        *paused = Some(accel);
+    for key in HotKey::ALL {
+        if let Some(accel) = take(&key.slot().current) {
+            let _ = gs.unregister(accel.as_str());
+            put(&key.slot().paused, Some(accel));
+        }
     }
     Ok(())
 }
 
-/// pause 때 꺼 둔 캡쳐 단축키를 다시 켠다.
+/// pause 때 꺼 둔 단축키를 다시 켠다.
 #[tauri::command]
 fn resume_capture_shortcut(app: tauri::AppHandle) -> Result<(), String> {
-    let paused = PAUSED_CAPTURE_SHORTCUT
-        .lock()
-        .ok()
-        .and_then(|mut cur| cur.take());
-    let Some(accel) = paused else {
-        return Ok(());
-    };
-    register_capture_shortcut(&app, &accel)
+    for key in HotKey::ALL {
+        if let Some(accel) = take(&key.slot().paused) {
+            register_hotkey(&app, key, &accel)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -127,6 +179,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             update::install_app_update,
             set_capture_shortcut,
+            set_record_shortcut,
             use_song_catalog_file,
             set_gear,
             pause_capture_shortcut,
@@ -136,7 +189,7 @@ pub fn run() {
         ])
         .setup(|app| {
             // 프론트 설정 로드 전 기본값. 이후 set_capture_shortcut으로 덮어쓴다.
-            if let Err(e) = register_capture_shortcut(app.handle(), "Insert") {
+            if let Err(e) = register_hotkey(app.handle(), HotKey::Capture, "Insert") {
                 eprintln!("[drillmax-roi] Insert shortcut unavailable: {e}");
             }
 

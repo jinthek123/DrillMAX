@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useId, useMemo, useState } from 'react'
 import {
   CartesianGrid,
   DefaultZIndexes,
@@ -20,6 +20,7 @@ import {
 } from '../lib/chartScale'
 import {
   buildProgressPoints,
+  pointPlayId,
   type ProgressPoint,
 } from '../lib/progressChartData'
 import { HighestReferenceLine } from './ShortHighestMark'
@@ -28,7 +29,10 @@ interface ProgressChartProps {
   plays: Play[]
   highest: number | null
   archiveBest?: number | null
+  /** DASHBOARD에서 고른 플레이 id. 그 점을 그라데이션으로 점등한다 */
+  focusId?: string | null
 }
+
 
 function dotFill(payload?: ProgressPoint): string {
   if (!payload) return 'var(--score-dot)'
@@ -90,14 +94,34 @@ function ChartDot({
   payload,
   active = false,
   best = false,
+  glowId,
 }: {
   cx?: number
   cy?: number
   payload?: ProgressPoint
   active?: boolean
   best?: boolean
+  /** 있으면 이 점을 그라데이션 빛으로 점등한다 (gradient id 앞부분) */
+  glowId?: string
 }) {
   if (cx == null || cy == null || payload?.accuracy == null) return null
+  if (glowId) {
+    return (
+      <g className="chart-focus">
+        <circle className="chart-focus-halo" cx={cx} cy={cy} r={22} fill={`url(#${glowId}-halo)`} />
+        <circle
+          className="chart-focus-ring"
+          cx={cx}
+          cy={cy}
+          r={12}
+          fill="none"
+          stroke={`url(#${glowId}-ring)`}
+          strokeWidth={3}
+        />
+        <ChartDot cx={cx} cy={cy} payload={payload} best={best} active />
+      </g>
+    )
+  }
   if (best) {
     const outer = active ? 12 : 9.6
     return (
@@ -151,7 +175,11 @@ function ProgressChartInner({
   plays,
   highest,
   archiveBest,
+  focusId,
 }: ProgressChartProps) {
+  const glowId = `focus-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  /** HR 표시 위에 마우스가 있으면 점 정보 창은 숨긴다 (HR 창과 겹치지 않게) */
+  const [hrHover, setHrHover] = useState(false)
   const data = useMemo(
     () => buildProgressPoints(plays, archiveBest),
     [plays, archiveBest],
@@ -184,6 +212,18 @@ function ProgressChartInner({
           data={data}
           margin={{ top: 20, right: 36, left: 12, bottom: 20 }}
         >
+          <defs>
+            <radialGradient id={`${glowId}-halo`}>
+              <stop offset="0%" stopColor="var(--gold)" stopOpacity={0.95} />
+              <stop offset="45%" stopColor="var(--pp)" stopOpacity={0.55} />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+            </radialGradient>
+            <linearGradient id={`${glowId}-ring`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--gold)" />
+              <stop offset="50%" stopColor="var(--pp)" />
+              <stop offset="100%" stopColor="var(--accent)" />
+            </linearGradient>
+          </defs>
           <CartesianGrid
             stroke="var(--grid)"
             strokeDasharray="3 6"
@@ -223,6 +263,7 @@ function ProgressChartInner({
           />
           <Tooltip
             contentStyle={chartTooltipStyle}
+            wrapperStyle={hrHover ? { visibility: 'hidden' } : undefined}
             formatter={(value, _name, item) => {
               const point = item?.payload as ProgressPoint | undefined
               if (point?.accuracy == null) return null
@@ -264,6 +305,7 @@ function ProgressChartInner({
                   cy={props.cy}
                   payload={point}
                   best={point?.hrUpdate === true}
+                  glowId={focusId && point && pointPlayId(point) === focusId ? glowId : undefined}
                 />
               )
             }}
@@ -281,7 +323,9 @@ function ProgressChartInner({
             }}
             isAnimationActive={false}
           />
-          {highest != null && <HighestReferenceLine highest={highest} />}
+          {highest != null && (
+            <HighestReferenceLine highest={highest} archiveBest={archiveBest} hover={hrHover} onHover={setHrHover} />
+          )}
         </LineChart>
       </ResponsiveContainer>
     </div>

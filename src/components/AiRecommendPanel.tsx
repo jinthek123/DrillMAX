@@ -6,7 +6,9 @@ import { activeSongIndex } from '../lib/songCatalog'
 import { chartSongId } from '../lib/chartIdentity'
 import { focusHangCatalog } from '../lib/hangCatalog'
 import { ensureHangCatalog, releaseHangCatalogs } from '../lib/hang2botSync'
-import type { Chart } from '../types'
+import { formatGap, formShift, recentForm } from '../lib/recentForm'
+import { TrendBadge } from './TrendBadge'
+import type { Chart, Play } from '../types'
 import { Hang2botLogo } from './Hang2botLogo'
 import { HangSyncFooter, useHangCatalogVersion } from './recommend/HangSyncFooter'
 import { RecommendColumns } from './recommend/RecommendColumns'
@@ -17,8 +19,11 @@ export function AiRecommendPanel({
   selectedId,
   onSelect,
   djPowers,
+  plays = [],
 }: {
   charts: Chart[]
+  /** 모든 플레이 (가운데 곡의 최근 폼 LAST 5 · STD를 본다) */
+  plays?: Play[]
   selectedId: string | null
   onSelect: (id: string) => void
   /** V-ARCHIVE 내 기록. 있으면 추천곡 · 쉬는곡을 내 DJ CLASS TOP100 · 정확도로 보정한다 */
@@ -62,6 +67,17 @@ export function AiRecommendPanel({
     return buildPlayerFit(djPowers, chartButton, (id) => newTab.get(id))
   }, [djPowers, chartButton])
 
+  // 가운데 곡의 최근 폼 (DASHBOARD와 같은 기준)
+  const form = useMemo(() => {
+    if (!chart) return null
+    const mine = plays
+      .filter((p) => p.chartId === chart.id)
+      .sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+    return recentForm(mine)
+  }, [chart, plays])
+  // 추천은 판정(한 칸)이 바뀔 때만 다시 고른다 (플레이가 늘 때마다 행이봇 목록 전체를 다시 정렬하지 않게)
+  const shift = formShift(form)
+
   const recommendation = useMemo(
     () =>
       chart && catalogReady
@@ -74,9 +90,10 @@ export function AiRecommendPanel({
             },
             { picks: rolls.picks, rests: rolls.rests },
             fit,
+            shift,
           )
         : null,
-    [chart, catalogReady, rolls.picks, rolls.rests, catalogVersion, fit],
+    [chart, catalogReady, rolls.picks, rolls.rests, catalogVersion, fit, shift],
   )
 
   useEffect(() => {
@@ -105,13 +122,30 @@ export function AiRecommendPanel({
         </header>
       )}
 
-      {chart && catalogReady && recommendation && !recommendation.floorName ? (
+      {chart?.judge ? (
+        // 하판 · 맥저는 서열표(상수)를 따르지 않아 행이봇 추천을 낼 수 없다
+        <div className="recommend-unassigned">
+          <p>HARD JUDGEMENT, MAX JUDGEMENT는 행이봇 x DrillMAX 기능을 지원하지 않습니다.</p>
+        </div>
+      ) : chart && catalogReady && recommendation && !recommendation.floorName ? (
         <div className="recommend-unassigned">
           <p>
             아직 <Hang2botLogo /> 상수가 배정되지 않았습니다.
           </p>
         </div>
       ) : !chart || catalogReady ? (
+        <>
+        {form && shift !== 0 ? (
+          <p className="recommend-form-note">
+            {/* 색은 화살표 뱃지에만 (상승 빨강 · 하락 파랑), 글자는 기본 카드처럼 */}
+            <TrendBadge dir={shift > 0 ? 'up' : 'down'} />
+            최근 폼 반영 · LAST {form.count} {form.gap != null ? `${formatGap(form.gap)} · ` : ''}STD ±
+            {form.spread.toFixed(2)} →{' '}
+            {shift > 0
+              ? '추천곡은 한 칸 위 층부터, 쉬는곡은 4칸 아래에서 골랐습니다.'
+              : '추천곡은 한 칸 아래 층부터, 쉬는곡은 6칸 아래에서 골랐습니다.'}
+          </p>
+        ) : null}
         <RecommendColumns
           button={button}
           picks={picks}
@@ -131,6 +165,7 @@ export function AiRecommendPanel({
             })
           }
         />
+        </>
       ) : null}
       <HangSyncFooter />
     </main>

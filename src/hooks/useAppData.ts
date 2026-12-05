@@ -87,11 +87,6 @@ export function useAppData() {
     [selectedPlays, selectedChart],
   )
 
-  const latestPlay = useMemo(() => {
-    if (selectedPlays.length === 0) return null
-    return selectedPlays[selectedPlays.length - 1]
-  }, [selectedPlays])
-
   const addChart = useCallback(
     (title: string, button: ButtonMode, difficulty: Difficulty) => {
       const trimmed = title.trim()
@@ -229,6 +224,25 @@ export function useAppData() {
     let changed = false
     const charts = prev.charts.map((c) => {
       if (c.id !== chartId) return c
+      const nextScore = Math.max(c.archiveBest ?? 0, score)
+      if (c.archiveBest === nextScore) return c
+      changed = true
+      return { ...c, archiveBest: nextScore }
+    })
+    if (!changed) return
+    const next = { ...prev, charts }
+    dataRef.current = next
+    setData(next)
+  }, [])
+
+  /** 여러 차트의 V-Archive 최고 기록을 한 번에 올린다 (차트 id → 점수, 낮아지지는 않는다). */
+  const raiseArchiveBests = useCallback((scores: Map<string, number>) => {
+    if (scores.size === 0) return
+    const prev = dataRef.current
+    let changed = false
+    const charts = prev.charts.map((c) => {
+      const score = scores.get(c.id)
+      if (score == null) return c
       const nextScore = Math.max(c.archiveBest ?? 0, score)
       if (c.archiveBest === nextScore) return c
       changed = true
@@ -479,7 +493,6 @@ export function useAppData() {
     selectedChart,
     selectedPlays,
     highest,
-    latestPlay,
     addChart,
     deleteChart,
     reorderCharts,
@@ -490,6 +503,7 @@ export function useAppData() {
     deletePlay,
     importLogPlays,
     setArchiveBest,
+    raiseArchiveBests,
     applyArchiveBests,
     importFromJsonText,
     replaceAll,

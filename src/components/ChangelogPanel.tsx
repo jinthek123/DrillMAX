@@ -9,6 +9,11 @@ import {
   GearSwitchDemo,
   JacketDemo,
   KpiDemo,
+  PlayHistoryDemo,
+  SettingsDemo,
+  UpdateShineDemo,
+  FormNoteDemo,
+  HjmjUnsupportedDemo,
   PromotionDemo,
   RecordDemo,
   SetupDemo,
@@ -16,8 +21,8 @@ import {
   TabDemo,
 } from './InfoDemos'
 
-/** 보여 줄 최근 버전 수 */
-const RECENT_COUNT = 3
+/** 보여 주지 않는 옛 버전 (RhythmForm 시절) */
+const OLDEST_HIDDEN = '1.0'
 
 /**
  * CHANGELOG.md의 `<!-- demo:이름 -->` 줄 → 앱 화면 예시 (INFO와 같은 컴포넌트).
@@ -32,6 +37,11 @@ const DEMOS: Record<string, () => ReactNode> = {
   'capture-card': () => <CaptureCardDemo />,
   'judged-card': () => <CaptureCardDemo judged />,
   promotion: () => <PromotionDemo />,
+  'play-history': () => <PlayHistoryDemo />,
+  settings: () => <SettingsDemo />,
+  'update-shine': () => <UpdateShineDemo />,
+  'form-note': () => <FormNoteDemo />,
+  'hjmj-unsupported': () => <HjmjUnsupportedDemo />,
   kpi: () => <KpiDemo />,
   backup: () => <BackupDemo />,
   setup: () => <SetupDemo />,
@@ -85,7 +95,9 @@ function parseReleases(text: string): Release[] {
     }
     if (/^\s*<!--/.test(line)) continue
     const item = /^\s*- (.+)$/.exec(line)
-    if (item && current.sections.length > 0) {
+    if (item) {
+      // 소제목 없이 적힌 옛 내역은 이름 없는 묶음으로
+      if (current.sections.length === 0) current.sections.push({ title: '', items: [] })
       current.sections[current.sections.length - 1].items.push({ text: item[1], demos: [] })
       continue
     }
@@ -117,9 +129,22 @@ function inline(text: string): ReactNode[] {
   return out
 }
 
-const RECENT = parseReleases(changelogText).slice(0, RECENT_COUNT)
+/** 같은 1.x 버전끼리 한 카드로 (최신이 위) */
+function groupByMinor(releases: Release[]): Array<{ minor: string; releases: Release[] }> {
+  const groups: Array<{ minor: string; releases: Release[] }> = []
+  for (const release of releases) {
+    const minor = release.version.split('.').slice(0, 2).join('.')
+    if (minor === OLDEST_HIDDEN) continue
+    const group = groups.find((g) => g.minor === minor)
+    if (group) group.releases.push(release)
+    else groups.push({ minor, releases: [release] })
+  }
+  return groups
+}
 
-/** CHANGELOG 탭: 최근 3번의 패치 내역 (CHANGELOG.md에서 읽는다, 바뀐 화면은 그림으로) */
+const GROUPS = groupByMinor(parseReleases(changelogText))
+
+/** CHANGELOG 탭: 1.4 · 1.2 · 1.1 카드 안에 버전별 패치 내역 (CHANGELOG.md에서 읽는다, 바뀐 화면은 그림으로) */
 export function ChangelogPanel() {
   return (
     <main className="main info-main changelog-main">
@@ -127,44 +152,49 @@ export function ChangelogPanel() {
         <div>
           <p className="eyebrow">CHANGELOG</p>
           <h1>패치 내역</h1>
-          <p className="main-meta">최근 {RECENT.length}번의 업데이트입니다.</p>
+          <p className="main-meta">버전을 누르면 그 버전의 패치 내역이 펼쳐집니다.</p>
         </div>
       </header>
       <div className="info-groups changelog-list">
-        {RECENT.map((release, index) => (
-          <details key={release.version} className="info-group changelog-release" open={index === 0}>
+        {GROUPS.map((group, index) => (
+          <details key={group.minor} className="info-group changelog-release" open={index === 0}>
             <summary>
-              <h2>
-                {release.version}
-                <span className="changelog-date">{release.date}</span>
-              </h2>
+              <h2>{group.minor}</h2>
               <span className="info-chevron" aria-hidden="true" />
             </summary>
             <div className="changelog-body">
-              {release.intro.map((line, i) => (
-                <p key={i} className="changelog-intro">
-                  {inline(line)}
-                </p>
-              ))}
-              {release.sections.map((section) => (
-                <section key={section.title} className="changelog-section">
-                  <h3>{section.title}</h3>
-                  <ul>
-                    {section.items.map((item, i) => (
-                      <li key={i}>
-                        {inline(item.text)}
-                        {item.demos.map((name) => {
-                          const demo = renderDemo(name)
-                          return demo ? (
-                            <div key={name} className="info-figure is-demo changelog-figure">
-                              {demo}
-                            </div>
-                          ) : null
-                        })}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+              {group.releases.map((release) => (
+                <article key={release.version} className="changelog-version">
+                  <h3>
+                    {release.version}
+                    <span className="changelog-date">{release.date}</span>
+                  </h3>
+                  {release.intro.map((line, i) => (
+                    <p key={i} className="changelog-intro">
+                      {inline(line)}
+                    </p>
+                  ))}
+                  {release.sections.map((section, s) => (
+                    <section key={s} className="changelog-section">
+                      {section.title ? <h4>{section.title}</h4> : null}
+                      <ul>
+                        {section.items.map((item, i) => (
+                          <li key={i}>
+                            {inline(item.text)}
+                            {item.demos.map((name) => {
+                              const demo = renderDemo(name)
+                              return demo ? (
+                                <div key={name} className="info-figure is-demo changelog-figure">
+                                  {demo}
+                                </div>
+                              ) : null
+                            })}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </article>
               ))}
             </div>
           </details>

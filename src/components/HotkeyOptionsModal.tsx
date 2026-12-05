@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   listCaptureDisplays,
   pauseCaptureShortcut,
@@ -30,6 +30,58 @@ interface HotkeyOptionsModalProps {
 }
 
 type BindTarget = keyof ShortcutBindings | null
+
+const HOTKEY_NAME: Record<keyof ShortcutBindings, string> = {
+  capture: '성과 등록',
+  record: '차트 등록 시작 · 중지',
+}
+
+export const HOTKEY_DESC: Record<keyof ShortcutBindings, string> = {
+  capture: '화면 캡쳐 및 저장',
+  record: '사이드바의 차트 등록 시작 버튼과 같습니다',
+}
+
+/** 설정 창 한 줄: 이름 · 설명 + 오른쪽 조작 */
+export function OptionRow({ name, desc, children }: { name: string; desc: string; children: ReactNode }) {
+  return (
+    <div className="capture-options-card">
+      <div className="capture-options-row">
+        <div>
+          <div className="hotkey-name">{name}</div>
+          <div className="hotkey-desc">{desc}</div>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** 단축키 칸: 누르면 키를 기다리고, 정해져 있으면 지우기 버튼 */
+export function HotkeyBind({
+  label,
+  listening,
+  onListen,
+  onClear,
+}: {
+  label: string
+  listening: boolean
+  onListen: () => void
+  /** 없으면 지우기 버튼을 숨긴다 (단축키가 없을 때) */
+  onClear?: () => void
+}) {
+  return (
+    <div className="hotkey-bind-group">
+      <button type="button" className={`hotkey-bind${listening ? ' is-listening' : ''}`} onClick={onListen}>
+        {listening ? '키를 누르세요…' : label}
+      </button>
+      {onClear && !listening ? (
+        <button type="button" className="btn-ghost hotkey-clear" onClick={onClear}>
+          지우기
+        </button>
+      ) : null}
+    </div>
+  )
+}
 
 export function HotkeyOptionsModal({
   open,
@@ -79,6 +131,14 @@ export function HotkeyOptionsModal({
       }
       const accel = acceleratorFromKeyboardEvent(event)
       if (!accel || !listening) return
+      // 성과 등록과 차트 등록에 같은 키를 쓰면 하나가 먹히지 않는다
+      const other = listening === 'capture' ? draft.record : draft.capture
+      if (other && other.toLowerCase() === accel.toLowerCase()) {
+        setListening(null)
+        setOk(false)
+        setMsg('성과 등록과 차트 등록에 같은 키는 쓸 수 없습니다.')
+        return
+      }
       setDraft((prev) => ({ ...prev, [listening]: accel }))
       setListening(null)
       setMsg(null)
@@ -92,7 +152,7 @@ export function HotkeyOptionsModal({
         console.warn('[drillmax] resume capture shortcut:', e)
       })
     }
-  }, [open, listening])
+  }, [open, listening, draft.capture, draft.record])
 
   if (!open) return null
 
@@ -105,7 +165,8 @@ export function HotkeyOptionsModal({
       setMsg('저장됨')
     } catch (e) {
       setOk(false)
-      setMsg(e instanceof Error ? e.message : '저장 실패')
+      // Tauri 명령 오류는 Error가 아니라 문자열로 온다. 이유를 그대로 보여 준다
+      setMsg(`저장 실패: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setBusy(false)
     }
@@ -138,39 +199,33 @@ export function HotkeyOptionsModal({
         aria-labelledby="hotkey-options-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="hotkey-options-title">캡쳐 옵션</h2>
+        <h2 id="hotkey-options-title">설정</h2>
         <p className="modal-hint">
-          단축키를 누른 뒤 원하는 키를 입력하세요. API 토큰 · account.txt는 왼쪽 위 신분증 아이콘(V-ARCHIVE 연동
-          설정)에서 바꿉니다.
+          단축키 칸을 누른 뒤 원하는 키를 입력하세요. 단축키는 게임 중(앱이 뒤에 있어도) 동작합니다. API 토큰 ·
+          account.txt는 사이드바의 신분증 아이콘(V-ARCHIVE 연동 설정)에서 바꿉니다.
         </p>
 
         <div className="capture-options-list">
-          <div className="capture-options-card">
-            <div className="capture-options-row">
-              <div>
-                <div className="hotkey-name">성과 등록</div>
-                <div className="hotkey-desc">화면 캡쳐 및 저장</div>
-              </div>
-              <button
-                type="button"
-                className={`hotkey-bind${listening === 'capture' ? ' is-listening' : ''}`}
-                onClick={() =>
-                  setListening((cur) => (cur === 'capture' ? null : 'capture'))
+          {(['capture', 'record'] as const).map((field) => (
+            <OptionRow key={field} name={HOTKEY_NAME[field]} desc={HOTKEY_DESC[field]}>
+              <HotkeyBind
+                label={formatShortcutLabel(draft[field])}
+                listening={listening === field}
+                onListen={() => setListening((cur) => (cur === field ? null : field))}
+                onClear={
+                  draft[field]
+                    ? () => {
+                        setDraft((prev) => ({ ...prev, [field]: '' }))
+                        setMsg(null)
+                        setOk(false)
+                      }
+                    : undefined
                 }
-              >
-                {listening === 'capture'
-                  ? '키를 누르세요…'
-                  : formatShortcutLabel(draft.capture)}
-              </button>
-            </div>
-          </div>
+              />
+            </OptionRow>
+          ))}
 
-          <div className="capture-options-card">
-            <div className="capture-options-row">
-              <div>
-                <div className="hotkey-name">캡쳐 디스플레이</div>
-                <div className="hotkey-desc">DXGI로 캡쳐할 모니터</div>
-              </div>
+          <OptionRow name="캡쳐 디스플레이" desc="DXGI로 캡쳐할 모니터">
               <select
                 className="capture-display-select"
                 value={captureDisplay}
@@ -196,18 +251,11 @@ export function HotkeyOptionsModal({
                   },
                 )}
               </select>
-            </div>
-          </div>
+          </OptionRow>
 
-          <div className="capture-options-card">
-            <div className="capture-options-row">
-              <div>
-                <div className="hotkey-name">GEAR</div>
-                <div className="hotkey-desc">게임의 기어 위치 (결과 화면을 읽는 자리)</div>
-              </div>
-              <GearSwitch gear={gear} onChange={onGearChange} />
-            </div>
-          </div>
+          <OptionRow name="GEAR" desc="게임의 기어 위치 (결과 화면을 읽는 자리)">
+            <GearSwitch gear={gear} onChange={onGearChange} />
+          </OptionRow>
         </div>
 
         {msg && <p className={`modal-msg${ok ? '' : ' error'}`}>{msg}</p>}
