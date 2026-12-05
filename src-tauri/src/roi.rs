@@ -588,6 +588,8 @@ pub const ROI8_C: &[RoiField] = &[
 pub const ROUND_HEADER_CENTER: Rect = Rect::new(745, 104, 430, 50);
 /// 같은 띠, 왼쪽 패널(C).
 pub const ROUND_HEADER_LEFT: Rect = Rect::new(85, 105, 425, 45);
+/// 왼쪽 패널(C) 내 기록 · 상대 기록 사이 노란 `RATE` 표. 곡이 막 끝난 화면은 띠에 `ROUND N` 글자가 없어 이것으로 확인한다.
+pub const ROUND_RATE_LABEL_LEFT: Rect = Rect::new(250, 778, 100, 34);
 
 /// 버서스 최종 결과(`RESULT`, 라운드 3줄) 한 줄의 칸. 좌표: `roi-roi9.json` @ 1920×1080.
 /// 한 곡을 두 사람이 친다: 왼쪽 점수(`rate_l`)는 GEAR L·C, 오른쪽 점수(`rate_r`)는 GEAR R의 내 기록.

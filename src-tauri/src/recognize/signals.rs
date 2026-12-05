@@ -76,9 +76,14 @@ pub fn read_roi8_c(engine: &Engine, frame: &RoiFrame, screen: Option<&RgbaImage>
 
 /// 라운드 결과(versus 인게임) 패널인지. 빨간 `ROUND N` 띠(색)를 먼저 보고, 맞을 때만 `ROUND` 글자를 OCR한다.
 /// `left_panel`: 기어 C 화면처럼 패널이 왼쪽에 있으면 true.
+/// 기어 C에서 곡이 막 끝난 화면(가운데에 MAX COMBO 등)은 띠가 비어 있어, 그때는 패널 아래 노란 `RATE` 표로 확인한다.
 pub fn looks_like_round_result(engine: &Engine, screen: &RgbaImage, left_panel: bool) -> bool {
     let rect = if left_panel { roi::ROUND_HEADER_LEFT } else { roi::ROUND_HEADER_CENTER };
-    round_band_red_ratio(screen, rect) >= ROUND_BAND_RED_MIN && header_contains(engine, screen, rect, "ROUND")
+    if round_band_red_ratio(screen, rect) < ROUND_BAND_RED_MIN {
+        return false;
+    }
+    header_contains(engine, screen, rect, "ROUND")
+        || (left_panel && header_contains(engine, screen, roi::ROUND_RATE_LABEL_LEFT, "RATE"))
 }
 
 /// 판정 뱃지 색 비율 문턱. 뱃지가 있으면 0.2~0.5, 없으면 0이었다.

@@ -2,6 +2,14 @@
 
 설치본과 소스의 변경입니다. 사용 방법은 [README](./README.md)에 있습니다.
 
+## 1.4.8 — 2026-12-05
+
+설치본은 [v1.4.8](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.8)의 `DrillMAX_1.4.8_x64-setup.exe`입니다.
+
+### 고친 것
+
+- GEAR C에서 버서스 라운드가 막 끝난 화면(곡 제목 위 빨간 띠에 ROUND 글자가 아직 없을 때)을 결과창으로 알아보지 못해 곡을 읽지 않던 것을 고쳤습니다.
+
 ## 1.4.7 — 2026-12-05
 
 설치본은 [v1.4.7](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.7)의 `DrillMAX_1.4.7_x64-setup.exe`입니다.
