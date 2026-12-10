@@ -244,5 +244,6 @@ export function normalizeAppData(data: AppData): AppData {
     suppressedKeys: Array.isArray(data.suppressedKeys)
       ? data.suppressedKeys
       : undefined,
+    groups: Array.isArray(data.groups) ? data.groups : undefined,
   })
 }

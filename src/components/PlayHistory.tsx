@@ -9,19 +9,21 @@ import { TrendBadge } from './TrendBadge'
 /** 정렬: 같은 차트 안에서는 V-ARCHIVE rating이 정확도와 같은 순서라 rating 순 = 정확도 순 */
 type PlayHistorySort = 'recent' | 'oldest' | 'high' | 'low'
 
-const SORTS: Array<{ id: PlayHistorySort; label: string; title: string }> = [
-  { id: 'recent', label: '최근 기록 순', title: '최근에 친 기록이 위' },
-  { id: 'oldest', label: '오래된 기록 순', title: '처음 친 기록이 위' },
-  { id: 'high', label: 'Rating 높은 순', title: '같은 차트에서는 rating이 정확도와 같은 순서입니다' },
-  { id: 'low', label: 'Rating 낮은 순', title: '같은 차트에서는 rating이 정확도와 같은 순서입니다' },
-]
+const SORTS: PlayHistorySort[] = ['recent', 'oldest', 'high', 'low']
+
+/** 칸 이름을 누르면 바꾸는 정렬: 이미 그 칸 정렬이면 방향만 뒤집는다 */
+const COLUMN_SORTS = {
+  rating: { first: 'high', second: 'low' },
+  time: { first: 'recent', second: 'oldest' },
+} as const satisfies Record<string, { first: PlayHistorySort; second: PlayHistorySort }>
+type SortColumn = keyof typeof COLUMN_SORTS
 
 const SORT_KEY = 'drillmax-play-history-sort-v1'
 
 function loadSort(): PlayHistorySort {
   try {
     const saved = localStorage.getItem(SORT_KEY)
-    if (SORTS.some((s) => s.id === saved)) return saved as PlayHistorySort
+    if (SORTS.includes(saved as PlayHistorySort)) return saved as PlayHistorySort
   } catch {
     /* 저장소를 못 써도 기본 정렬 */
   }
@@ -91,9 +93,35 @@ export function PlayHistory({
   onFocus?: (id: string) => void
 }) {
   const [sort, setSort] = useState<PlayHistorySort>(loadSort)
-  const changeSort = (next: PlayHistorySort) => {
+  const sortBy = (column: SortColumn) => {
+    const { first, second } = COLUMN_SORTS[column]
+    const next = sort === first ? second : first
     setSort(next)
     saveSort(next)
+  }
+  /** 칸 이름 정렬 버튼: 지금 정렬 중인 칸은 방향 화살표(↓·↑), 아닌 칸은 ↕ */
+  const sortHeader = (column: SortColumn, label: string) => {
+    const { first, second } = COLUMN_SORTS[column]
+    const active = sort === first || sort === second
+    const desc = sort === first
+    return (
+      <button
+        type="button"
+        className={`play-history-sort${active ? ' is-active' : ''}`}
+        aria-sort={active ? (desc ? 'descending' : 'ascending') : undefined}
+        title={
+          column === 'rating'
+            ? 'Rating 순으로 정렬 (다시 누르면 반대로). 같은 차트에서는 rating이 정확도와 같은 순서입니다'
+            : '시간 순으로 정렬 (다시 누르면 반대로)'
+        }
+        onClick={() => sortBy(column)}
+      >
+        {label}
+        <span className="play-history-sort-arrow" aria-hidden="true">
+          {active ? (desc ? '↓' : '↑') : '↕'}
+        </span>
+      </button>
+    )
   }
 
   // 그래프 별(★)과 같은 기준: 그 플레이가 당시 최고 기록을 갱신했는지
@@ -134,21 +162,6 @@ export function PlayHistory({
     <section className="history-section play-history">
       <div className="play-history-head">
         <h2>DASHBOARD</h2>
-        <div className="play-history-sorts" role="radiogroup" aria-label="정렬">
-          {SORTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={sort === s.id}
-              title={s.title}
-              className={`filter-chip${sort === s.id ? ' active' : ''}`}
-              onClick={() => changeSort(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {stats ? (
@@ -193,15 +206,15 @@ export function PlayHistory({
         <p className="muted">아직 없습니다.</p>
       ) : (
         <ol className="play-history-list">
-          {/* 칸 이름 (카드와 같은 칸 배치) */}
-          <li className="play-history-row play-history-index" aria-hidden="true">
+          {/* 칸 이름 (카드와 같은 칸 배치). Rating · 시간은 누르면 정렬 */}
+          <li className="play-history-row play-history-index">
             <span className="play-history-rank">#</span>
-            <span>Rating</span>
+            {sortHeader('rating', 'Rating')}
+            {sortHeader('time', '시간')}
             <span title="HR과의 차이">HR 차</span>
             <span title="그때 최고 기록을 갱신한 플레이 (그래프 별)">★</span>
             <span>PP · MC</span>
             <span title="최근 흐름: 3번 이상 연속 상승 ↗ · 하락 ↘">FORM</span>
-            <span>시간</span>
           </li>
           {rows.map(({ play: p }, index) => {
             const pp = isPerfectPlay(p.accuracy, p.maxCombo)
@@ -232,7 +245,7 @@ export function PlayHistory({
                     : undefined
                 }
               >
-                {/* 순서: index · rating(정확도) · HR과의 차 · ★ · PP/MC · 상승/하락 · 시간 */}
+                {/* 순서: index · rating(정확도) · 시간 · HR과의 차 · ★ · PP/MC · 상승/하락 */}
                 <span className="play-history-rank mono">{index + 1}</span>
                 <div className="play-history-score">
                   <span className={`play-history-acc mono${tone}`}>{p.accuracy.toFixed(2)}%</span>
@@ -240,6 +253,17 @@ export function PlayHistory({
                     <span className={`play-history-fill${tone}`} style={{ width: `${fill}%` }} />
                   </span>
                 </div>
+                <span className="play-history-when mono">
+                  {/* 좁은 칸에서는 연도 · 초를 숨긴다 (CSS) */}
+                  <span>
+                    <span className="ph-year">{d.getFullYear()}.</span>
+                    {`${pad(d.getMonth() + 1)}.${pad(d.getDate())}`}
+                  </span>
+                  <span className="play-history-time">
+                    {`${pad(d.getHours())}:${pad(d.getMinutes())}`}
+                    <span className="ph-sec">:{pad(d.getSeconds())}</span>
+                  </span>
+                </span>
                 <span className={`play-history-diff mono${diffTone(diff)}`} title="HR과의 차이">
                   {diff == null ? '' : diff === 0 ? 'HR' : Math.abs(diff).toFixed(2)}
                 </span>
@@ -255,17 +279,6 @@ export function PlayHistory({
                   title={trend ? (trend === 'up' ? '3번 이상 연속 상승' : '3번 이상 연속 하락') : undefined}
                 >
                   {trend ? <TrendBadge dir={trend} /> : null}
-                </span>
-                <span className="play-history-when mono">
-                  {/* 좁은 칸에서는 연도 · 초를 숨긴다 (CSS) */}
-                  <span>
-                    <span className="ph-year">{d.getFullYear()}.</span>
-                    {`${pad(d.getMonth() + 1)}.${pad(d.getDate())}`}
-                  </span>
-                  <span className="play-history-time">
-                    {`${pad(d.getHours())}:${pad(d.getMinutes())}`}
-                    <span className="ph-sec">:{pad(d.getSeconds())}</span>
-                  </span>
                 </span>
                 {onDelete ? (
                   <button

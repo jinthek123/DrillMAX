@@ -15,6 +15,7 @@ import {
   isNearDuplicatePlay,
 } from '../lib/chartIdentity'
 import { computeHighest } from '../lib/highest'
+import { renumberByBlocks, type SidebarLayoutItem } from '../lib/chartGroups'
 import { round2 } from '../lib/math'
 import {
   addSuppressedKeys,
@@ -120,6 +121,7 @@ export function useAppData() {
         plays: prev.plays.filter((p) => p.chartId !== chartId),
         dailyBests: (prev.dailyBests ?? []).filter((d) => d.chartId !== chartId),
         suppressedKeys: addSuppressedKeys(prev.suppressedKeys, keys),
+        groups: prev.groups,
       })
     })
   }, [])
@@ -418,25 +420,106 @@ export function useAppData() {
     [],
   )
 
-  const reorderCharts = useCallback((orderedVisibleIds: string[]) => {
+  /**
+   * 사이드바 배치를 통째로 정한다 (끌어서 놓기). 맨 위 덩어리 순서대로 차트 order · 묶음을 다시 매긴다.
+   * layout에 없는 차트는 순서를 지키며 맨 아래에 둔다.
+   */
+  const arrangeCharts = useCallback((layout: SidebarLayoutItem[]) => {
     setData((prev) => {
-      const byId = new Map(prev.charts.map((c) => [c.id, c]))
-      const visible = new Set(orderedVisibleIds)
-      const queue = orderedVisibleIds.filter((id) => byId.has(id))
-      const nextIds: string[] = []
-      for (const chart of [...prev.charts].sort(compareChartOrder)) {
-        if (!visible.has(chart.id)) {
-          nextIds.push(chart.id)
+      const chartOrder = new Map<string, { order: number; groupId: string | null }>()
+      const groupOrder = new Map<string, number>()
+      let n = 0
+      for (const item of layout) {
+        if (item.kind === 'chart') {
+          chartOrder.set(item.id, { order: n++, groupId: null })
           continue
         }
-        const id = queue.shift()
-        if (id) nextIds.push(id)
+        groupOrder.set(item.id, n)
+        if (item.charts.length === 0) n++
+        for (const id of item.charts) chartOrder.set(id, { order: n++, groupId: item.id })
       }
-      for (const id of queue) nextIds.push(id)
-      return {
-        ...prev,
-        charts: nextIds.map((id, order) => ({ ...byId.get(id)!, order })),
-      }
+      const charts = [...prev.charts].sort(compareChartOrder).map((chart) => {
+        const placed = chartOrder.get(chart.id)
+        const next = { ...chart, order: placed ? placed.order : n++ }
+        if (!placed) return next
+        if (placed.groupId) next.groupId = placed.groupId
+        else delete next.groupId
+        return next
+      })
+      const groups = prev.groups?.map((g) => {
+        const order = groupOrder.get(g.id)
+        return order == null ? g : { ...g, order }
+      })
+      return { ...prev, charts, groups }
+    })
+  }, [])
+
+  /** 새 묶음. chartId를 주면 그 차트를 바로 넣는다. 새 묶음 id를 돌려준다. */
+  const addGroup = useCallback((name: string, chartId?: string) => {
+    const id = uid()
+    setData((prev) => {
+      const groups = [...(prev.groups ?? []), { id, name }]
+      const charts = chartId
+        ? prev.charts.map((c) => (c.id === chartId ? { ...c, groupId: id } : c))
+        : prev.charts
+      return { ...prev, ...renumberByBlocks(charts, groups) }
+    })
+    return id
+  }, [])
+
+  const renameGroup = useCallback((groupId: string, name: string) => {
+    setData((prev) => ({
+      ...prev,
+      groups: (prev.groups ?? []).map((g) => (g.id === groupId ? { ...g, name } : g)),
+    }))
+  }, [])
+
+  const toggleGroup = useCallback((groupId: string) => {
+    setData((prev) => ({
+      ...prev,
+      groups: (prev.groups ?? []).map((g) =>
+        g.id === groupId ? { ...g, collapsed: !g.collapsed } : g,
+      ),
+    }))
+  }, [])
+
+  /** 묶음만 푼다. 안의 차트와 기록은 그대로 묶음 밖에 남는다. */
+  const deleteGroup = useCallback((groupId: string) => {
+    setData((prev) => {
+      const groups = (prev.groups ?? []).filter((g) => g.id !== groupId)
+      const charts = prev.charts.map((c) => {
+        if (c.groupId !== groupId) return c
+        const { groupId: _drop, ...rest } = c
+        return rest
+      })
+      return { ...prev, ...renumberByBlocks(charts, groups) }
+    })
+  }, [])
+
+  /** 차트를 묶음에 넣거나(그 묶음 맨 아래로) 묶음에서 뺀다(null). */
+  const setChartGroup = useCallback((chartId: string, groupId: string | null) => {
+    setData((prev) => {
+      const chart = prev.charts.find((c) => c.id === chartId)
+      if (!chart || (chart.groupId ?? null) === groupId) return prev
+      const last = groupId
+        ? Math.max(
+            -1,
+            ...prev.charts.filter((c) => c.groupId === groupId).map((c) => c.order ?? 0),
+          )
+        : null
+      const charts = prev.charts.map((c) => {
+        if (c.id !== chartId) return c
+        const next = { ...c }
+        if (groupId) {
+          next.groupId = groupId
+          // 그 묶음 맨 아래 바로 뒤 (차트가 없는 묶음이면 순서는 그대로)
+          if (last != null && last >= 0) next.order = last + 0.5
+        } else {
+          delete next.groupId
+        }
+        return next
+      })
+      return { ...prev, ...renumberByBlocks(charts, prev.groups) }
     })
   }, [])
 
@@ -495,7 +578,12 @@ export function useAppData() {
     highest,
     addChart,
     deleteChart,
-    reorderCharts,
+    arrangeCharts,
+    addGroup,
+    renameGroup,
+    toggleGroup,
+    deleteGroup,
+    setChartGroup,
     addPlay,
     addJudgedPlays,
     acceptCaptureAchievement,

@@ -26,16 +26,6 @@ pub fn classify_title_crop(engine: &Engine, crop: &RgbaImage) -> Option<(String,
     engine.title_cls.as_ref()?.classify(crop).map(|(t, p)| (t.to_string(), p))
 }
 
-/// 1920×1080 정규화된 ROI3 화면의 제목 칸을 분류 모델로 읽는다. (제목, 확률)
-pub fn roi3_title_by_model(engine: &Engine, screen: &RgbaImage) -> Option<(String, f32)> {
-    let model = engine.title_cls.as_ref()?;
-    let rect = roi::ROI3.iter().find(|f| f.name == "title")?.rect;
-    model
-        .classify(&roi::crop_ref(screen, rect))
-        .map(|(title, p)| (title.to_string(), p))
-}
-
-
 /// Small+한국어 병합 후 행이봇 제목에 fuzzy 매칭한다.
 /// 반환: (최종 제목, OCR 원문, 매칭 점수)
 pub(crate) fn read_title(
@@ -44,10 +34,13 @@ pub(crate) fn read_title(
     screen: Option<&RgbaImage>,
     composer_roi: Rect,
 ) -> (Option<String>, Option<String>, Option<f32>) {
-    // 통합 제목 모델이 확신하면 OCR 없이 끝낸다 (모든 화면 같은 폰트).
+    // 통합 제목 모델이 확신해도 증거 하나로는 받지 않는다. 모델은 모르는 곡(새 곡)도 아는 곡 중 하나로 답하므로
+    // 자켓이나 OCR이 같은 곡이라고 할 때만 그 제목을 쓴다. 아니면 아래 OCR 길로 간다.
     if let Some((title, p)) = title_by_model(engine, image) {
-        let title = disambiguate_duplicate_title(engine, screen, title, composer_roi);
-        return (Some(title), Some(format!("제목 분류 모델 {:.1}%", p * 100.0)), Some(p));
+        if let Some(how) = model_title_confirmed(engine, image, screen, composer_roi, &title) {
+            let title = disambiguate_duplicate_title(engine, screen, title, composer_roi);
+            return (Some(title), Some(format!("제목 분류 모델 {:.1}% + {how}", p * 100.0)), Some(p));
+        }
     }
     // 결과창: 모델 1순위가 애매해도 머리줄 자켓이 같은 곡이면 그 제목 (증거 두 개).
     if let Some((screen, jacket)) = screen.zip(jacket_rect_for(composer_roi)) {
@@ -71,6 +64,32 @@ pub(crate) fn read_title(
         }
     }
     read
+}
+
+/// 모델이 고른 제목을 두 번째 증거로 확인한다. 확인되면 무엇으로 확인했는지.
+/// 1. 자켓이 있는 화면: 곡별 V-ARCHIVE 자켓(곡 목록 전곡)이 같은 곡이면 확인(OCR 없음).
+///    자켓이 다른 곡을 가리키면 받지 않는다. 곡 목록에 없는 새 곡은 어느 자켓과도 멀어 여기서 정해지지 않는다.
+/// 2. 자켓을 못 정하면(가려짐 · 자켓 없는 화면 · 새 곡) 빠른 OCR이 곡 목록에서 같은 곡에 붙어야 한다.
+fn model_title_confirmed(
+    engine: &Engine,
+    image: &RgbaImage,
+    screen: Option<&RgbaImage>,
+    composer_roi: Rect,
+    title: &str,
+) -> Option<&'static str> {
+    let base = strip_composer_suffix(engine, title);
+    if let Some((screen, rect)) = screen.zip(jacket_rect_for(composer_roi)) {
+        match song_jacket_best_at(screen, rect) {
+            Some((by_jacket, _)) if by_jacket == base => return Some("자켓 일치"),
+            Some(_) => return None,
+            None => {}
+        }
+    }
+    read_title_ocr_fast(engine, image)
+        .iter()
+        .filter_map(|ocr| engine.catalog.fuzzy_match(ocr))
+        .any(|hit| hit.score >= RECORD_MIN_TITLE_SCORE && strip_composer_suffix(engine, &hit.title) == base)
+        .then_some("OCR 일치")
 }
 
 /// 제목 칸 옆에 자켓이 있는 화면의 자켓 자리 (결과창 머리줄 · 라운드 결과 패널).
@@ -271,6 +290,17 @@ pub(crate) fn read_title_progressive(
     };
     let title = disambiguate_duplicate_title(engine, screen, ocr.clone(), composer_roi);
     (Some(title), Some(ocr), None)
+}
+
+/// 검사용: 제목 칸 한 장에서 앱이 곡 목록과 맞춰 보는 OCR 글자들 (원본 · 2배 · 3배 변형).
+#[doc(hidden)]
+pub fn title_ocr_candidates(engine: &Engine, image: &RgbaImage) -> Vec<String> {
+    let mut out = read_title_ocr_fast(engine, image);
+    out.extend(read_title_ocr_fast(engine, &upscale_rgba(image, 2)));
+    out.extend(read_title_ocr_variants(engine, &upscale_rgba(image, 3)));
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// 빠른 제목 OCR: 한국어 우선 → fuzzy 충분하면 general 생략.

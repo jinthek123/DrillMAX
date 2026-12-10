@@ -14,7 +14,7 @@ import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { TrashIcon } from './TrashIcon'
 import { RerollIcon } from './recommend/RecommendColumns'
-import { GearIcon, IdCardIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
+import { FolderAddIcon, GearIcon, IdCardIcon, PencilIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
 import { ChartBadges } from './ChartBadges'
 import { FloorMark } from './FloorMark'
 import { DjPromotionCard } from './DjPromotionCard'
@@ -46,6 +46,7 @@ export function JacketDemo({ titleId }: { titleId: number }) {
 export function ThemeDemo() {
   return (
     <Demo>
+      <ThemeToggle theme="light" onChange={noop} />
       <ThemeToggle theme="dark" onChange={noop} />
     </Demo>
   )
@@ -95,13 +96,24 @@ export function SidebarIconsDemo({ only }: { only?: 'setup' | 'add' | 'update' |
       </Demo>
     )
   }
+  // 사이드바와 같은 배치: 신분증 · 업데이트 · 설정 / 차트 추가 · 묶음 추가
   return (
-    <Demo width={236}>
-      <div className="sidebar-icon-grid">
+    <Demo width={260}>
+      <div className="sidebar-icon-grid is-sidebar">
         {icons.setup}
         {icons.update}
-        {icons.add}
-        {icons.settings}
+        <button type="button" className="sidebar-icon-btn is-wide">
+          <GearIcon />
+          <span>설정</span>
+        </button>
+        <button type="button" className="sidebar-icon-btn is-wide is-primary">
+          <ScrollAddIcon />
+          <span>차트 추가</span>
+        </button>
+        <button type="button" className="sidebar-icon-btn is-wide">
+          <FolderAddIcon />
+          <span>묶음 추가</span>
+        </button>
       </div>
     </Demo>
   )
@@ -120,6 +132,49 @@ export function ChartItemDemo() {
           <span className="chart-item-label">DIE IN</span>
         </span>
       </div>
+    </Demo>
+  )
+}
+
+/** 사이드바 차트 묶음: 제목 · 접기 · 차트 수 · 묶음 풀기 + 안의 차트들 */
+export function ChartGroupDemo() {
+  const card = (title: string, floorName: string, level: number) => (
+    <li>
+      <div className="chart-item">
+        <span className="chart-item-main">
+          <span className="chart-item-marks">
+            <ChartBadges button="8B" difficulty="SC" level={level} />
+            <FloorMark floorName={floorName} />
+          </span>
+          <span className="chart-item-label">{title}</span>
+        </span>
+      </div>
+    </li>
+  )
+  return (
+    <Demo width={260}>
+      <ul className="chart-list" style={{ width: '100%' }}>
+        <li className="chart-group">
+          <div className="chart-group-head">
+            <span className="chart-group-fold">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 9.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="chart-group-name">미션곡</span>
+            <span className="icon-delete chart-group-edit">
+              <PencilIcon />
+            </span>
+            <span className="icon-delete chart-group-delete">
+              <TrashIcon />
+            </span>
+          </div>
+          <ul className="chart-group-list">
+            {card('DIE IN', '16.2', 15)}
+            {card('Set Me Free', '7.1', 12)}
+          </ul>
+        </li>
+      </ul>
     </Demo>
   )
 }

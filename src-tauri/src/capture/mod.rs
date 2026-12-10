@@ -21,6 +21,7 @@ mod record;
 mod analyze;
 mod classify;
 mod solution;
+mod samples;
 
 pub use store::*;
 pub use solution::*;
@@ -211,7 +212,12 @@ fn capture_screen_once() -> Result<Outcome, String> {
     if engine.is_none() {
         *engine = Some(Engine::load(&ocr_models_dir()?)?);
     }
-    process_capture(engine.as_ref().expect("loaded above"), &screen)
+    let (kind, outcome) = process_capture_kind(engine.as_ref().expect("loaded above"), &screen);
+    drop(engine);
+    if let Ok(outcome) = &outcome {
+        samples::save_capture_sample(screen, kind, outcome);
+    }
+    outcome
 }
 
 fn show_notice(app: &AppHandle, message: &str) {
@@ -273,6 +279,7 @@ pub fn spawn_roi1(app: AppHandle) {
             }
             Ok(Outcome::NoRecord) => show_notice(&app, NO_RECORD_MESSAGE),
             Ok(Outcome::RandomSelect) => show_notice(&app, RANDOM_MESSAGE),
+            Ok(Outcome::UnknownTitle(ocr)) => show_notice(&app, &unknown_title_message(&ocr)),
             Ok(Outcome::Failed) => show_notice(&app, UNRECOGNIZED_WINDOW_MESSAGE),
             Err(e) => {
                 eprintln!("[drillmax-roi] {e}");

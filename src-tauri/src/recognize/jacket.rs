@@ -164,6 +164,32 @@ pub fn jacket_rank_top_at(screen: &RgbaImage, rect: Rect, side: u32) -> Vec<(&'s
     ranked
 }
 
+/// 화면 자켓(정사각형 전체)과 곡별 V-ARCHIVE 자켓의 최대 거리. 곡 목록 모든 곡이 들어 있다.
+/// 샘플 결과창 머리줄·라운드 패널 자켓 12장에서 맞는 곡은 4.6~15.2, 2위는 29.5 이상이었다.
+pub const SONG_JACKET_MAX_DIFF: f64 = 20.0;
+/// 1위와 2위 거리 차 최소값 (같은 자켓을 쓰는 곡끼리 헷갈리지 않게).
+pub const SONG_JACKET_MIN_MARGIN: f64 = 12.0;
+
+/// `rect` 자리 정사각형 자켓과 가장 가까운 곡 이름 (곡별 V-ARCHIVE 자켓, 문턱·2위 차를 넘을 때만). (곡 이름, 거리)
+pub fn song_jacket_best_at(screen: &RgbaImage, rect: Rect) -> Option<(&'static str, f64)> {
+    let thumb = jacket_thumb(&roi::crop_ref(screen, rect));
+    let (mut best, mut second): (Option<(&'static SongJacket, f64)>, f64) = (None, f64::INFINITY);
+    for song in song_jacket_refs() {
+        let d = jacket_diff(&thumb, &song.thumb);
+        match best {
+            Some((_, bd)) if d >= bd => second = second.min(d),
+            _ => {
+                if let Some((_, bd)) = best {
+                    second = second.min(bd);
+                }
+                best = Some((song, d));
+            }
+        }
+    }
+    best.filter(|&(_, d)| d <= SONG_JACKET_MAX_DIFF && second - d >= SONG_JACKET_MIN_MARGIN)
+        .map(|(song, d)| (song.title.as_str(), d))
+}
+
 /// `rect` 자리 자켓과 가장 가까운 곡 (문턱 안이고 2위와 겹치지 않을 때만). (제목, 거리)
 pub fn jacket_best_at(screen: &RgbaImage, rect: Rect) -> Option<(&'static str, f64)> {
     let thumb = jacket_thumb(&roi::crop_ref(screen, rect));

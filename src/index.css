@@ -1,20 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
 
-/* Light — DJMAX lavender / gold */
+/* Light — 로페 코랄(#F5716C) / gold */
 :root,
 [data-theme='light'] {
-  --bg0: #efe8f6;
-  --bg1: #f7f2fb;
+  --bg0: #fbeceb;
+  --bg1: #fff5f3;
   --panel: #ffffff;
   --panel-soft: rgba(255, 255, 255, 0.82);
-  --ink: #1a0b2e;
-  --muted: #6b5a7e;
-  --border: #d9cce6;
-  --axis: #c4b3d4;
-  --grid: #e6dcef;
-  --accent: #6b21a8;
-  --accent-strong: #5b1a96;
-  --accent-soft: #f0e4ff;
+  --ink: #2b1513;
+  --muted: #8b625e;
+  --border: #f0d2ce;
+  --axis: #e3b7b1;
+  --grid: #f7e3e0;
+  --accent: #f5716c;
+  --accent-strong: #e0524d;
+  --accent-soft: #ffe8e6;
   --gold: #e6a800;
   --gold-soft: #fff3c4;
   --magenta: #e91e8c;
@@ -31,10 +31,10 @@
   --danger: #be123c;
   --live: #e11d48;
   --live-bg: #fff1f2;
-  --shadow: 0 18px 40px rgba(26, 11, 46, 0.1);
+  --shadow: 0 18px 40px rgba(64, 24, 20, 0.1);
   --sidebar-bg: rgba(255, 255, 255, 0.78);
   --chart-bg: rgba(255, 255, 255, 0.88);
-  --glow: rgba(230, 168, 0, 0.18);
+  --glow: rgba(245, 113, 108, 0.18);
   color-scheme: light;
   --font: 'Outfit', 'Pretendard', sans-serif;
   --font-display: var(--font);

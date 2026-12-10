@@ -1,7 +1,8 @@
 .app-shell {
   position: relative;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  /* 고른 카드 오른쪽 위 묶음 버튼이 묶음 안에서도 뱃지와 겹치지 않는 폭 */
+  grid-template-columns: 304px minmax(0, 1fr);
   min-height: 100%;
   height: 100%;
   overflow: hidden;
@@ -258,6 +259,15 @@
   overflow: auto;
 }
 
+/*
+ * 끄는 동안은 사이드바 배경 흐림(backdrop-filter)을 끈다. 흐림이 켜져 있으면 떠 있는 카드 · 묶음이 움직일 때마다
+ * 사이드바 전체 흐림을 다시 계산해 묶음처럼 큰 것을 끌 때 버벅인다. 대신 같은 색의 불투명 배경을 쓴다.
+ */
+.sidebar:has(.chart-list.is-reordering) {
+  backdrop-filter: none;
+  background: linear-gradient(var(--sidebar-bg), var(--sidebar-bg)), var(--bg1);
+}
+
 .sidebar-head {
   padding: 4px 8px 8px;
   display: flex;
@@ -314,9 +324,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  width: 64px;
-  height: 32px;
-  padding: 0 7px;
+  width: 70px;
+  height: 34px;
+  padding: 0 6px;
   border: 1px solid var(--border);
   background: var(--panel-soft);
   border-radius: 999px;
@@ -335,10 +345,10 @@
 
 .theme-toggle-knob {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  height: 24px;
+  top: 2px;
+  left: 2px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
@@ -346,14 +356,14 @@
 }
 
 .theme-toggle.is-dark .theme-toggle-knob {
-  transform: translateX(32px);
+  transform: translateX(36px);
 }
 
 .theme-toggle-icon {
   position: relative;
   display: inline-flex;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   color: var(--muted);
   transition: color 160ms ease;
 }
@@ -512,12 +522,13 @@
 }
 
 .chart-list {
+  /* 끄는 카드 · 묶음이 이 목록 기준으로 떠서 움직인다 */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  /* Sidebar.tsx useListReorder의 간격과 같게 */
   gap: 14px;
 }
 
@@ -529,25 +540,69 @@
 
 .chart-list.is-reordering {
   user-select: none;
+  cursor: grabbing;
 }
 
-.chart-list > li.is-shifting {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+/* 손잡이는 터치로 끌어도 화면이 스크롤되지 않게 */
+.order-handle,
+.chart-group-head {
+  touch-action: none;
 }
 
-.chart-list > li.is-lifted {
+/* 끄는 동안 원래 자리: 점선 빈 칸 (묶음은 제목 줄 높이로 줄어든다) */
+.chart-list li.is-drag-placeholder {
   position: relative;
-  z-index: 4;
 }
 
-.chart-list > li.is-lifted .chart-item {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+.chart-list li.is-drag-placeholder > * {
+  visibility: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chart-list > li.is-shifting {
-    transition: none;
-  }
+.chart-list li.is-drag-placeholder::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  pointer-events: none;
+}
+
+.chart-list li.chart-group.is-drag-placeholder {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.chart-list li.chart-group.is-drag-placeholder::after {
+  border-radius: 20px;
+}
+
+/* 끄는 동안 포인터를 따라 떠 있는 카드 · 묶음 */
+.chart-drag-overlay {
+  cursor: grabbing;
+}
+
+.chart-drag-overlay .chart-item {
+  border-color: var(--accent);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 20px 44px rgba(0, 0, 0, 0.32);
+}
+
+.chart-drag-overlay .chart-group.is-overlay {
+  border-color: var(--accent);
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+}
+
+.chart-group-count {
+  margin-left: auto;
+  padding-right: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .chart-item {
@@ -765,6 +820,341 @@
   position: absolute;
   right: 10px;
   bottom: 10px;
+}
+
+/* ── 사이드바 차트 묶음 (미션곡 · 사설 단위인정 등) ── */
+.chart-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 8px 10px;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+/* 끌고 있는 카드가 들어갈 묶음 */
+.chart-group.is-drop-over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* 접힌 묶음 안에 고른 차트가 있으면 제목 줄 왼쪽에 노란 줄 */
+.chart-group.has-active .chart-group-head {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.chart-group-empty {
+  margin: 0;
+  padding: 14px 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.chart-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px 0 0;
+}
+
+.chart-group-head .order-handle {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+/* 제목 줄 전체가 끌기 손잡이 (버튼 · 이름 칸 제외) */
+.chart-group-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.chart-group-head:active {
+  cursor: grabbing;
+}
+
+.chart-group-head:hover .chart-group-grip {
+  color: var(--ink);
+}
+
+.chart-group-edit {
+  width: 24px;
+  height: 24px;
+}
+
+.chart-group-edit svg {
+  width: 13px;
+  height: 13px;
+}
+
+.chart-group-edit:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.chart-group-fold {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.chart-group-fold svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 160ms ease;
+}
+
+.chart-group-fold.is-collapsed svg {
+  transform: rotate(-90deg);
+}
+
+.chart-group-fold:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.chart-group-name {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-group-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 1rem;
+  font-weight: 800;
+  outline: none;
+}
+
+.chart-group-delete {
+  width: 24px;
+  height: 24px;
+}
+
+.chart-group-delete svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 끌어서 묶음 제목 위에 머무는 동안: 0.8초 동안 차오르는 막대, 다 차면 묶음이 열린다 */
+.chart-group-head {
+  position: relative;
+  border-radius: 10px;
+}
+
+/* 0.8초 게이지: 제목 줄 바로 아래에 떠서 (자리를 밀지 않게) 차오른다 */
+.chart-group-gauge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.chart-group-gauge-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.chart-group-gauge-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: chart-group-arm 800ms linear forwards;
+}
+
+.chart-group-gauge.is-full .chart-group-gauge-fill {
+  animation: none;
+  transform: none;
+}
+
+.chart-group-gauge-label {
+  flex: 0 0 auto;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.chart-group-gauge.is-full {
+  background: var(--accent);
+}
+
+.chart-group-gauge.is-full .chart-group-gauge-track {
+  background: color-mix(in srgb, #fff 35%, transparent);
+}
+
+.chart-group-gauge.is-full .chart-group-gauge-fill {
+  background: #fff;
+}
+
+.chart-group-gauge.is-full .chart-group-gauge-label {
+  color: #fff;
+}
+
+@keyframes chart-group-arm {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.chart-group.is-drop-armed > .chart-group-head {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.chart-group.is-drop-armed {
+  border-color: var(--accent);
+  border-style: dashed;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.chart-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  /* .chart-list gap과 같게 (끌어서 옮길 때 자리가 맞게) */
+  gap: 14px;
+}
+
+.chart-group-list .chart-empty {
+  padding: 4px 8px 6px;
+  font-size: 0.78rem;
+}
+
+/* 고른 차트 오른쪽 위: 묶음 고르기 */
+.chart-group-pick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.chart-group-pick:hover:not(:disabled),
+.chart-group-pick[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.chart-group-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.chart-group-menu {
+  position: absolute;
+  top: 42px;
+  right: 10px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.chart-group-menu-title {
+  margin: 2px 8px 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.chart-group-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-group-menu button:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.chart-group-menu button.is-current {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.chart-group-menu button.is-current::after {
+  content: ' ✓';
+}
+
+.chart-group-menu .chart-group-menu-new {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 
@@ -2776,6 +3166,48 @@ button.seed-face {
   color: color-mix(in srgb, var(--btn-8) 70%, var(--ink));
 }
 
+/*
+ * 라이트 모드: 버튼 칩(4B · 5B · 6B · 8B)을 사이드바 뱃지처럼 버튼 색 바탕으로 맞춘다.
+ * 흐린 글자 대신 옅은 버튼 색 바탕 + 진한 글자, 고른 칩은 꽉 찬 색 + 바깥 테두리.
+ */
+[data-theme='light'] .filter-chip[data-button='4B']:not(.active),
+[data-theme='light'] .mode-chip[data-button='4B']:not(.active) {
+  border-color: var(--btn-4);
+  background: color-mix(in srgb, var(--btn-4) 26%, var(--panel));
+  color: var(--btn-4-ink);
+}
+
+[data-theme='light'] .filter-chip[data-button='5B']:not(.active),
+[data-theme='light'] .mode-chip[data-button='5B']:not(.active) {
+  border-color: var(--btn-5);
+  background: color-mix(in srgb, var(--btn-5) 26%, var(--panel));
+  color: var(--btn-5-ink);
+}
+
+[data-theme='light'] .filter-chip[data-button='6B']:not(.active),
+[data-theme='light'] .mode-chip[data-button='6B']:not(.active) {
+  border-color: var(--btn-6);
+  background: color-mix(in srgb, var(--btn-6) 26%, var(--panel));
+  color: var(--btn-6-ink);
+}
+
+[data-theme='light'] .filter-chip[data-button='8B']:not(.active),
+[data-theme='light'] .mode-chip[data-button='8B']:not(.active) {
+  border-color: var(--btn-8);
+  background: color-mix(in srgb, var(--btn-8) 26%, var(--panel));
+  color: var(--btn-8-ink);
+}
+
+[data-theme='light'] .filter-chip[data-button].active,
+[data-theme='light'] .mode-chip[data-button].active {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+[data-theme='light'] .filter-chip[data-button]:hover:not(.active),
+[data-theme='light'] .mode-chip[data-button]:hover:not(.active) {
+  filter: brightness(0.96);
+}
+
 .mode-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3750,7 +4182,7 @@ a:focus-visible {
   cursor: default;
 }
 
-/* 차트 추가는 예전 노란 버튼처럼 눈에 띄게 */
+/* 차트 추가는 눈에 띄게: 다크는 노란 버튼, 라이트는 대표색(코랄) 버튼 */
 .sidebar-icon-btn.is-primary {
   --icon-plus-ink: var(--gold);
   border-color: transparent;
@@ -3761,6 +4193,34 @@ a:focus-visible {
 .sidebar-icon-btn.is-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--gold) 85%, white);
   border-color: transparent;
+}
+
+[data-theme='light'] .sidebar-icon-btn.is-primary {
+  --icon-plus-ink: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+[data-theme='light'] .sidebar-icon-btn.is-primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+/* 글자가 붙은 넓은 버튼 (설정 · 차트 추가 · 묶음 추가). 좁은 사이드바에서도 글자가 잘리지 않게 */
+.sidebar-icon-btn.is-wide {
+  grid-column: span 2;
+  gap: 5px;
+  padding: 0 6px;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.sidebar-icon-btn.is-wide svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
 }
 
 .sidebar-icon-btn.update-check.is-busy svg {
@@ -3936,10 +4396,47 @@ a:focus-visible {
   letter-spacing: -0.01em;
 }
 
-.play-history-sorts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* DASHBOARD 칸 이름 정렬 버튼 (Rating · 시간): 누를 수 있는 게 보이게 테두리 있는 알약 모양 */
+.play-history-sort {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  padding: 3px 9px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.play-history-sort:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.play-history-sort.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg0);
+}
+
+.play-history-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.play-history-sort-arrow {
+  min-width: 0.7em;
+  opacity: 0.6;
+}
+
+.play-history-sort.is-active .play-history-sort-arrow {
+  opacity: 1;
 }
 
 .play-history-stats {
@@ -3978,8 +4475,8 @@ a:focus-visible {
 .play-history-row {
   /* 테두리는 HR 카드에만 (나머지는 바탕만) */
   display: grid;
-  /* index · rating · HR과의 차 · ★ · PP/MC · 상승/하락 · 시간 · 삭제 */
-  /* RATING만 남는 폭을 다 쓰고, 나머지 다섯 칸(HR 차 · ★ · PP·MC · FORM · 시간)은 같은 폭 */
+  /* index · rating · 시간 · HR과의 차 · ★ · PP/MC · 상승/하락 · 삭제 */
+  /* RATING만 남는 폭을 다 쓰고, 나머지 다섯 칸(시간 · HR 차 · ★ · PP·MC · FORM)은 같은 폭 */
   --ph-idx: 32px;
   --ph-rating: minmax(160px, 1fr);
   --ph-col: minmax(64px, 96px);
@@ -4308,6 +4805,10 @@ a:focus-visible {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.sidebar-icon-grid.is-sidebar {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .sidebar-icon-grid.is-single {

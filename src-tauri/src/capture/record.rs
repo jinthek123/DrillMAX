@@ -15,6 +15,11 @@ pub const VERSUS_NO_ROUND_MESSAGE: &str = "버서스 결과에서 내 기록이 
 /// 버서스 결과(ROI9)인데 내 기록이 있는 라운드를 하나도 다 읽지 못했다.
 pub const VERSUS_FAILED_MESSAGE: &str = "버서스 결과 화면이지만 라운드를 읽지 못했습니다";
 
+/// 게임 화면(버튼은 읽힘)인데 제목 글자가 곡 목록 어느 곡에도 붙지 않을 때. 보통 앱 곡 목록에 없는 새 곡이다.
+pub fn unknown_title_message(ocr: &str) -> String {
+    format!("곡 목록에서 '{ocr}'을(를) 찾지 못해 등록하지 않았습니다. 새 곡이면 '최신 서열표 상수 불러오기'로 곡 목록을 받은 뒤 다시 캡쳐해 주세요")
+}
+
 /// Rate가 0.00%면 플레이 기록이 없는 패턴이므로 저장하지 않는다.
 pub(crate) fn has_record(rate_hundredths: Option<u32>) -> bool {
     rate_hundredths != Some(0)
@@ -55,7 +60,19 @@ pub enum Outcome {
     Versus { records: Vec<Roi1Values>, failed: Vec<u32> },
     NoRecord,
     RandomSelect,
+    /// 제목만 곡 목록에서 못 찾음 (새 곡일 수 있음). 제목 OCR 원문.
+    UnknownTitle(String),
     Failed,
+}
+
+/// 버튼은 읽혔고(게임 화면) 제목 글자도 읽혔는데 곡 목록에 붙지 않았으면 그 글자.
+/// 제목을 못 찾으면 뒤 칸은 읽지 않으므로 난이도·레이트는 보지 않는다.
+fn unknown_title(values: &Roi1Values) -> Option<String> {
+    if values.button.is_none() || values.title_score.is_some_and(|s| s >= recognize::RECORD_MIN_TITLE_SCORE) {
+        return None;
+    }
+    let ocr = values.title_ocr.as_deref()?.trim();
+    (ocr.chars().filter(|c| c.is_alphanumeric()).count() >= 3).then(|| ocr.to_string())
 }
 
 pub(crate) fn finalize_values(values: Roi1Values) -> Outcome {
@@ -67,7 +84,7 @@ pub(crate) fn finalize_values(values: Roi1Values) -> Outcome {
         return Outcome::RandomSelect;
     }
     if recognition_failed(&values) {
-        return Outcome::Failed;
+        return unknown_title(&values).map_or(Outcome::Failed, Outcome::UnknownTitle);
     }
     if !has_record(values.rate) {
         return Outcome::NoRecord;
@@ -107,29 +124,37 @@ pub fn process_roi2(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, Stri
 
 /// Insert 등록. 분석(Home)과 같은 화면 판별(Type1~6)을 쓰고, 결과를 등록용 값으로 바꾼다.
 pub fn process_capture(engine: &Engine, screen: &RgbaImage) -> Result<Outcome, String> {
+    process_capture_kind(engine, screen).1
+}
+
+/// `process_capture`와 같고, 판별한 화면 유형도 돌려준다 (회귀 샘플 폴더용). 화면 비율이 안 맞으면 유형 없음.
+pub(crate) fn process_capture_kind(engine: &Engine, screen: &RgbaImage) -> (Option<ScreenKind>, Result<Outcome, String>) {
     let normalized = roi::normalize_screen(screen);
     let screen: &RgbaImage = &normalized;
     let kind = classify_screen(engine, screen);
-    if kind == ScreenKind::FreestyleResult && recognize::is_point_only_result(engine, screen) {
-        return Ok(Outcome::Failed);
-    }
-    if let ScreenKind::VersusResult(layout) = kind {
-        return Ok(versus_outcome(engine, screen, layout));
-    }
-    let values = if kind == ScreenKind::OpenMatchLobby {
-        match analyze_roi3(engine, screen) {
-            Ok(fields) => roi3_values(engine, &fields),
-            Err(_) => return Ok(Outcome::Failed),
+    let outcome = (|| {
+        if kind == ScreenKind::FreestyleResult && recognize::is_point_only_result(engine, screen) {
+            return Ok(Outcome::Failed);
         }
-    } else {
-        let spec = kind.read_spec();
-        let frame = match roi::extract(screen, spec.fields) {
-            Ok(frame) => frame,
-            Err(roi::RoiError::UnsupportedAspect { .. }) => return Ok(Outcome::Failed),
+        if let ScreenKind::VersusResult(layout) = kind {
+            return Ok(versus_outcome(engine, screen, layout));
+        }
+        let values = if kind == ScreenKind::OpenMatchLobby {
+            match analyze_roi3(engine, screen) {
+                Ok(fields) => roi3_values(engine, &fields),
+                Err(_) => return Ok(Outcome::Failed),
+            }
+        } else {
+            let spec = kind.read_spec();
+            let frame = match roi::extract(screen, spec.fields) {
+                Ok(frame) => frame,
+                Err(roi::RoiError::UnsupportedAspect { .. }) => return Ok(Outcome::Failed),
+            };
+            (spec.read)(engine, &frame, Some(screen))
         };
-        (spec.read)(engine, &frame, Some(screen))
-    };
-    Ok(finalize_values(values))
+        Ok(finalize_values(values))
+    })();
+    (Some(kind), outcome)
 }
 
 /// 버서스 결과(ROI9) 등록: 내 점수(GEAR L·C 왼쪽, R 오른쪽)가 있는 라운드마다 기록 한 건.
@@ -220,8 +245,12 @@ pub(crate) fn roi3_values(engine: &Engine, fields: &[AnalyzeField]) -> Roi1Value
         difficulty: value("difficulty").and_then(|d| {
             roi::DIFFICULTY_LABELS.iter().copied().find(|label| *label == d)
         }),
+        // 곡 목록에서 못 찾은 제목은 OCR 원문을 남겨 '새 곡' 안내에 쓴다.
+        title_ocr: title_score
+            .is_none()
+            .then(|| fields.iter().find(|f| f.name == "title").and_then(|f| f.note.clone()))
+            .flatten(),
         title,
-        title_ocr: None,
         title_score,
         rate,
         combo: rate.map(|r| roi::combo_mark(r, || max_combo)),

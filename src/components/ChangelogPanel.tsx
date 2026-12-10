@@ -6,6 +6,7 @@ import {
   CaptureCardDemo,
   CaptureToolbarDemo,
   ChartItemDemo,
+  ChartGroupDemo,
   GearSwitchDemo,
   JacketDemo,
   KpiDemo,
@@ -47,6 +48,7 @@ const DEMOS: Record<string, () => ReactNode> = {
   setup: () => <SetupDemo />,
   'sidebar-icons': () => <SidebarIconsDemo />,
   'chart-item': () => <ChartItemDemo />,
+  'chart-group': () => <ChartGroupDemo />,
   record: () => <RecordDemo />,
 }
 

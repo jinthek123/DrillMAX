@@ -5,7 +5,15 @@ use drillmax_lib::recognize::Engine;
 use drillmax_lib::roi;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let engine = Engine::load(&capture::ocr_models_dir()?)?;
+    // SONGS=<songs.json>: 곡 목록 바꿔 보기, MODELS=<ocr-models 폴더>: 모델 바꿔 보기
+    if let Ok(songs) = std::env::var("SONGS") {
+        drillmax_lib::catalog::set_songs_override(Some(songs.into()));
+    }
+    let models = match std::env::var("MODELS") {
+        Ok(dir) => dir.into(),
+        Err(_) => capture::ocr_models_dir()?,
+    };
+    let engine = Engine::load(&models)?;
     // 기어 위치 GEAR=L|C|R (기본 L)
     if let Some(gear) = std::env::var("GEAR").ok().as_deref().and_then(capture::Gear::parse) {
         capture::set_gear(gear);

@@ -36,6 +36,7 @@ import { useRecordFile } from './hooks/useRecordFile'
 import { useSongCatalog } from './hooks/useSongCatalog'
 import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
 import './App.css'
+import type { ChartGroup } from './types'
 
 const LAST_TAB_KEY = 'drillmax-last-tab'
 const TAB_IDS: AppTabId[] = ['chart', 'capture', 'ai', 'info', 'changelog']
@@ -51,6 +52,9 @@ function loadLastTab(): AppTabId {
   }
 }
 
+/** 묶음이 없을 때도 같은 배열 (사이드바 계산을 다시 하지 않게) */
+const NO_GROUPS: ChartGroup[] = []
+
 export default function App() {
   const {
     data,
@@ -61,7 +65,12 @@ export default function App() {
     highest,
     addChart,
     deleteChart,
-    reorderCharts,
+    arrangeCharts,
+    addGroup,
+    renameGroup,
+    toggleGroup,
+    deleteGroup,
+    setChartGroup,
     addPlay,
     addJudgedPlays,
     acceptCaptureAchievement,
@@ -364,7 +373,15 @@ export default function App() {
         onSelect={setSelectedId}
         onAdd={() => setAddOpen(true)}
         onDelete={deleteChart}
-        onReorder={reorderCharts}
+        onArrange={arrangeCharts}
+        groups={data.groups ?? NO_GROUPS}
+        groupActions={{
+          add: addGroup,
+          rename: renameGroup,
+          toggle: toggleGroup,
+          remove: deleteGroup,
+          assign: setChartGroup,
+        }}
         onOpenApiSettings={() => setApiSetupOpen(true)}
         theme={settings.theme}
         onThemeChange={setTheme}

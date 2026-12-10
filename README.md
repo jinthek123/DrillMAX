@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.8-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.9-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -61,8 +61,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.8">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.8-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.9">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.9-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -71,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.8_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.9_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -139,7 +139,7 @@
 
 - 노란 수평선은 HR, 노란 별은 그 플레이가 당시 최고기록이었던 순간
 - 플레이 추가(직접 입력), 기록 옆 휴지통으로 삭제
-- **DASHBOARD**: 최근 · 오래된 · Rating 순 정렬, COUNT · AVG. · HR · Stars · LAST 5 · STD, 기록마다 HR 차 · ★ · PP · MC · FORM(3연속 상승 ↗ · 하락 ↘). 누르면 그래프에서 그 플레이를 짚어 줌
+- **DASHBOARD**: 칸 이름(Rating · 시간)을 눌러 정렬, COUNT · AVG. · HR · Stars · LAST 5 · STD, 기록마다 HR 차 · ★ · PP · MC · FORM(3연속 상승 ↗ · 하락 ↘). 누르면 그래프에서 그 플레이를 짚어 줌
 - 채보당 최근 50판 보관
 - **로그 가져오기**: V-ARCHIVE 로그 텍스트를 붙여 넣어 과거 플레이 보완
 - **기록 가져오기**: 저장해 둔 `drillMax.json`을 불러오기

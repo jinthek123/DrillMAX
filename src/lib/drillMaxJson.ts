@@ -2,6 +2,7 @@ import type {
   AppData,
   ButtonMode,
   Chart,
+  ChartGroup,
   DailyBest,
   Difficulty,
   Play,
@@ -84,6 +85,8 @@ export interface RecordChart {
   judge?: JudgedMode
   /** 1.4.5까지의 이름 (1 하판 · 2 맥저). 읽기만 한다 */
   judgement?: number
+  /** 사이드바 묶음 id (groups) */
+  groupId?: string
 }
 
 export interface RecordPlay {
@@ -109,8 +112,24 @@ export interface RecordFile {
   updatedAt: string
   nickname?: string
   suppressedKeys?: string[]
+  /** 사이드바 차트 묶음 (미션곡 · 사설 단위인정 등) */
+  groups?: ChartGroup[]
   charts: RecordChart[]
   plays: RecordPlay[]
+}
+
+/** 저장된 묶음 목록을 읽는다 (모양이 맞는 것만) */
+function readGroups(value: unknown): ChartGroup[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const out: ChartGroup[] = []
+  for (const g of value) {
+    if (!g || typeof g.id !== 'string' || typeof g.name !== 'string') continue
+    const group: ChartGroup = { id: g.id, name: g.name }
+    if (g.collapsed === true) group.collapsed = true
+    if (typeof g.order === 'number' && Number.isFinite(g.order)) group.order = g.order
+    out.push(group)
+  }
+  return out
 }
 
 const BUTTONS: ButtonMode[] = ['4B', '5B', '6B', '8B']
@@ -162,6 +181,7 @@ export function toRecordFile(
     if (typeof chart.order === 'number') row.order = chart.order
     if (typeof chart.archiveBest === 'number') row.archiveBest = round2(chart.archiveBest)
     if (chart.judge) row.judge = chart.judge
+    if (chart.groupId) row.groupId = chart.groupId
     return row
   })
   const judgeOf = new Map(
@@ -200,6 +220,7 @@ export function toRecordFile(
       data.suppressedKeys && data.suppressedKeys.length > 0
         ? data.suppressedKeys
         : undefined,
+    groups: data.groups && data.groups.length > 0 ? data.groups : undefined,
     charts,
     plays,
   }
@@ -344,6 +365,7 @@ export function fromRecordFile(file: RecordFile): AppData {
       floorName: row.floorName || undefined,
       archiveBest: typeof row.archiveBest === 'number' ? row.archiveBest : undefined,
       judge: judgedMode(row.judge ?? row.judgement),
+      groupId: typeof row.groupId === 'string' ? row.groupId : undefined,
     })
   }
   const chartById = new Map(charts.map((chart) => [chart.id, chart]))
@@ -393,6 +415,7 @@ export function fromRecordFile(file: RecordFile): AppData {
     plays,
     dailyBests: [],
     suppressedKeys: Array.isArray(file.suppressedKeys) ? file.suppressedKeys : undefined,
+    groups: readGroups(file.groups),
   }
 }
 
@@ -421,6 +444,7 @@ export function parsePersistedJson(raw: string): AppData {
     suppressedKeys: Array.isArray(legacy.suppressedKeys)
       ? legacy.suppressedKeys
       : undefined,
+    groups: readGroups(legacy.groups),
   }
 }
 

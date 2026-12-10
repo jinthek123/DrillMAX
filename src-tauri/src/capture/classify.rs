@@ -73,10 +73,11 @@ impl ScreenKind {
     }
 }
 
-/// 화면 유형 판별.
-/// 1. 왼쪽 위 `FREESTYLE` 글자 → Type1, `FREE MATCH` 뱃지 글자 → Type3,
-///    `N BUTTON TUNES` → Type2 (바로 확정).
-/// 2. 아니면 기존 순서: Type3(원형 F) → Type6 → Type4 → Type5 → Type2 → Type1.
+/// 화면 유형 판별. 색 신호(거의 공짜)로 후보를 먼저 좁히고, OCR은 결과가 갈리는 칸만 한 번씩 읽는다.
+/// 예전 판별(헤더 글자 → Type3 F → Type6 → Type4 → Type5 → Type2 → Type1)과 결과가 같다.
+/// - 같은 칸을 두 번 읽던 것(`N BUTTON TUNES`, Type5 SCORE)은 한 번만 읽는다(같은 화면이면 OCR 결과도 같다).
+/// - 원형 F(색)가 보이면 헤더 글자 확인 뒤 바로 Type3으로 정한다(예전엔 결과창 칸까지 다 읽었다).
+/// - 앞 유형이 이미 정해지면 뒤 유형 칸(Type4·결과창 SCORE)은 읽지 않는다.
 pub(crate) fn classify_screen(engine: &Engine, screen: &RgbaImage) -> ScreenKind {
     // 라운드 결과(ROUND N 빨간 띠)는 색만 먼저 보므로 거의 공짜다. 패널 자리는 기어 C면 왼쪽, 아니면 가운데.
     // 버서스 최종 결과(RESULT 3줄)도 줄 1 `ROUND 1` 띠 색을 먼저 본다.
@@ -87,47 +88,45 @@ pub(crate) fn classify_screen(engine: &Engine, screen: &RgbaImage) -> ScreenKind
     if recognize::looks_like_round_result(engine, screen, gear == Gear::Center) {
         return ScreenKind::RoundResult(gear);
     }
+    // 색 신호: Open Match 로비의 원형 F.
+    let free_match = recognize::looks_like_free_match(screen);
     if recognize::has_freestyle_header(engine, screen) {
         return ScreenKind::FreestyleSelect;
     }
+    // 왼쪽 위 `N BUTTON TUNES`는 Freestyle 결과창에만 있다 (Free Match 결과는 `4B TUNES` 형식).
+    // 판정 상세가 열려 왼쪽 칸 숫자·마우스 커서가 Type4·Type3처럼 보여도 이 글자가 있으면 결과창이다.
+    // 단 `FREE MATCH` 글자가 함께 읽히면 예전처럼 Type3이 먼저다.
+    // 원형 F(색)가 보이면 여기서 Type3으로 정해, 뒤 결과창 칸(Type6·4·5·SCORE)은 읽지 않는다.
     if recognize::has_free_match_text(engine, screen) {
         return ScreenKind::OpenMatchLobby;
     }
-    // 왼쪽 위 `N BUTTON TUNES`는 Freestyle 결과창에만 있다 (Free Match 결과는 `4B TUNES` 형식).
     if recognize::has_freestyle_button_header(engine, screen) {
         return ScreenKind::FreestyleResult;
     }
-    let mut free_match = recognize::looks_like_free_match(screen);
+    if free_match {
+        return ScreenKind::OpenMatchLobby;
+    }
     // 2인 결과창도 ROI4 SCORE 칸에 숫자가 걸리므로 type4보다 먼저 본다.
-    let two_player = !free_match && recognize::looks_like_type6(engine, screen);
+    if recognize::looks_like_type6(engine, screen) {
+        return ScreenKind::FreeMatchTwoPlayer;
+    }
     // RIGHT-GEAR를 켠 사용자의 Free Match 결과(혼자·3인 이상)는 보통 Type5(내 기록 오른쪽)다.
-    // 그때는 Type5를 먼저 보고, 맞으면 Type4 칸 읽기를 건너뛴다. 아니면 예전처럼 Type4 → Type5.
-    if !free_match && !two_player && two_player_right() && recognize::looks_like_type5(engine, screen) {
+    // 그때는 Type5를 먼저 보고, 맞으면 Type4 칸 읽기를 건너뛴다. 아니면 Type4 → Type5.
+    let right_first = two_player_right();
+    if right_first && recognize::looks_like_type5(engine, screen) {
         return ScreenKind::FreeMatchRight;
     }
-    let mut free_match_left = recognize::looks_like_type4(engine, screen);
-    let result_screen = recognize::looks_like_result_screen(engine, screen);
-    // 판정 상세(JUDGEMENT DETAILS)가 열린 Freestyle 결과창은 왼쪽 칸 숫자가 Type4 점수처럼,
-    // 마우스 커서가 Type3 `F` 표시처럼 보일 수 있다. 결과창 점수와 `N BUTTON TUNES`가 함께 있으면 결과창.
-    if (free_match || free_match_left)
-        && result_screen
-        && recognize::has_freestyle_button_header(engine, screen)
-    {
-        free_match = false;
-        free_match_left = false;
+    if recognize::looks_like_type4(engine, screen) {
+        return ScreenKind::FreeMatchLeft;
     }
-    if free_match {
-        ScreenKind::OpenMatchLobby
-    } else if two_player {
-        ScreenKind::FreeMatchTwoPlayer
-    } else if free_match_left {
-        ScreenKind::FreeMatchLeft
-    // 내 기록이 오른쪽인 결과창. 앞의 유형이 아닐 때만 OCR 한 번을 더 쓴다.
-    } else if recognize::looks_like_type5(engine, screen) {
-        ScreenKind::FreeMatchRight
-    } else if result_screen {
+    // 내 기록이 오른쪽인 결과창. 위에서 이미 읽었으면 다시 읽지 않는다.
+    if !right_first && recognize::looks_like_type5(engine, screen) {
+        return ScreenKind::FreeMatchRight;
+    }
+    if recognize::looks_like_result_screen(engine, screen) {
         ScreenKind::FreestyleResult
     } else {
         ScreenKind::FreestyleSelect
     }
 }
+

@@ -14,6 +14,9 @@ pub const FUZZY_MIN_SCORE: f32 = 0.78;
 const PARTIAL_MIN_LEN: usize = 6;
 const PARTIAL_MIN_SCORE: f32 = 0.68;
 const PARTIAL_MIN_MARGIN: f32 = 0.10;
+/// 제목 ⊂ OCR(흘러가는 긴 제목이 겹쳐 읽힘)은 칸을 넘치는 긴 제목에서만 생긴다. 짧은 제목은 이 길로 붙이지 않는다
+/// (`Code:limette` 안의 `limette`를 `Tell Me`로 보던 것: 곡 목록에 없는 새 곡이 짧은 곡으로 기록됨).
+const PARTIAL_CONTAINED_MIN_LEN: usize = 12;
 /// 문장부호·공백을 뺀 글자가 정확히 같을 때(`SAVE` ↔ `S.A.V.E`).
 const FOLDED_EXACT_SCORE: f32 = 0.95;
 /// OCR이 앞부분만 읽고 특수문자 뒤를 놓친 경우(`ALTER/` ↔ `ALTER/ƏgØ`).
@@ -381,15 +384,17 @@ impl TitleCatalog {
             }
             let mut score = 0.0_f32;
             // 제목 ⊂ OCR: 겹쳐 읽힌 긴 문자열 안에서 제목을 찾는다. 너무 짧은 제목(`L`, `A.I`)은 제외.
-            if t.len() >= PARTIAL_MIN_LEN
+            if t.len() >= PARTIAL_CONTAINED_MIN_LEN
                 && t.len() as f32 >= 0.35 * q.len() as f32
                 && q.len() as f32 >= 0.6 * t.len() as f32
             {
                 score = score.max(1.0 - semi_global_distance(t, &q) as f32 / t.len() as f32);
             }
-            // OCR ⊂ 제목: 앞부분·일부만 읽힌 경우.
+            // OCR ⊂ 제목: 앞부분만 읽힌 경우(칸 끝에서 잘림). 잘림은 뒤에서만 생기므로 제목 앞부분과 맞춰 본다
+            // (제목 한가운데 글자와 비슷하다고 그 곡으로 보지 않는다: `Mastar` → `!!New Game Start!!`).
             if t.len() >= q.len() && q.len() as f32 >= 0.3 * t.len() as f32 {
-                score = score.max(1.0 - semi_global_distance(&q, t) as f32 / q.len() as f32);
+                let head = &t[..t.len().min(q.len() + 2)];
+                score = score.max(1.0 - semi_global_distance(&q, head) as f32 / q.len() as f32);
             }
             if score > best {
                 second = best;

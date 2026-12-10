@@ -76,3 +76,43 @@ export function GearIcon() {
     </svg>
   )
 }
+
+/** 폴더 + : 빈 묶음 추가 */
+export function FolderAddIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M3 7a2.2 2.2 0 0 1 2.2-2.2h3.9l2 2.1h7.7A2.2 2.2 0 0 1 21 9.1v8.7a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 17.8Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M12 10.6v6M9 13.6h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** 연필: 묶음 이름 바꾸기 */
+export function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M15.9 3.6a2 2 0 0 1 2.8 0l1.7 1.7a2 2 0 0 1 0 2.8L9.2 19.3 4 20l.7-5.2Zm-9.3 12.1-.3 2 2-.3 9-9-1.7-1.7Z"
+      />
+    </svg>
+  )
+}
+
+/** 폴더: 차트 묶음에 넣기 · 빼기 */
+export function FolderIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"
+      />
+    </svg>
+  )
+}

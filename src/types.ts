@@ -26,6 +26,18 @@ export interface Chart {
    * 같은 곡·버튼·난이도라도 판정 모드마다 따로 차트(그래프)를 둔다. 서열표·V-Archive와 무관하다.
    */
   judge?: JudgedMode
+  /** 사이드바 묶음 (미션곡 · 사설 단위인정 등). 없으면 묶음 밖 */
+  groupId?: string
+}
+
+/** 사이드바에서 차트를 묶어 관리하는 묶음. 차트 순서는 차트의 order를 따른다. */
+export interface ChartGroup {
+  id: string
+  name: string
+  /** 접어 두었는지 */
+  collapsed?: boolean
+  /** 차트 order와 같은 줄의 자리. 안에 차트가 있으면 첫 차트 자리를 따르고, 빈 묶음은 이 값으로 놓인다 */
+  order?: number
 }
 
 export interface Play {
@@ -84,6 +96,8 @@ export interface AppData {
    * LIVE 스냅샷/이벤트가 같은 기록을 다시 넣지 못하게 함.
    */
   suppressedKeys?: string[]
+  /** 사이드바 차트 묶음 */
+  groups?: ChartGroup[]
 }
 
 export interface ParsedLogPlay {

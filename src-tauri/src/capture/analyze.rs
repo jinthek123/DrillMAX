@@ -132,19 +132,7 @@ pub(crate) fn analyze_roi3(engine: &Engine, screen: &RgbaImage) -> Result<Vec<An
                     ));
                     continue;
                 }
-                // 학습한 제목 분류 모델이 확신하면 OCR을 건너뛴다.
-                if let Some((title, p)) = recognize::roi3_title_by_model(engine, screen)
-                    .filter(|(_, p)| *p >= recognize::TITLE_MODEL_MIN_PROB)
-                {
-                    title_for_composer = Some(title.clone());
-                    fields.push(analyze_field(
-                        "title",
-                        Some(title),
-                        Some(p),
-                        Some(format!("제목 분류 모델 {:.1}%", p * 100.0)),
-                    ));
-                    continue;
-                }
+                // 제목 분류 모델은 read_title 안에서 OCR로 한 번 더 확인한 뒤에만 쓴다 (새 곡 오인식 방지).
                 let (title, ocr, score) =
                     recognize::read_title_debug(engine, &crop.raw, Some(screen));
                 title_for_composer = title.clone();
