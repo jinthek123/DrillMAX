@@ -36,7 +36,7 @@ import { useRecordFile } from './hooks/useRecordFile'
 import { useSongCatalog } from './hooks/useSongCatalog'
 import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
 import './App.css'
-import type { ChartGroup } from './types'
+import type { Chart, ChartGroup } from './types'
 
 const LAST_TAB_KEY = 'drillmax-last-tab'
 const TAB_IDS: AppTabId[] = ['chart', 'capture', 'ai', 'info', 'changelog']
@@ -107,6 +107,18 @@ export default function App() {
     completeApiSetup,
   } = useAppSettings()
 
+  /** 행이봇 탭에서 검색으로 고른, 등록하지 않은 채보 (저장하지 않는다) */
+  const [guestChart, setGuestChart] = useState<Chart | null>(null)
+  /** 등록된 차트를 고르면 검색으로 올린 미등록 곡은 내린다 */
+  const selectChart = useCallback(
+    (id: string) => {
+      setGuestChart(null)
+      setSelectedId(id)
+    },
+    [setSelectedId],
+  )
+  // 차트 추가 · 캡쳐 등으로 고른 차트가 바뀔 때도 내린다
+  useEffect(() => setGuestChart(null), [selectedId])
   const [addOpen, setAddOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [recording, setRecording] = useState(false)
@@ -370,7 +382,7 @@ export default function App() {
         charts={sortedCharts}
         songIndex={songIndex}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={selectChart}
         onAdd={() => setAddOpen(true)}
         onDelete={deleteChart}
         onArrange={arrangeCharts}
@@ -393,7 +405,7 @@ export default function App() {
         <AppTabs active={activeTab} onChange={setActiveTab} />
         {activeTab === 'chart' && (
           <PlayPanel
-            summary={<RecordSummary data={data} songIndex={songIndex} onSelect={setSelectedId} />}
+            summary={<RecordSummary data={data} songIndex={songIndex} onSelect={selectChart} />}
             chart={selectedChart}
             level={selectedChart ? chartLevel(songIndex, selectedChart) : undefined}
             floorName={
@@ -449,8 +461,11 @@ export default function App() {
         {activeTab === 'ai' && (
           <AiRecommendPanel
             charts={sortedCharts}
+            songIndex={songIndex}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={selectChart}
+            guest={guestChart}
+            onGuestChange={setGuestChart}
             djPowers={djPowers}
             plays={data.plays}
           />

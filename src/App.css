@@ -1303,6 +1303,8 @@
 }
 
 .recommend-card {
+  /* 제목 · 자켓 크기를 카드 폭에 맞춘다 */
+  container-type: inline-size;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -1317,7 +1319,7 @@
 
 .recommend-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   flex: 1 1 auto;
   min-width: 0;
@@ -1325,7 +1327,8 @@
 
 .recommend-card-head strong {
   display: block;
-  font-size: 1.02rem;
+  font-size: clamp(1.05rem, 3cqi, 1.45rem);
+  line-height: 1.3;
 }
 
 .song-title,
@@ -1353,6 +1356,13 @@
   width: 42px;
   height: 42px;
   flex-basis: 42px;
+  border-radius: 10px;
+}
+
+.recommend-card-head .song-jacket {
+  width: clamp(40px, 7.5cqi, 58px);
+  height: clamp(40px, 7.5cqi, 58px);
+  flex-basis: clamp(40px, 7.5cqi, 58px);
   border-radius: 10px;
 }
 
@@ -1430,31 +1440,6 @@
   background: var(--panel-soft);
   color: var(--accent-strong);
   font-weight: 700;
-}
-
-.recommend-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.recommend-card .recommend-tags,
-.seed-face > .recommend-tags {
-  flex: 0 1 42%;
-  justify-content: flex-end;
-  align-content: center;
-  margin: 0;
-}
-
-.recommend-tag {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 4px 8px;
-  background: var(--panel-soft);
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 600;
 }
 
 .recommend-unassigned {
@@ -1634,7 +1619,7 @@
   --drag: 0px;
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   position: relative;
-  height: 200px;
+  height: 220px;
   overflow: hidden;
   touch-action: pan-y;
   container-type: inline-size;
@@ -1762,7 +1747,7 @@
 /* 가운데에 온 카드의 배지·태그는 살짝 늦게 떠오른다 */
 .seed-orbit[data-place='center'] .eyebrow,
 .seed-orbit[data-place='center'] .recommend-mode-line,
-.seed-orbit[data-place='center'] .recommend-tags {
+.seed-orbit[data-place='center'] .tag-radar {
   animation: seed-reveal 320ms var(--ease) 120ms both;
 }
 
@@ -1775,6 +1760,122 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* 가운데 곡의 행이봇 상수 (방사형 그래프) */
+.tag-radar {
+  display: block;
+  flex: 0 1 290px;
+  width: 290px;
+  min-width: 210px;
+  max-width: 54%;
+  height: auto;
+  overflow: visible;
+}
+
+.tag-radar-demo {
+  display: flex;
+  gap: 20px;
+}
+
+.tag-radar-demo .tag-radar {
+  max-width: none;
+  min-width: 0;
+}
+
+.tag-radar-ring {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.45;
+  stroke-dasharray: 4 4;
+}
+
+.tag-radar-axis {
+  stroke: var(--muted);
+  stroke-opacity: 0.3;
+}
+
+.tag-radar-shape {
+  fill: var(--accent);
+  fill-opacity: 0.24;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.tag-radar-dot {
+  fill: var(--accent);
+}
+
+.tag-radar-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tag-radar-label.is-zero {
+  fill: var(--muted);
+  font-weight: 500;
+}
+
+.tag-radar-score {
+  font-weight: 800;
+}
+
+/* 추천곡 · 쉬는곡 카드의 작은 그래프 */
+.tag-radar.is-compact {
+  flex: 0 1 48%;
+  width: 250px;
+  min-width: 200px;
+  max-width: 250px;
+}
+
+.tag-radar.is-compact .tag-radar-label {
+  font-size: 16px;
+}
+
+.recommend-card .song-title > span {
+  overflow-wrap: anywhere;
+}
+
+/* 추천 카드 그래프: 평소에는 숫자만(0은 숨김), 그 방향에 마우스를 올리면 이름까지 */
+.tag-radar-hit {
+  fill: transparent;
+}
+
+.tag-radar g:hover > .tag-radar-hit {
+  fill: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+
+.tag-radar.is-compact .tag-radar-label {
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.tag-radar.is-compact g:not(:hover) > .tag-radar-label > .tag-radar-name,
+.tag-radar.is-compact g:not(:hover) > .tag-radar-label > .tag-radar-score.is-zero {
+  display: none;
+}
+
+/* 가운데 곡과 같은 상수: 행이봇 청록 별과 글자 */
+.tag-radar {
+  --hang-cyan: #75e2e0;
+}
+
+[data-theme='light'] .tag-radar {
+  --hang-cyan: #0b8f8c;
+}
+
+.tag-radar-star {
+  fill: var(--hang-cyan);
+}
+
+.is-match > .tag-radar-label {
+  fill: var(--hang-cyan);
+  font-weight: 800;
 }
 
 button.seed-face {
@@ -3713,6 +3814,44 @@ button.seed-face {
   margin: 0;
 }
 
+/* INFO: 행이봇 추천곡 점수 식 */
+.recommend-score-demo {
+  line-height: 1.45;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.recommend-score-formula {
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+
+.recommend-score-demo table {
+  border-collapse: collapse;
+}
+
+.recommend-score-demo th,
+.recommend-score-demo td {
+  padding: 5px 10px 5px 0;
+  text-align: left;
+  border-top: 1px solid var(--border);
+}
+
+.recommend-score-demo th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.recommend-score-demo td {
+  color: var(--muted);
+}
+
+.recommend-score-demo td.is-weight {
+  color: #1d9e75;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 /* INFO: 키보드 키 모양 */
 .info-key {
   display: inline-block;
@@ -4788,6 +4927,82 @@ a:focus-visible {
 
 .recommend-form-note .badge.trend {
   flex: 0 0 auto;
+}
+
+/* 행이봇: 등록하지 않은 곡의 추천일 때 주의 문구 */
+.recommend-caution {
+  border-color: color-mix(in srgb, var(--gold) 50%, var(--border));
+  line-height: 1.5;
+}
+
+.recommend-caution-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+
+/* 행이봇: 곡 검색. 결과 목록이 아래 곡 카드 위로 펼쳐진다 */
+.seed-search {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.seed-search-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seed-search-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.seed-search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+
+.seed-search-item:hover,
+.seed-search-item:focus-within {
+  background: var(--accent-soft);
+}
+
+.seed-search-copy {
+  flex: 1 1 auto;
+}
+
+.seed-search-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seed-search-item .chart-badges {
+  flex: 0 0 auto;
+}
+
+.seed-search-pick {
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.seed-search-pick:hover,
+.seed-search-pick:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 /* DASHBOARD: RATING 뒤 다섯 칸은 가운데 정렬 (같은 간격으로 보이게) */

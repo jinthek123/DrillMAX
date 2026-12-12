@@ -3,6 +3,7 @@ import { jacketSrc } from '../../lib/jacketSrc'
 import { ChartBadges } from '../ChartBadges'
 import { FloorMark } from '../FloorMark'
 import { Hang2botIcon } from '../Hang2botLogo'
+import { TagRadar } from './TagRadar'
 
 export function SongTitle({
   title,
@@ -20,18 +21,6 @@ export function SongTitle({
       {src ? <img className="song-jacket" src={src} alt="" loading="lazy" decoding="async" /> : null}
       <span>{title}</span>
     </Tag>
-  )
-}
-
-export function TagList({ tags }: { tags: TagChip[] }) {
-  return (
-    <div className="recommend-tags">
-      {tags.map((tag) => (
-        <span key={tag.name} className="recommend-tag">
-          {tag.name} {tag.score}
-        </span>
-      ))}
-    </div>
   )
 }
 
@@ -90,12 +79,12 @@ function RecommendColumn({
   title,
   button,
   picks,
-  tagsFor,
+  seedTags,
 }: {
   title: string
   button: string
   picks: RecommendPick[]
-  tagsFor: (pick: RecommendPick) => TagChip[]
+  seedTags: TagChip[]
 }) {
   return (
     <section className="recommend-section" aria-label={`행이봇 ${title}`}>
@@ -116,7 +105,9 @@ function RecommendColumn({
                 </p>
               </div>
             </div>
-            <TagList tags={tagsFor(pick)} />
+            {pick.tags.length > 0 ? (
+              <TagRadar button={button} tags={pick.tags} seedTags={seedTags} compact />
+            ) : null}
           </li>
         ))}
       </ol>
@@ -126,12 +117,15 @@ function RecommendColumn({
 
 export function RecommendColumns({
   button,
+  seedTags,
   picks,
   rests,
   onRerollPicks,
   onRerollRests,
 }: {
   button: string
+  /** 가운데 곡의 상수 (같은 상수를 청록색으로 표시) */
+  seedTags: TagChip[]
   picks: RecommendPick[]
   rests: RecommendPick[]
   onRerollPicks: () => void
@@ -156,13 +150,13 @@ export function RecommendColumns({
           title="상수 기반 추천곡"
           button={button}
           picks={picks}
-          tagsFor={(pick) => pick.sharedTags}
+          seedTags={seedTags}
         />
         <RecommendColumn
           title="상수 기반 쉬는곡"
           button={button}
           picks={rests}
-          tagsFor={(pick) => pick.tags}
+          seedTags={seedTags}
         />
       </div>
     </div>

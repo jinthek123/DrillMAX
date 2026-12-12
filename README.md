@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.9-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.10-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -61,8 +61,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.9">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.9-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.10">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.10-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -71,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.9_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.10_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -206,6 +206,8 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 [행이봇 (Hang2bot)](https://hang2bot.vercel.app/)의 패턴 상수로 가운데 채보를 기준으로 추천곡과 쉬는곡을 각각 5곡 보여 줍니다.
 
 - 양옆 화살표, 끌기, 키보드 ← → 로 기준 곡을 넘깁니다.
+- **곡 검색**: DrillMAX에 등록하지 않은 곡도 찾아 추천을 볼 수 있습니다. 이때는 기록 추이를 볼 수 없어 주의 문구가 표시됩니다.
+- **상수 그래프**: 곡의 패턴 상수를 방사형 그래프로 보여 줍니다. 추천곡 · 쉬는곡에서 기준 곡과 같은 상수는 청록색 별로 표시하고, 마우스를 올리면 패턴 이름이 나옵니다.
 - 층 표기: `13.1 · 13.2 · 13.3` = 13층 하·중·상. 괄호는 기준 곡과의 칸 차이입니다. 예: 13.3에서 14.1은 `(+1)`, 13.1은 `(-2)`.
 - **추천곡**: 기준 층에서 3칸 이내, 패턴 태그(상수) 구성이 비슷한 곡. 내 DJ CLASS TOP100 기록으로 더 얻을 DJ POWER가 큰 곡과 평소보다 낮게 친 곡을 조금 앞으로
 - **쉬는곡**: 기준보다 5칸 아래 층(없으면 그보다 낮은 가장 가까운 층). 기준 곡이 2.2층 이하면 1층부터. 연타 1 이상, 따닥 2 이상인 곡은 제외

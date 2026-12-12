@@ -7,6 +7,8 @@ import {
   CaptureToolbarDemo,
   ChartItemDemo,
   ChartGroupDemo,
+  RecommendAlgorithmDemo,
+  TagRadarDemo,
   GearSwitchDemo,
   JacketDemo,
   KpiDemo,
@@ -18,8 +20,10 @@ import {
   PromotionDemo,
   RecordDemo,
   SetupDemo,
+  SeedSearchDemo,
   SidebarIconsDemo,
   TabDemo,
+  UnregisteredNoteDemo,
 } from './InfoDemos'
 
 /** 보여 주지 않는 옛 버전 (RhythmForm 시절) */
@@ -42,6 +46,8 @@ const DEMOS: Record<string, () => ReactNode> = {
   settings: () => <SettingsDemo />,
   'update-shine': () => <UpdateShineDemo />,
   'form-note': () => <FormNoteDemo />,
+  'seed-search': () => <SeedSearchDemo />,
+  'unregistered-note': () => <UnregisteredNoteDemo />,
   'hjmj-unsupported': () => <HjmjUnsupportedDemo />,
   kpi: () => <KpiDemo />,
   backup: () => <BackupDemo />,
@@ -49,6 +55,8 @@ const DEMOS: Record<string, () => ReactNode> = {
   'sidebar-icons': () => <SidebarIconsDemo />,
   'chart-item': () => <ChartItemDemo />,
   'chart-group': () => <ChartGroupDemo />,
+  'tag-radar': () => <TagRadarDemo />,
+  'recommend-algorithm': () => <RecommendAlgorithmDemo />,
   record: () => <RecordDemo />,
 }
 

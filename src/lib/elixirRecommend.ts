@@ -35,7 +35,6 @@ export interface RecommendPick {
   floorName: string
   floorDelta: number
   titleJacket?: string
-  sharedTags: TagChip[]
   /** 기준 곡과 같은 패턴 주제(플레이리스트 묶음). 순위에만 쓰고 화면에는 행이봇 상수만 보여 준다. */
   sharedThemes: string[]
   tags: TagChip[]
@@ -131,15 +130,6 @@ function recommendFit(row: RankedSong, gainFull = 1, center = 0): number {
   )
 }
 
-function sharedTags(seed: Map<string, number>, other: Map<string, number>): TagChip[] {
-  const shared = new Map<string, number>()
-  for (const [name, score] of other) {
-    if (!seed.has(name)) continue
-    shared.set(name, score)
-  }
-  return chips(shared)
-}
-
 interface RankedSong {
   song: HangSong
   tags: Map<string, number>
@@ -232,7 +222,7 @@ function rankSongs(
     })
 }
 
-function toPick(seedTags: Map<string, number>, row: RankedSong): RecommendPick {
+function toPick(row: RankedSong): RecommendPick {
   return {
     title: row.song.title,
     pattern: row.song.pattern,
@@ -240,7 +230,6 @@ function toPick(seedTags: Map<string, number>, row: RankedSong): RecommendPick {
     floorName: row.song.floorName,
     floorDelta: row.floorDelta,
     titleJacket: row.song.title_jacket,
-    sharedTags: sharedTags(seedTags, row.tags),
     sharedThemes: row.sharedThemes,
     tags: chips(row.tags),
     djPowerGain: row.djPowerGain ?? undefined,
@@ -377,8 +366,8 @@ export function recommendForChart(
     floorName: seedSong.floorName,
     titleJacket: seedSong.title_jacket,
     tags: chips(seedTags),
-    picks: picks.map((row) => toPick(seedTags, row)),
-    rests: rests.map((row) => toPick(seedTags, row)),
+    picks: picks.map((row) => toPick(row)),
+    rests: rests.map((row) => toPick(row)),
     formShift: shift,
   }
 }

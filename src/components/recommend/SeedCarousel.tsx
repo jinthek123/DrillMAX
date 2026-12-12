@@ -3,7 +3,8 @@ import type { ElixirRecommendation, TagChip } from '../../lib/elixirRecommend'
 import { jacketPathForChart } from '../../lib/jacketSrc'
 import type { Chart } from '../../types'
 import { Hang2botIcon } from '../Hang2botLogo'
-import { SeedFaceMeta, SongTitle, TagList } from './RecommendColumns'
+import { SeedFaceMeta, SongTitle } from './RecommendColumns'
+import { TagRadar } from './TagRadar'
 
 const SWIPE_THRESHOLD = 48
 
@@ -67,7 +68,7 @@ function SeedCard({
           />
         )}
       </div>
-      {place === 'center' && tags.length > 0 && <TagList tags={tags} />}
+      {place === 'center' && tags.length > 0 && <TagRadar button={chart.button} tags={tags} />}
     </>
   )
   return (

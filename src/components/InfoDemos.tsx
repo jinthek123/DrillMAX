@@ -14,6 +14,9 @@ import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { TrashIcon } from './TrashIcon'
 import { RerollIcon } from './recommend/RecommendColumns'
+import { TagRadar } from './recommend/TagRadar'
+import { SeedSearchRow } from './recommend/SeedSearch'
+import { UnregisteredNote } from './recommend/UnregisteredNote'
 import { FolderAddIcon, GearIcon, IdCardIcon, PencilIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
 import { ChartBadges } from './ChartBadges'
 import { FloorMark } from './FloorMark'
@@ -287,6 +290,196 @@ export function FormNoteDemo() {
         <TrendBadge dir="up" />
         최근 폼 반영 · LAST 5 +0.53 · STD ±0.22 → 추천곡은 한 칸 위 층부터, 쉬는곡은 4칸 아래에서 골랐습니다.
       </p>
+    </Demo>
+  )
+}
+
+/** 행이봇: 등록하지 않은 곡까지 찾는 검색창과 결과 한 줄 */
+export function SeedSearchDemo() {
+  return (
+    <Demo width={560}>
+      <div className="seed-search-demo">
+        <label className="field">
+          <input type="search" value="nightmare" readOnly />
+        </label>
+        <ul className="seed-search-list">
+          <SeedSearchRow
+            button="4B"
+            song={{
+              title: 81,
+              name: 'Nightmare',
+              composer: 'M2U',
+              dlcCode: '',
+              patterns: { '4B': { NM: { level: 9 }, HD: { level: 12 }, SC: { level: 15 } } },
+            }}
+            onPick={noop}
+          />
+        </ul>
+      </div>
+    </Demo>
+  )
+}
+
+/** 행이봇: 등록하지 않은 곡을 골랐을 때 주의 문구 */
+export function UnregisteredNoteDemo() {
+  return (
+    <Demo width={560}>
+      <UnregisteredNote />
+    </Demo>
+  )
+}
+
+/** 행이봇: 상수 방사형 그래프 (왼쪽 가운데 곡, 오른쪽 추천곡: 같은 상수는 청록색) */
+export function TagRadarDemo() {
+  const seed = [
+    { name: '폭타', score: 3 },
+    { name: '동치', score: 2 },
+    { name: '드르륵', score: 2 },
+    { name: '트릴', score: 2 },
+    { name: '연타', score: 1 },
+  ]
+  const pick = [
+    { name: '폭타', score: 3 },
+    { name: '드르륵', score: 2 },
+    { name: '트릴', score: 1 },
+    { name: '롱잡', score: 1 },
+  ]
+  return (
+    <Demo width={600}>
+      <div className="tag-radar-demo">
+        <TagRadar button="4B" tags={seed} />
+        <TagRadar button="4B" tags={pick} seedTags={seed} compact />
+      </div>
+    </Demo>
+  )
+}
+
+/** 행이봇 추천: 칸(층) 계단 · 추천곡 점수 막대 · 폼 · 쉬는곡 한 장 그림 */
+export function RecommendAlgorithmDemo() {
+  const PICK = '#1d9e75'
+  const REST = '#e0625d'
+  const tint = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`
+  const steps: Array<{ label: string; kind: 'pick' | 'seed' | 'gap' | 'rest' }> = [
+    { label: '+3칸', kind: 'pick' },
+    { label: '+2칸', kind: 'pick' },
+    { label: '+1칸', kind: 'pick' },
+    { label: '가운데 곡 (예: 13.2)', kind: 'seed' },
+    { label: '−1칸', kind: 'pick' },
+    { label: '−2칸', kind: 'pick' },
+    { label: '−3칸', kind: 'pick' },
+    { label: '−4칸', kind: 'gap' },
+    { label: '−5칸 · 쉬는곡 3곡', kind: 'rest' },
+    { label: '그 아래 층 · 쉬는곡 2곡', kind: 'rest' },
+  ]
+  const bars: Array<{ label: string; worth: number; mine?: boolean }> = [
+    { label: '상수 3 같이 가짐 (개당)', worth: 2 },
+    { label: '같은 패턴 주제', worth: 0.9 },
+    { label: 'DJ CLASS 오를 곡', worth: 0.6, mine: true },
+    { label: '태그가 비슷함 (최대)', worth: 0.45 },
+    { label: '평소보다 못 친 곡', worth: 0.4, mine: true },
+    { label: '층이 1칸 멀어질 때마다', worth: -1 },
+  ]
+  const text = { fill: 'var(--ink)', fontSize: 12 } as const
+  const muted = { fill: 'var(--muted)', fontSize: 12 } as const
+  return (
+    <Demo width={680}>
+      <svg viewBox="0 0 680 476" width={680} style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
+        {steps.map((step, i) => {
+          const y = 40 + i * 38
+          const color = step.kind === 'pick' ? PICK : step.kind === 'rest' ? REST : null
+          return (
+            <g key={step.label}>
+              <rect
+                x={20}
+                y={y}
+                width={210}
+                height={32}
+                rx={6}
+                style={{
+                  fill: color ? tint(color, 16) : 'var(--panel)',
+                  stroke: step.kind === 'seed' ? 'var(--accent)' : color ?? 'var(--border)',
+                  strokeWidth: step.kind === 'seed' ? 2 : 1,
+                }}
+              />
+              <text
+                x={125}
+                y={y + 16}
+                textAnchor="middle"
+                dominantBaseline="central"
+                style={step.kind === 'seed' ? { ...text, fontWeight: 800 } : step.kind === 'gap' ? muted : text}
+              >
+                {step.label}
+              </text>
+            </g>
+          )
+        })}
+        <text x={260} y={52} dominantBaseline="central" style={{ ...text, fontSize: 14, fontWeight: 800 }}>
+          추천곡 점수 (초록 칸 안의 곡을 줄 세움)
+        </text>
+        {bars.map((bar, i) => {
+          const y = 84 + i * 36
+          const w = Math.abs(bar.worth) * 70
+          return (
+            <g key={bar.label}>
+              <text x={260} y={y} dominantBaseline="central" style={text}>
+                {bar.label}
+                {bar.mine ? ' *' : ''}
+              </text>
+              <rect x={440} y={y - 8} width={w} height={16} rx={3} style={{ fill: bar.worth < 0 ? 'var(--muted)' : PICK }} />
+              <text x={446 + w} y={y} dominantBaseline="central" style={muted}>
+                {bar.worth > 0 ? `+${bar.worth}` : `−${Math.abs(bar.worth)}`}
+              </text>
+            </g>
+          )
+        })}
+        <rect x={260} y={300} width={400} height={56} rx={10} style={{ fill: 'var(--panel)', stroke: 'var(--border)' }} />
+        <text x={276} y={319} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 800 }}>
+          최근 폼 (LAST 5 · STD)
+        </text>
+        <text x={276} y={340} dominantBaseline="central" style={muted}>
+          좋으면 기준을 1칸 위로, 나쁘면 1칸 아래로
+        </text>
+        <rect x={260} y={370} width={400} height={64} rx={10} style={{ fill: tint(REST, 12), stroke: REST }} />
+        <text x={276} y={390} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 800 }}>
+          쉬는곡
+        </text>
+        <text x={276} y={412} dominantBaseline="central" style={muted}>
+          연타 · 따닥 센 곡은 빼고, 평소만큼 친 편한 곡 → 안 친 곡 순
+        </text>
+        <text x={20} y={458} dominantBaseline="central" style={muted}>
+          막대 길이 = 그 곡을 몇 칸만큼 가깝게 쳐 주는지 · * V-ARCHIVE 연동했을 때만
+        </text>
+      </svg>
+    </Demo>
+  )
+}
+
+/** 행이봇 추천곡 점수 식 */
+export function RecommendScoreDemo() {
+  const rows: Array<[string, string, string]> = [
+    ['상수 3 공유', '× 2', '두 곡 모두 상수 3인 태그 수'],
+    ['같은 패턴 주제', '× 0.9', '드르륵 · 동치 · 폭타 등 (최대 1개)'],
+    ['DJ POWER 가산', '× 0.6', '더 얻을 DJ POWER ÷ 후보 중 최대 (0~1)'],
+    ['정확도 부족', '× 0.4', '(평소 정확도 − 내 정확도) ÷ 1%p (0~1)'],
+    ['태그 유사도', '× 0.45', '행이봇 상수 코사인 유사도 (0~1)'],
+    ['층 거리', '−', '|칸 차이 − 폼 보정(+1 · 0 · −1)|'],
+  ]
+  return (
+    <Demo width={560}>
+      <div className="recommend-score-demo">
+        <p className="recommend-score-formula">점수 = 아래 가산의 합 − 층 거리 → 높은 순 5곡</p>
+        <table>
+          <tbody>
+            {rows.map(([name, weight, note]) => (
+              <tr key={name}>
+                <th>{name}</th>
+                <td className="is-weight">{weight}</td>
+                <td>{note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Demo>
   )
 }

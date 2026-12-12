@@ -1365,7 +1365,7 @@ dependencies = [
 
 [[package]]
 name = "drillmax"
-version = "1.4.9"
+version = "1.4.10"
 dependencies = [
  "axum",
  "bytes",

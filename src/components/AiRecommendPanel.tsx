@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ArchiveDjPowerMap } from '../lib/archiveApi'
 import { recommendForChart } from '../lib/elixirRecommend'
 import { buildPlayerFit } from '../lib/playerFit'
-import { activeSongIndex } from '../lib/songCatalog'
-import { chartSongId } from '../lib/chartIdentity'
+import { activeSongIndex, type SongIndex } from '../lib/songCatalog'
+import { chartSongId, createChart, findChart } from '../lib/chartIdentity'
 import { focusHangCatalog } from '../lib/hangCatalog'
 import { ensureHangCatalog, releaseHangCatalogs } from '../lib/hang2botSync'
 import { formatGap, formShift, recentForm } from '../lib/recentForm'
@@ -13,11 +13,16 @@ import { Hang2botLogo } from './Hang2botLogo'
 import { HangSyncFooter, useHangCatalogVersion } from './recommend/HangSyncFooter'
 import { RecommendColumns } from './recommend/RecommendColumns'
 import { SeedCarousel } from './recommend/SeedCarousel'
+import { SeedSearch } from './recommend/SeedSearch'
+import { UnregisteredNote } from './recommend/UnregisteredNote'
 
 export function AiRecommendPanel({
-  charts,
+  charts: savedCharts,
+  songIndex,
   selectedId,
   onSelect,
+  guest,
+  onGuestChange,
   djPowers,
   plays = [],
 }: {
@@ -25,12 +30,25 @@ export function AiRecommendPanel({
   /** 모든 플레이 (가운데 곡의 최근 폼 LAST 5 · STD를 본다) */
   plays?: Play[]
   selectedId: string | null
+  /** 등록된 차트를 고른다 (검색으로 올린 미등록 곡은 내려간다) */
   onSelect: (id: string) => void
+  songIndex: SongIndex
+  /** 검색으로 고른, DrillMAX에 등록하지 않은 채보. 저장하지 않고 이 탭의 기준 곡으로만 쓴다 */
+  guest: Chart | null
+  onGuestChange: (chart: Chart) => void
   /** V-ARCHIVE 내 기록. 있으면 추천곡 · 쉬는곡을 내 DJ CLASS TOP100 · 정확도로 보정한다 */
   djPowers?: ArchiveDjPowerMap | null
 }) {
-  const selectedIndex = charts.findIndex((chart) => chart.id === selectedId)
-  const index = selectedIndex >= 0 ? selectedIndex : 0
+  const selectedIndex = savedCharts.findIndex((chart) => chart.id === selectedId)
+  // 미등록 곡은 고른 차트 바로 다음 자리에 잠깐 끼워, 양옆으로 넘기면 등록된 곡으로 돌아가게 한다
+  const charts = useMemo(
+    () =>
+      guest
+        ? [...savedCharts.slice(0, selectedIndex + 1), guest, ...savedCharts.slice(selectedIndex + 1)]
+        : savedCharts,
+    [savedCharts, guest, selectedIndex],
+  )
+  const index = guest ? selectedIndex + 1 : Math.max(selectedIndex, 0)
   const chart = charts[index]
   const catalogVersion = useHangCatalogVersion()
   const [rollState, setRollState] = useState({ id: '', picks: 0, rests: 0 })
@@ -97,9 +115,16 @@ export function AiRecommendPanel({
   )
 
   useEffect(() => {
-    if (selectedIndex >= 0 || !charts[0]) return
-    onSelect(charts[0].id)
-  }, [charts, onSelect, selectedIndex])
+    if (guest || selectedIndex >= 0 || !savedCharts[0]) return
+    onSelect(savedCharts[0].id)
+  }, [savedCharts, onSelect, selectedIndex, guest])
+
+  // 보던 미등록 곡이 그사이 등록되면(차트 추가 · 캡쳐) 등록된 차트로 바꾼다
+  useEffect(() => {
+    if (!guest) return
+    const saved = findChart(savedCharts, guest.title, guest.button, guest.difficulty, 'NM', guest.titleId)
+    if (saved) onSelect(saved.id)
+  }, [guest, savedCharts, onSelect])
 
   const { button, picks, rests } = recommendation ?? {
     button: chart?.button ?? '',
@@ -109,6 +134,19 @@ export function AiRecommendPanel({
 
   return (
     <main className="main recommend-main">
+      <SeedSearch
+        songIndex={songIndex}
+        currentButton={chart?.button}
+        onPick={(song, button, difficulty) => {
+          const saved = findChart(savedCharts, song.name, button, difficulty, 'NM', song.title)
+          if (saved) {
+            onSelect(saved.id)
+            return
+          }
+          const id = `guest:${song.title ?? song.name}|${button}|${difficulty}`
+          onGuestChange(createChart(song.name, button, difficulty, id, 'NM', song.title))
+        }}
+      />
       {chart ? (
         <SeedCarousel
           charts={charts}
@@ -118,7 +156,7 @@ export function AiRecommendPanel({
         />
       ) : (
         <header className="main-head">
-          <p className="main-meta">왼쪽 목록의 곡을 여기서 고릅니다.</p>
+          <p className="main-meta">위에서 곡을 검색하거나 왼쪽 목록에서 고릅니다.</p>
         </header>
       )}
 
@@ -135,6 +173,7 @@ export function AiRecommendPanel({
         </div>
       ) : !chart || catalogReady ? (
         <>
+        {guest ? <UnregisteredNote /> : null}
         {form && shift !== 0 ? (
           <p className="recommend-form-note">
             {/* 색은 화살표 뱃지에만 (상승 빨강 · 하락 파랑), 글자는 기본 카드처럼 */}
@@ -148,6 +187,7 @@ export function AiRecommendPanel({
         ) : null}
         <RecommendColumns
           button={button}
+          seedTags={recommendation?.tags ?? []}
           picks={picks}
           rests={rests}
           onRerollPicks={() =>
