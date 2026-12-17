@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { archiveUrl, isTauri } from './bridgeUrl'
 import { API_SONGS_FILE, apiDataPath, readApiData, writeApiData } from './apiData'
 import bundledSongsUrl from '../../app-data/songs/songs.json?url'
+import upcomingFile from '../../app-data/songs/upcoming.json'
 import type { ButtonMode, Difficulty } from '../types'
 const CACHE_KEY = 'drillmax-song-catalog-v1'
 const BUTTONS: ButtonMode[] = ['4B', '5B', '6B', '8B']
@@ -141,7 +142,28 @@ export function activeSongIndex(): SongIndex {
   return activeIndex
 }
 
-export function buildSongIndex(songs: SongEntry[]): SongIndex {
+/**
+ * V-ARCHIVE에 아직 없는 신곡 (`app-data/songs/upcoming.json`, 임시 곡 번호 9001~).
+ * V-ARCHIVE 곡 목록에 같은 제목이 생기면 그 곡을 쓰고 이 곡은 뺀다 (기록은 attachSongIds가 진짜 번호로 옮긴다).
+ */
+const UPCOMING_SONGS: SongEntry[] = slimSongs(upcomingFile.songs as RawSong[])
+
+/** 곡 목록에 아직 없는 신곡을 덧붙인다. 빈 목록(아직 못 읽음)에는 붙이지 않는다. */
+function withUpcomingSongs(songs: SongEntry[]): SongEntry[] {
+  if (songs.length === 0) return songs
+  const known = new Set(songs.map((song) => normalizeSongKey(song.name)))
+  const missing = UPCOMING_SONGS.filter((song) => !known.has(normalizeSongKey(song.name)))
+  return missing.length > 0 ? [...songs, ...missing] : songs
+}
+
+/** 임시 번호 신곡의 자켓 번호: 진짜 번호를 받은 뒤에도 자켓 파일을 바꿀 때까지 임시 자켓을 쓴다 */
+export function upcomingJacketId(name: string): number | undefined {
+  const key = normalizeSongKey(name)
+  return UPCOMING_SONGS.find((song) => normalizeSongKey(song.name) === key)?.title
+}
+
+export function buildSongIndex(catalog: SongEntry[]): SongIndex {
+  const songs = withUpcomingSongs(catalog)
   const byName = new Map<string, SongEntry>()
   const byId = new Map<number, SongEntry>()
   const entries = songs.map((song) => {

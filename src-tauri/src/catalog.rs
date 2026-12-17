@@ -67,6 +67,8 @@ struct AmbiguousTitle {
 
 /// 전체 곡 목록 (`songs/songs.json`, V-ARCHIVE 곡 DB). 인식할 곡 이름은 이것만 쓴다.
 pub const SONGS_FILE: &str = "songs.json";
+/// V-ARCHIVE에 아직 없는 신곡 (번들 `songs` 폴더). 곡 목록에 같은 제목이 없을 때만 인식 후보에 더한다.
+pub const UPCOMING_FILE: &str = "upcoming.json";
 
 /// '최신 서열표 상수 불러오기'로 받은 곡 목록 (`data/api-data/songs.json`). 있으면 앱에 든 songs.json 대신 쓴다.
 /// 경로는 프론트가 데이터 폴더 기준으로 알려 준다.
@@ -131,6 +133,8 @@ impl TitleCatalog {
             .map_err(|e| format!("{}: {e}", songs_path.display()))?;
         // 동명곡 후보 (제목, 작곡가)도 songs.json 순서 그대로 모은다
         let mut songs: Vec<(String, String)> = Vec::with_capacity(rows.len());
+        let mut rows = rows;
+        rows.extend(load_upcoming_songs(&songs_dir_from_hang2bot(hang2bot_dir), &rows));
         for row in rows {
             if let Some(name) = row.name {
                 let t = name.trim();
@@ -1165,6 +1169,28 @@ fn levenshtein(a: &[char], b: &[char]) -> usize {
     prev[m]
 }
 
+#[derive(Deserialize)]
+struct UpcomingFile {
+    songs: Vec<SongsEntry>,
+}
+
+/// 번들 `songs/upcoming.json`의 신곡 중 `known`(V-ARCHIVE 곡 목록)에 같은 제목이 없는 곡.
+/// 파일이 없거나 읽지 못하면 빈 목록 (신곡이 없을 뿐 인식은 그대로).
+fn load_upcoming_songs(songs_dir: &Path, known: &[SongsEntry]) -> Vec<SongsEntry> {
+    let Ok(text) = fs::read_to_string(songs_dir.join(UPCOMING_FILE)) else {
+        return Vec::new();
+    };
+    let Ok(file) = serde_json::from_str::<UpcomingFile>(text.trim_start_matches('\u{feff}')) else {
+        return Vec::new();
+    };
+    let key = |name: &str| normalize_title(name.trim());
+    let known: BTreeSet<String> = known.iter().filter_map(|r| r.name.as_deref()).map(key).collect();
+    file.songs
+        .into_iter()
+        .filter(|row| row.name.as_deref().is_some_and(|n| !n.trim().is_empty() && !known.contains(&key(n))))
+        .collect()
+}
+
 /// `.../hang2bot-data` 옆의 `songs` 폴더 (개발: app-data/songs, 번들: ocr-data/songs).
 pub fn songs_dir_from_hang2bot(hang2bot_dir: &Path) -> PathBuf {
     hang2bot_dir
@@ -1200,6 +1226,15 @@ mod tests {
     #[test]
     fn gregorius_pipe_stays() {
         assert!(normalize_title("Gregorius | Symphony").contains('|'));
+    }
+
+    #[test]
+    fn upcoming_songs_join_the_catalog() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../app-data/hang2bot-data");
+        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        assert!(cat.contains_title("INTO THE CHAOS"));
+        let hit = cat.fuzzy_match("Sync-Holic (feat. VOYOON)").expect("sync-holic");
+        assert_eq!(hit.title, "Sync-Holic (feat. VOYOON)");
     }
 
     #[test]

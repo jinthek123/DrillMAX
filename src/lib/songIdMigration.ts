@@ -16,8 +16,9 @@ export function attachSongIds(data: AppData, index: SongIndex): AppData {
   let changed = false
 
   const charts: Chart[] = data.charts.map((chart) => {
-    const songId = chart.titleId ?? resolveSongId(index, chart.title)
-    const song = findSongById(index, songId)
+    // 저장된 번호가 목록에 없으면(신곡 임시 번호 9001~ → V-ARCHIVE 진짜 번호) 제목으로 다시 찾는다
+    const song =
+      findSongById(index, chart.titleId) ?? findSongById(index, resolveSongId(index, chart.title))
     // 합칠 때 고쳐 쓰므로 원본(React 상태)은 건드리지 않게 늘 복사한다
     if (!song || typeof song.title !== 'number') return { ...chart }
     const title = canonicalSongTitle(index, song)

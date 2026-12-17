@@ -66,7 +66,7 @@ pub fn two_line_title_by_jacket(screen: &RgbaImage) -> Option<&'static str> {
         .map(|(title, _)| title)
 }
 
-/// 결과창 머리줄 자켓(ROI2_JACKET) 곡별 대표 썸네일. `examples/build_header_jackets.rs`로 만든다.
+/// 결과창 머리줄 자켓(ROI2_JACKET) 곡별 대표 썸네일. 신곡은 `examples/add_header_jackets.rs`로 더한다.
 const HEADER_JACKETS: &[u8] = include_bytes!("../../assets/jackets/header_jackets.bin");
 /// 머리줄 자켓이 모델 1순위 곡 대표와 이 이하로 가까워야 한다. 서로 다른 곡 대표끼리는 16.5 이상 떨어져 있었다.
 pub const HEADER_JACKET_MAX_DIFF: f64 = 12.0;

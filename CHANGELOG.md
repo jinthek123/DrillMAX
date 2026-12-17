@@ -2,6 +2,33 @@
 
 설치본과 소스의 변경입니다. 사용 방법은 [README](./README.md)에 있습니다.
 
+## 1.4.11 — 2026-12-17
+
+### 곡 정보
+
+- 오늘 나온 **V STAGE** 신곡 20곡을 곡 목록과 자켓에 넣었습니다. V-ARCHIVE 곡 번호(847~866) · 제목 · 작곡가 · 레벨을 그대로 쓰고, V-ARCHIVE로 기록도 보낼 수 있습니다. 층과 행이봇 상수는 서열표에 올라온 뒤 보입니다.
+- 신곡 20곡을 제목 인식 모델에 더 학습했습니다. 자유곡 선택 · 프리 매치 선택 · 오픈 매치 결과 화면에서 OCR 대신 모델로 바로 읽고, 결과창 머리줄 자켓으로도 곡을 확인합니다.
+<!-- demo:jacket-847 -->
+<!-- demo:jacket-848 -->
+<!-- demo:jacket-849 -->
+<!-- demo:jacket-850 -->
+<!-- demo:jacket-851 -->
+<!-- demo:jacket-852 -->
+<!-- demo:jacket-853 -->
+<!-- demo:jacket-854 -->
+<!-- demo:jacket-855 -->
+<!-- demo:jacket-856 -->
+<!-- demo:jacket-857 -->
+<!-- demo:jacket-858 -->
+<!-- demo:jacket-859 -->
+<!-- demo:jacket-860 -->
+<!-- demo:jacket-861 -->
+<!-- demo:jacket-862 -->
+<!-- demo:jacket-863 -->
+<!-- demo:jacket-864 -->
+<!-- demo:jacket-865 -->
+<!-- demo:jacket-866 -->
+
 ## 1.4.10 — 2026-12-12
 
 설치본은 [v1.4.10](https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.10)의 `DrillMAX_1.4.10_x64-setup.exe`입니다.

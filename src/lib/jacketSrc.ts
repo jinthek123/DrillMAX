@@ -1,4 +1,4 @@
-import { activeSongIndex, findSongExact } from './songCatalog'
+import { activeSongIndex, findSongById, findSongExact, upcomingJacketId } from './songCatalog'
 import type { ButtonMode, Difficulty } from '../types'
 
 const byName = new Map<string, string>()
@@ -17,7 +17,14 @@ const byName = new Map<string, string>()
 export function jacketSrc(titleJacket?: string): string | undefined {
   if (!titleJacket) return undefined
   const name = titleJacket.split(/[/\\]/).pop()
-  return name ? byName.get(name) : undefined
+  if (!name) return undefined
+  const found = byName.get(name)
+  if (found) return found
+  // 신곡: V-ARCHIVE 번호는 생겼지만 자켓 파일은 아직 임시 번호(9001~)로 들어 있다
+  const id = /^(\d+)\.webp$/.exec(name)
+  const song = id ? findSongById(activeSongIndex(), Number(id[1])) : undefined
+  const temp = song ? upcomingJacketId(song.name) : undefined
+  return temp != null ? byName.get(`${temp}.webp`) : undefined
 }
 
 export function jacketSrcForId(titleId?: number): string | undefined {
