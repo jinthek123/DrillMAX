@@ -1,4 +1,5 @@
 import type { Play } from '../types'
+import { isLogMiss } from './highest'
 import { isPerfectPlay } from '../types'
 import { isLocalMidnight } from './dates'
 import {
@@ -18,7 +19,7 @@ export interface ProgressPoint {
   dayBreak: boolean
   maxCombo?: boolean
   perfectPlay?: boolean
-  /** 그때의 최고 기록이었던 log. 이후 기록이 더 높아도 유지한다. */
+  /** 그때의 최고 기록이었던 플레이. 이후 기록이 더 높아도 유지한다. */
   hrUpdate?: boolean
 }
 
@@ -126,12 +127,12 @@ export function buildProgressPoints(
       maxCombo: p.maxCombo,
       perfectPlay: isPerfectPlay(p.accuracy, p.maxCombo),
     })
-    if (p.status !== '미갱신' && (record == null || p.accuracy >= record)) {
+    if (!isLogMiss(p) && (record == null || p.accuracy >= record)) {
       if (record == null || p.accuracy > record) {
         record = p.accuracy
         matchedRecord = false
       }
-      if (!matchedRecord && p.source === 'log') {
+      if (!matchedRecord) {
         rows[rows.length - 1].hrUpdate = true
         matchedRecord = true
       }

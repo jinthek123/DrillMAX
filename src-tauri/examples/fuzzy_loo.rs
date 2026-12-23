@@ -14,9 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let (crops, cache) = (Path::new(&args[1]), Path::new(&args[2]));
     let models = capture::ocr_models_dir()?;
-    let hang2 = catalog::hang2bot_dir_from_models(&models);
-    let songs_path = catalog::songs_dir_from_hang2bot(&hang2).join("songs.json");
-    let songs: Vec<serde_json::Value> = serde_json::from_str(std::fs::read_to_string(&songs_path)?.trim_start_matches('\u{feff}'))?;
+    let songs: Vec<serde_json::Value> = serde_json::from_str(catalog::BUNDLED_SONGS.trim_start_matches('\u{feff}'))?;
     let names: Vec<String> = songs.iter().filter_map(|s| s["name"].as_str().map(|n| n.trim().to_string())).collect();
     let by_file: BTreeMap<String, String> = names.iter().map(|n| (format!("{}.png", safe(n)), n.clone())).collect();
 
@@ -36,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::fs::write(cache, serde_json::to_string(&ocr)?)?;
     }
 
-    let full = catalog::TitleCatalog::load(&hang2)?;
+    let full = catalog::TitleCatalog::load()?;
     let best = |cat: &catalog::TitleCatalog, cands: &[String]| {
         cands
             .iter()
@@ -54,7 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let rest: Vec<&serde_json::Value> = songs.iter().filter(|s| s["name"].as_str().map(str::trim) != Some(label.as_str())).collect();
         std::fs::write(&tmp, serde_json::to_string(&rest)?)?;
         catalog::set_songs_override(Some(tmp.clone()));
-        let without = catalog::TitleCatalog::load(&hang2)?;
+        let without = catalog::TitleCatalog::load()?;
         catalog::set_songs_override(None);
         if let Some((s, t, c)) = best(&without, cands) {
             if s >= 0.80 {

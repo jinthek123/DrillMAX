@@ -83,8 +83,6 @@ pub struct Engine {
     general: TextRecognitionPredictor,
     korean: TextRecognitionPredictor,
     catalog: TitleCatalog,
-    /// 동명곡 목록(ambiguous-titles.json)·번들 songs.json이 있는 폴더. 곡 목록을 다시 읽을 때 쓴다.
-    catalog_dir: std::path::PathBuf,
     /// ROI3 제목 칸 분류 모델. 파일이 없으면 None (OCR만).
     title_cls: Option<crate::title_cls::TitleClassifier>,
 }
@@ -105,19 +103,17 @@ impl Engine {
                 .build(models.join(model))
                 .map_err(|e| format!("{model}: {e}"))
         };
-        let hang2 = crate::catalog::hang2bot_dir_from_models(models);
         Ok(Self {
             general: build(SMALL_MODEL, SMALL_DICT)?,
             korean: build(KOREAN_MODEL, KOREAN_DICT)?,
-            catalog: TitleCatalog::load(&hang2)?,
-            catalog_dir: hang2,
+            catalog: TitleCatalog::load()?,
             title_cls: crate::title_cls::TitleClassifier::load(models, ocr_threads())?,
         })
     }
 
     /// 곡 목록(songs.json)을 다시 읽는다. 최신 서열표를 받은 직후 OCR 모델은 그대로 두고 이름만 바꾼다.
     pub fn reload_catalog(&mut self) -> Result<usize, String> {
-        self.catalog = TitleCatalog::load(&self.catalog_dir)?;
+        self.catalog = TitleCatalog::load()?;
         Ok(self.catalog.len())
     }
 

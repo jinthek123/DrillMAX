@@ -40,10 +40,12 @@ export function AppTabs({ active, onChange }: AppTabsProps) {
                 <Hang2botIcon />
                 행이봇
               </span>
-              <span className="app-tab-sub">x DrillMAX</span>
+              <span className="app-tab-sub">
+                x <span className="wordmark">DrillMAX</span>
+              </span>
             </span>
           ) : tab.id === 'chart' ? (
-            <span className="app-tab-brand">{tab.label}</span>
+            <span className="app-tab-brand wordmark">{tab.label}</span>
           ) : (
             tab.label
           )}

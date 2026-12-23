@@ -56,7 +56,7 @@ function ShortHighestMark({
         fill={stroke}
         fontSize={11}
         fontFamily="var(--font)"
-        fontWeight={700}
+        fontWeight={400}
         dominantBaseline="middle"
         pointerEvents="none"
       >

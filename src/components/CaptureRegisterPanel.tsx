@@ -15,7 +15,7 @@ import {
   type CaptureQueueItem,
 } from '../lib/capture'
 import { JUDGE_CHIP } from '../lib/judge'
-import type { SongIndex, SongSyncStatus } from '../lib/songCatalog'
+import { displaySongTitle, type SongIndex, type SongSyncStatus } from '../lib/songCatalog'
 import { SongSyncFooter } from './SongSyncFooter'
 import {
   renderAchievementImage,
@@ -33,7 +33,7 @@ import {
 import { TrashIcon } from './TrashIcon'
 
 function cardLabel(card: CaptureCardView): string {
-  const title = card.title ?? '제목 미인식'
+  const title = card.title ? displaySongTitle({ title: card.title }) : '제목 미인식'
   const mode = card.judge ? ` · ${JUDGE_CHIP[card.judge].text}` : ''
   const pattern =
     card.button && card.difficulty
@@ -373,7 +373,7 @@ export function CaptureRegisterPanel({
         const firstFail = detailed.results.find((r) => !r.ok)
         const msg =
           `송신 ${detailed.ok}건 성공 · ${detailed.fail}건 실패` +
-          (firstFail?.message ? `\n${firstFail.title}: ${firstFail.message}` : '') +
+          (firstFail?.message ? `\n${displaySongTitle(firstFail)}: ${firstFail.message}` : '') +
           djText
         setSendMsg(msg.replace(/\n/g, ' · '))
         await notice({ title: 'V-ARCHIVE 송신', message: msg })
@@ -399,7 +399,9 @@ export function CaptureRegisterPanel({
       <header className="main-head capture-register-head">
         <div className="capture-register-head-row capture-head-row">
         <div className="capture-head-title">
-          <p className="eyebrow">DrillMAX → V-Archive</p>
+          <p className="eyebrow">
+            <span className="wordmark">DrillMAX</span> → V-Archive
+          </p>
           <h1>성과 등록</h1>
         </div>
         <div className="capture-stats" aria-label="기록 갱신 수">

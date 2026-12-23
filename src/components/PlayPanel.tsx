@@ -5,6 +5,7 @@ import { useFitSongTitle } from '../hooks/useFitSongTitle'
 import { confirmDelete } from '../lib/confirmDelete'
 import { jacketSrcForChart } from '../lib/jacketSrc'
 import { formatChartLabel } from '../lib/parseLog'
+import { displaySongTitle } from '../lib/songCatalog'
 import { ChartBadges } from './ChartBadges'
 import { FloorOrJudgement } from './JudgementChips'
 import { ProgressChart } from './ProgressChart'
@@ -77,7 +78,7 @@ export function PlayPanel({
     chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   const { confirm, notice, dialog } = useConfirmDialog()
-  const { titleRef, nameRef } = useFitSongTitle(chart?.title ?? '')
+  const { titleRef, nameRef } = useFitSongTitle(chart ? displaySongTitle(chart) : '')
 
   async function confirmDeletePlay(playId: string) {
     if (deletingId) return
@@ -95,7 +96,7 @@ export function PlayPanel({
         {summary}
         <div className="empty-hero">
           <div className="empty-hero-top">
-            <h1>DrillMAX</h1>
+            <h1 className="wordmark">DrillMAX</h1>
           </div>
           <p>
             차트 등록 시작을 켜 두면 게임에서 캡쳐 단축키(기본 Insert)로 읽은 결과가 [미갱신] 플레이까지 그래프에
@@ -130,7 +131,7 @@ export function PlayPanel({
               </div>
               <h1 className="song-title" ref={titleRef}>
                 {jacket ? <img className="song-jacket" src={jacket} alt="" loading="lazy" decoding="async" /> : null}
-                <span ref={nameRef}>{chart.title}</span>
+                <span ref={nameRef}>{displaySongTitle(chart)}</span>
               </h1>
             </div>
             <WorkspaceToolbar

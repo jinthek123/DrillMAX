@@ -161,10 +161,10 @@ function AxisTick({
       y={y}
       dy={14}
       textAnchor="middle"
-      fill={point.dayBreak ? 'var(--accent)' : chartAxisTick.fill}
+      fill={point.dayBreak ? 'var(--day-ink)' : chartAxisTick.fill}
       fontSize={12}
       fontFamily={chartAxisTick.fontFamily}
-      fontWeight={point.dayBreak ? 700 : 400}
+      fontWeight={point.dayBreak ? 400 : 300}
     >
       {point.label}
     </text>

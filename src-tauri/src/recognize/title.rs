@@ -9,6 +9,13 @@ pub const RECORD_MIN_TITLE_SCORE: f32 = 0.80;
 /// 학습 때 label smoothing을 써서 정답도 0.88~0.97 정도로 나온다. 모르는 칸은 0.1 미만이었다.
 pub const TITLE_MODEL_MIN_PROB: f32 = 0.80;
 
+/// 긴 제목은 한 줄에 맞춰 작은 글씨로 줄어 OCR이 몇 글자씩 틀린다. 모델이 이만큼 확신하면 OCR은
+/// 곡 목록 전체에서 그 곡에 가장 가깝기만 해도 확인으로 친다. 모르는 곡은 모델 확률이 0.1 미만이었다.
+pub const TITLE_MODEL_SURE_PROB: f32 = 0.90;
+/// 그때 OCR이 그 곡과 닮은 최소 정도, 다음으로 닮은 곡과 벌어져야 하는 최소 차.
+pub const TITLE_OCR_CLOSEST_MIN: f32 = 0.50;
+pub const TITLE_OCR_CLOSEST_MARGIN: f32 = 0.10;
+
 /// 결과창(머리줄 자켓이 있는 화면)에서 모델 1순위가 이 확률 이상이고 자켓도 그 곡이면 받아들인다.
 /// 모르는 제목 칸은 0.1 미만이었다. `덫`처럼 한 글자 제목은 0.6대로 나오고 OCR도 못 읽는다.
 pub const TITLE_MODEL_JACKET_MIN_PROB: f32 = 0.40;
@@ -37,7 +44,7 @@ pub(crate) fn read_title(
     // 통합 제목 모델이 확신해도 증거 하나로는 받지 않는다. 모델은 모르는 곡(새 곡)도 아는 곡 중 하나로 답하므로
     // 자켓이나 OCR이 같은 곡이라고 할 때만 그 제목을 쓴다. 아니면 아래 OCR 길로 간다.
     if let Some((title, p)) = title_by_model(engine, image) {
-        if let Some(how) = model_title_confirmed(engine, image, screen, composer_roi, &title) {
+        if let Some(how) = model_title_confirmed(engine, image, screen, composer_roi, &title, p) {
             let title = disambiguate_duplicate_title(engine, screen, title, composer_roi);
             return (Some(title), Some(format!("제목 분류 모델 {:.1}% + {how}", p * 100.0)), Some(p));
         }
@@ -70,12 +77,15 @@ pub(crate) fn read_title(
 /// 1. 자켓이 있는 화면: 곡별 V-ARCHIVE 자켓(곡 목록 전곡)이 같은 곡이면 확인(OCR 없음).
 ///    자켓이 다른 곡을 가리키면 받지 않는다. 곡 목록에 없는 새 곡은 어느 자켓과도 멀어 여기서 정해지지 않는다.
 /// 2. 자켓을 못 정하면(가려짐 · 자켓 없는 화면 · 새 곡) 빠른 OCR이 곡 목록에서 같은 곡에 붙어야 한다.
+/// 3. OCR이 문턱에 못 미쳐도 모델이 확신하고(TITLE_MODEL_SURE_PROB) 모든 곡 중 그 곡에 가장 가까우면 확인.
+///    여기서 확인이 안 되면 2배 · 3배 OCR까지 돌아 수백 ms가 더 든다.
 fn model_title_confirmed(
     engine: &Engine,
     image: &RgbaImage,
     screen: Option<&RgbaImage>,
     composer_roi: Rect,
     title: &str,
+    p: f32,
 ) -> Option<&'static str> {
     let base = strip_composer_suffix(engine, title);
     if let Some((screen, rect)) = screen.zip(jacket_rect_for(composer_roi)) {
@@ -85,11 +95,21 @@ fn model_title_confirmed(
             None => {}
         }
     }
-    read_title_ocr_fast(engine, image)
+    let read = read_title_ocr_fast(engine, image);
+    if read
         .iter()
         .filter_map(|ocr| engine.catalog.fuzzy_match(ocr))
         .any(|hit| hit.score >= RECORD_MIN_TITLE_SCORE && strip_composer_suffix(engine, &hit.title) == base)
-        .then_some("OCR 일치")
+    {
+        return Some("OCR 일치");
+    }
+    let closest = |ocr: &String| {
+        engine
+            .catalog
+            .closest_to(ocr, base)
+            .is_some_and(|(score, margin)| score >= TITLE_OCR_CLOSEST_MIN && margin >= TITLE_OCR_CLOSEST_MARGIN)
+    };
+    (p >= TITLE_MODEL_SURE_PROB && read.iter().any(closest)).then_some("OCR 근접")
 }
 
 /// 제목 칸 옆에 자켓이 있는 화면의 자켓 자리 (결과창 머리줄 · 라운드 결과 패널).

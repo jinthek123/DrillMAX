@@ -1,5 +1,6 @@
 import type { RecommendPick, TagChip } from '../../lib/elixirRecommend'
 import { jacketSrc } from '../../lib/jacketSrc'
+import { displaySongTitle } from '../../lib/songCatalog'
 import { ChartBadges } from '../ChartBadges'
 import { FloorMark } from '../FloorMark'
 import { Hang2botIcon } from '../Hang2botLogo'
@@ -19,7 +20,7 @@ export function SongTitle({
   return (
     <Tag className="song-title">
       {src ? <img className="song-jacket" src={src} alt="" loading="lazy" decoding="async" /> : null}
-      <span>{title}</span>
+      <span>{displaySongTitle({ title })}</span>
     </Tag>
   )
 }

@@ -1,44 +1,107 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+/*
+ * 글꼴은 앱에 넣어 인터넷 없이도 같은 모양으로 보인다. 모두 SIL OFL 1.1 (assets/fonts/*-LICENSE.txt).
+ * - 영문 · 숫자: Lato Regular 하나만 (게임처럼 볼드는 쓰지 않는다. 예약된 이름이라 원본 파일을 고치지 않고 쓴다)
+ * - 한글 · 일어 · 한문: Noto Sans CJK KR (쓰는 글자만 추린 것). 글자 높이는 Lato에 맞춰 섞어 써도 줄이 들쭉날쭉하지 않다.
+ * - DrillMAX 로고 글자(.wordmark)만: Outfit 볼드
+ */
+@font-face {
+  font-family: 'Outfit';
+  src: url('./assets/fonts/Outfit-VF.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('./assets/fonts/Lato-Regular.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Sans CJK KR';
+  src: url('./assets/fonts/NotoSansCJKkr-VF-subset.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  ascent-override: 98.7%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
 
-/* Light — 로페 코랄(#F5716C) / gold */
+/* Light — 바탕 · 테두리 · 글자는 중립색, 강조색은 로페 코랄(#F5716C) 하나로 (대표색이라 바꾸지 않는다) */
 :root,
 [data-theme='light'] {
-  --bg0: #fbeceb;
-  --bg1: #fff5f3;
+  --bg0: #f5f2f3;
+  --bg1: #fcfbfb;
   --panel: #ffffff;
   --panel-soft: rgba(255, 255, 255, 0.82);
-  --ink: #2b1513;
-  --muted: #8b625e;
-  --border: #f0d2ce;
-  --axis: #e3b7b1;
-  --grid: #f7e3e0;
+  --ink: #231a1d;
+  --muted: #66585c;
+  --border: #e2d9dc;
+  --axis: #cbbfc3;
+  --grid: #ece6e8;
   --accent: #f5716c;
-  --accent-strong: #e0524d;
-  --accent-soft: #ffe8e6;
+  --accent-strong: #e85f5a;
+  /* 글자로 쓸 때: 흰 바탕에서 읽히게 짙은 색 (칠하는 색은 --accent · --gold) */
+  --accent-ink: #bf403b;
+  --gold-ink: #965200;
+  /* 층처럼 덜 중요한 뱃지의 옅은 바탕 */
+  --tag-soft: #eee8ea;
+  /* 화면 왼쪽 아래 배경에 번지는 색의 세기 */
+  --bg-tint: 4%;
+  /* 그래프 날짜 글자: 라이트는 축 글자와 같은 중립색 */
+  --day-ink: var(--ink);
+  /* 강조색 바탕 위 글자 */
+  --on-accent: #ffffff;
+  --accent-soft: #fff0ee;
   --gold: #e6a800;
   --gold-soft: #fff3c4;
-  --magenta: #e91e8c;
-  --score: #e11d48;
-  --score-line: #c91845;
-  --score-dot: #f43f5e;
+  --magenta: #c2156f;
+  --score: #c92a4b;
+  --score-line: #f5716c;
+  --score-dot: #f5716c;
   --record: #7c3aed;
-  --mc: #16a34a;
+  --mc: #137a45;
   --mc-soft: #dcfce7;
-  --pp: #e11d48;
-  --pp-soft: #ffe4e9;
+  --pp: #c92a4b;
+  --pp-soft: #fde8ec;
   /* 하락 · 멀어짐 (DASHBOARD FORM · HR 차 · LAST 5, 행이봇 최근 폼) */
-  --down: #2563eb;
+  --down: #1d4ed8;
   --danger: #be123c;
-  --live: #e11d48;
+  --live: #c92a4b;
   --live-bg: #fff1f2;
-  --shadow: 0 18px 40px rgba(64, 24, 20, 0.1);
+  --shadow: 0 10px 28px rgba(35, 26, 29, 0.08);
   --sidebar-bg: rgba(255, 255, 255, 0.78);
   --chart-bg: rgba(255, 255, 255, 0.88);
-  --glow: rgba(245, 113, 108, 0.18);
+  --glow: rgba(245, 113, 108, 0.09);
   color-scheme: light;
-  --font: 'Outfit', 'Pretendard', sans-serif;
+  --font: 'Lato', 'Noto Sans CJK KR', sans-serif;
   --font-display: var(--font);
-  --font-mono: 'Outfit', sans-serif;
+  --font-wordmark: 'Outfit', var(--font);
+  --font-mono: var(--font);
+
+  /* 글자 크기 6단계 (그보다 큰 제목 · 점수만 따로 정한다) */
+  --fs-micro: 0.75rem;
+  --fs-small: 0.8125rem;
+  --fs-body: 0.875rem;
+  --fs-strong: 0.9375rem;
+  --fs-lead: 1rem;
+  --fs-title: 1.125rem;
+  /* 글자 사이: 제목은 살짝 좁게, 영문 라벨은 살짝 넓게 */
+  --track-title: -0.01em;
+  --track-label: 0.03em;
+
+  /* 굵기: 볼드는 쓰지 않는다. 밝은 바탕에서는 글자가 가늘어 보여 다크(300 · 400)보다 한 단계 굵게. 한글에만 듣고 영문은 늘 Lato Regular */
+  --fw-text: 400;
+  --fw-strong: 500;
+
+  /* 뱃지 규격: 높이 하나에 너비 비율 두 가지. 글자 수(SC9 · SC13)와 상관없이 같은 크기 */
+  --tag-h: 22px;
+  --tag-radius: 8px;
+  --tag-short: 1.5; /* 4B · MC · PP · HJ · MJ · ★ */
+  --tag-long: 2.5; /* SC13 · 층 16.2 */
+  /* 버튼 규격 */
+  --btn-h: 40px;
+  --btn-h-small: 34px;
+  --btn-radius: 12px;
   --radius: 14px;
 
   /* DJMAX Button Tunes signature */
@@ -79,6 +142,13 @@
   --grid: #2c1848;
   --accent: #f5c518;
   --accent-strong: #ffd84a;
+  --accent-ink: var(--accent);
+  --gold-ink: var(--gold);
+  --on-accent: var(--bg0);
+  --bg-tint: 18%;
+  --day-ink: var(--accent);
+  --fw-text: 300;
+  --fw-strong: 400;
   --accent-soft: rgba(245, 197, 24, 0.16);
   --gold: #f5c518;
   --gold-soft: rgba(245, 197, 24, 0.18);
@@ -106,6 +176,7 @@
   color: var(--ink);
   background: var(--bg0);
   font-family: var(--font);
+  font-weight: var(--fw-text);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -148,6 +219,16 @@
   background-clip: padding-box;
 }
 
+h1,
+h2,
+h3,
+h4,
+strong,
+b,
+th {
+  font-weight: var(--fw-strong);
+}
+
 html,
 body,
 #root {
@@ -180,6 +261,14 @@ code {
 .mono {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
+}
+
+/* DrillMAX 로고 글자: 앱 글꼴과 따로 예전 모양 그대로 */
+.wordmark,
+h1.wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .sr-only {

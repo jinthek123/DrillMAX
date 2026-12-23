@@ -33,11 +33,11 @@
   border: none;
   background: transparent;
   color: var(--muted);
-  font-weight: 600;
-  font-size: 0.92rem;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-strong);
   padding: 10px 14px 12px;
   border-radius: 10px 10px 0 0;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-title);
 }
 
 .app-tab:hover:not(:disabled) {
@@ -71,8 +71,8 @@
 
 .info-group > h2 {
   margin: 0;
-  font-size: 1.15rem;
-  letter-spacing: -0.03em;
+  font-size: var(--fs-title);
+  letter-spacing: var(--track-title);
 }
 
 .info-shots {
@@ -117,14 +117,14 @@
 
 .info-shot h3 {
   margin: 0 0 4px;
-  font-size: 1.02rem;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-lead);
+  letter-spacing: var(--track-title);
 }
 
 .info-shot p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   line-height: 1.55;
 }
 
@@ -143,8 +143,8 @@
 /* CHANGELOG 탭: 버전별 접기 (INFO 묶음과 같은 모양) */
 .changelog-date {
   margin-left: 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
   color: var(--muted);
 }
 
@@ -155,7 +155,7 @@
 .changelog-intro {
   margin: 0 0 10px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 
 .changelog-version + .changelog-version {
@@ -168,13 +168,13 @@
 .changelog-version > h3 {
   margin: 0 0 8px;
   font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-title);
 }
 
 .changelog-section h4 {
   margin: 12px 0 6px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 
 .changelog-section ul {
@@ -182,7 +182,7 @@
   padding-left: 18px;
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   line-height: 1.55;
 }
 
@@ -194,7 +194,7 @@
 }
 
 .changelog-body a {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .info-legal {
@@ -210,7 +210,7 @@
 .info-legal p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   line-height: 1.45;
 }
 
@@ -225,7 +225,7 @@
   inset: 0;
   background:
     radial-gradient(ellipse 70% 45% at 100% -10%, var(--glow), transparent 55%),
-    radial-gradient(ellipse 45% 35% at 0% 100%, color-mix(in srgb, var(--magenta) 18%, transparent), transparent 50%),
+    radial-gradient(ellipse 45% 35% at 0% 100%, color-mix(in srgb, var(--magenta) var(--bg-tint), transparent), transparent 50%),
     linear-gradient(180deg, var(--bg1), var(--bg0));
   z-index: 0;
 }
@@ -305,16 +305,13 @@
 
 .brand {
   display: block;
-  font-family: var(--font-display);
   font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
 }
 
 .brand-sub {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 
 /* 해·달 스위치: 지금 모드 아이콘 위에 동그란 손잡이가 놓인다 */
@@ -430,8 +427,8 @@
   min-height: 36px;
   gap: 8px;
   padding: 0 14px 0 12px;
-  font-weight: 700;
-  font-size: 0.86rem;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-body);
 }
 
 .rec-label {
@@ -443,7 +440,7 @@
   width: 12px;
   height: 12px;
   display: block;
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .rec-mark {
@@ -494,15 +491,15 @@
 }
 
 .score-label {
-  font-size: 0.84rem;
+  font-size: var(--fs-body);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--fw-strong);
 }
 
 .score-value {
   font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-title);
 }
 
 @keyframes pulse {
@@ -534,7 +531,7 @@
 
 .chart-empty {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   padding: 12px 8px;
 }
 
@@ -601,8 +598,8 @@
   margin-left: auto;
   padding-right: 6px;
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
 }
 
 .chart-item {
@@ -671,11 +668,17 @@
 }
 
 .chart-item.active .chart-item-label {
-  color: var(--gold);
+  color: var(--gold-ink);
+}
+
+/* 라이트 모드: 고른 카드도 강조색 하나로 (다크는 노랑) */
+[data-theme='light'] .chart-item.active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent), var(--shadow);
 }
 
 [data-theme='light'] .chart-item.active .chart-item-label {
-  color: #8a6200;
+  color: var(--accent-ink);
 }
 
 .chart-badges {
@@ -684,28 +687,38 @@
   gap: 6px;
 }
 
-.chart-badge {
+/* 뱃지 공통 규격 (버튼 · 난이도 · 층 · MC/PP · HJ/MJ · ★). 크기는 여기서만 정하고, 각 뱃지는 색만 정한다 */
+.chart-badge,
+.floor-mark,
+.badge,
+.judge-chip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1.5px solid var(--muted);
-  color: var(--muted);
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: var(--tag-h);
+  min-width: calc(var(--tag-h) * var(--tag-short));
+  padding: 0 5px;
+  border: 1.5px solid transparent;
+  border-radius: var(--tag-radius);
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
   line-height: 1;
+  white-space: nowrap;
 }
 
-.chart-badge[data-tone] {
-  box-sizing: border-box;
-  width: 52px;
-  padding: 0;
-  justify-content: center;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
+.chart-badge[data-tone],
+.floor-mark {
+  min-width: calc(var(--tag-h) * var(--tag-long));
+}
+
+.chart-badge {
+  color: var(--muted);
+  border-color: var(--muted);
 }
 
 .chart-badge[data-button='4B'] { color: var(--btn-4); border-color: var(--btn-4); }
@@ -752,8 +765,8 @@
 }
 [data-theme='light'] .chart-badge[data-tone='mx'] {
   color: #fff;
-  background: var(--diff-mx);
-  border-color: var(--diff-mx);
+  background: #e0004a;
+  border-color: #e0004a;
 }
 [data-theme='light'] .chart-badge[data-tone='sc-1'] {
   color: #fff;
@@ -773,16 +786,16 @@
 
 .chart-item-label {
   font-family: var(--font-display);
-  font-size: 1.12rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-title);
   line-height: 1.3;
   word-break: keep-all;
 }
 
 .chart-item-meta {
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: var(--fs-body);
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
@@ -852,7 +865,7 @@
   border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 14px;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: var(--fs-small);
 }
 
 .chart-group-head {
@@ -909,7 +922,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
   cursor: pointer;
 }
 
@@ -934,10 +947,10 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
   font: inherit;
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -951,8 +964,8 @@
   border: 1.5px solid var(--accent);
   border-radius: 6px;
   background: var(--panel);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
   outline: none;
 }
 
@@ -1020,8 +1033,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
 }
 
 .chart-group-gauge.is-full {
@@ -1071,7 +1084,7 @@
 
 .chart-group-list .chart-empty {
   padding: 4px 8px 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-small);
 }
 
 /* 고른 차트 오른쪽 위: 묶음 고르기 */
@@ -1117,9 +1130,9 @@
 .chart-group-menu-title {
   margin: 2px 8px 4px;
   color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
 }
 
 .chart-group-menu button {
@@ -1129,7 +1142,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1141,8 +1154,8 @@
 }
 
 .chart-group-menu button.is-current {
-  color: var(--accent);
-  font-weight: 800;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
 }
 
 .chart-group-menu button.is-current::after {
@@ -1153,8 +1166,8 @@
   margin-top: 4px;
   border-top: 1px solid var(--border);
   border-radius: 0 0 8px 8px;
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
 }
 
 
@@ -1187,7 +1200,6 @@
 .empty-hero h1 {
   margin: 0 0 10px;
   font-size: clamp(2rem, 4vw, 2.8rem);
-  letter-spacing: -0.04em;
 }
 
 .empty-hero p {
@@ -1261,20 +1273,20 @@
 
 .recommend-section-head h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-lead);
 }
 
 .reroll-btn {
-  width: 32px;
-  height: 32px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 999px;
   background: var(--panel-soft);
   color: var(--muted);
   cursor: pointer;
+  width: var(--btn-h-small);
+  height: var(--btn-h-small);
+  border-radius: 10px;
 }
 
 .reroll-btn svg {
@@ -1390,20 +1402,9 @@
 
 /* 층(서열) 표시: 어디서나 사이드바와 같은 규격 */
 .floor-mark {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  box-sizing: border-box;
-  height: 22px;
-  padding: 0 8px 0 6px;
-  border-radius: 8px;
-  border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent);
   color: var(--muted);
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
+  border-color: color-mix(in srgb, var(--muted) 70%, transparent);
 }
 
 .floor-mark .stair-icon {
@@ -1438,8 +1439,8 @@
   flex: 0 0 auto;
   border-radius: 999px;
   background: var(--panel-soft);
-  color: var(--accent-strong);
-  font-weight: 700;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
 }
 
 .recommend-unassigned {
@@ -1462,8 +1463,8 @@
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   text-align: center;
-  font-size: 1.02rem;
-  font-weight: 700;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
   line-height: 1.6;
 }
 
@@ -1488,7 +1489,7 @@
   min-width: 0;
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   line-height: 1.6;
 }
 
@@ -1562,7 +1563,7 @@
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--shadow);
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   line-height: 1;
 }
 
@@ -1585,16 +1586,17 @@
 
 .hang-sync-btn {
   border: 1px solid var(--border);
-  border-radius: 14px;
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--shadow);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   line-height: 1.3;
-  padding: 8px 14px;
   cursor: pointer;
   white-space: nowrap;
+  min-height: var(--btn-h-small);
+  padding: 0 14px;
+  border-radius: var(--btn-radius);
 }
 
 .hang-sync-btn:hover:not(:disabled) {
@@ -1609,7 +1611,7 @@
 .hang-sync-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   line-height: 1.35;
   text-align: right;
 }
@@ -1809,17 +1811,17 @@
 
 .tag-radar-label {
   fill: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
 }
 
 .tag-radar-label.is-zero {
   fill: var(--muted);
-  font-weight: 500;
+  font-weight: var(--fw-text);
 }
 
 .tag-radar-score {
-  font-weight: 800;
+  font-weight: var(--fw-strong);
 }
 
 /* 추천곡 · 쉬는곡 카드의 작은 그래프 */
@@ -1831,7 +1833,7 @@
 }
 
 .tag-radar.is-compact .tag-radar-label {
-  font-size: 16px;
+  font-size: var(--fs-lead);
 }
 
 .recommend-card .song-title > span {
@@ -1875,7 +1877,7 @@
 
 .is-match > .tag-radar-label {
   fill: var(--hang-cyan);
-  font-weight: 800;
+  font-weight: var(--fw-strong);
 }
 
 button.seed-face {
@@ -1892,7 +1894,7 @@ button.seed-face {
 .seed-face h1 {
   margin: 0;
   font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--track-title);
   line-height: 1.3;
 }
 
@@ -1919,16 +1921,16 @@ button.seed-face {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-body);
+  letter-spacing: var(--track-label);
 }
 
 .main-head h1 {
   margin: 0;
   font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--track-title);
   line-height: 1.3;
 }
 
@@ -1982,7 +1984,7 @@ button.seed-face {
 .main-meta {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
 }
 
 .capture-register-main > .main-meta {
@@ -1996,7 +1998,7 @@ button.seed-face {
   border-radius: var(--radius);
   color: var(--muted);
   text-align: center;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   background: var(--panel-soft);
 }
 
@@ -2132,7 +2134,7 @@ button.seed-face {
 
 .capture-card-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-lead);
   line-height: 1.25;
   word-break: break-word;
 }
@@ -2140,7 +2142,7 @@ button.seed-face {
 .capture-card-sub {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
@@ -2156,14 +2158,14 @@ button.seed-face {
 
 .capture-card-missing {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .capture-card-time {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--track-label);
   opacity: 0.9;
 }
 
@@ -2189,22 +2191,22 @@ button.seed-face {
 
 /* 이전 기록보다 오른 폭 (▲0.42%) */
 .capture-card-gain {
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
   line-height: 1;
   color: var(--ink);
 }
 
 .capture-card-gain-tri {
   margin-right: 2px;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   color: var(--score);
 }
 
 .capture-card-acc-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--muted);
   line-height: 1;
@@ -2239,18 +2241,6 @@ button.seed-face {
 }
 
 /* 판정 칩: HJ 빨강(HARD JUDGEMENT 뱃지), MJ 보라(MAX JUDGEMENT 뱃지) */
-.judge-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
 /* 판정 칩: 예전 색 그대로 고유색 바탕 + 흰 글자 (HJ 크림슨, MJ 보라), 모양만 둥글게 */
 .judge-chip.hj {
   background: #d81b5c;
@@ -2266,11 +2256,6 @@ button.seed-face {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.app-tab-judgement .judge-chip {
-  padding: 3px 6px;
-  font-size: 0.72rem;
 }
 
 /* 일반 성과 등록 카드: 윗줄(제목 · GEAR · BEST/MC/PP · 버튼)은 예전처럼 한 줄, DJ CLASS는 그 아래 줄 */
@@ -2299,9 +2284,9 @@ button.seed-face {
 }
 
 .dj-class-card-title {
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2351,17 +2336,17 @@ button.seed-face {
   align-items: baseline;
   gap: 3px;
   padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
   line-height: 1.1;
   color: #111;
   background: #c0c0c0;
+  border-radius: var(--tag-radius);
 }
 
 .dj-class-chip small {
-  font-size: 0.66rem;
-  font-weight: 800;
+  font-size: 0.6875rem;
+  font-weight: var(--fw-strong);
   opacity: 0.8;
 }
 
@@ -2389,8 +2374,8 @@ button.seed-face {
 .dj-class-chip[data-tone='bgn'] { background: #c0c0c0; }
 
 .dj-class-score {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
   line-height: 1.1;
   color: var(--ink);
   white-space: nowrap;
@@ -2403,15 +2388,14 @@ button.seed-face {
 }
 
 .judgement-title .judge-chip {
-  font-size: 1.1rem;
-  padding: 6px 10px;
-  border-radius: 8px;
+  --tag-h: 30px;
+  font-size: var(--fs-lead);
 }
 
 .judgement-lead {
   margin: 0 0 16px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
 }
 
 .capture-card-marks-row {
@@ -2428,9 +2412,9 @@ button.seed-face {
 .capture-card-rate {
   flex: 0 0 auto;
   font-size: 1.85rem;
-  font-weight: 750;
+  font-weight: var(--fw-strong);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--track-title);
   line-height: 1;
   white-space: nowrap;
   /* 칸 너비를 항상 100.00% 폭으로 잡아 MC/PP/BEST 딱지 위치를 고정한다 */
@@ -2460,8 +2444,6 @@ button.seed-face {
 }
 
 .capture-card-action {
-  width: 34px;
-  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2471,6 +2453,8 @@ button.seed-face {
   color: var(--ink);
   cursor: pointer;
   padding: 0;
+  width: var(--btn-h-small);
+  height: var(--btn-h-small);
 }
 
 .capture-card-action svg {
@@ -2479,7 +2463,7 @@ button.seed-face {
 }
 
 .capture-card-action.is-accept {
-  color: #1f9d55;
+  color: var(--mc);
   border-color: color-mix(in srgb, #1f9d55 45%, var(--border));
 }
 
@@ -2488,7 +2472,7 @@ button.seed-face {
 }
 
 .capture-card-action.is-reject {
-  color: #d64545;
+  color: var(--danger);
   border-color: color-mix(in srgb, #d64545 45%, var(--border));
 }
 
@@ -2499,7 +2483,7 @@ button.seed-face {
 .capture-register-send-msg {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 
 @media (max-width: 860px) {
@@ -2553,7 +2537,7 @@ button.seed-face {
   display: flex;
   gap: 16px;
   padding: 0 8px 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 
@@ -2599,7 +2583,7 @@ button.seed-face {
 .chart-placeholder p {
   margin: 0;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-strong);
 }
 
 .entry-section,
@@ -2610,7 +2594,7 @@ button.seed-face {
 .entry-section h2,
 .history-section h2 {
   margin: 0 0 10px;
-  font-size: 1rem;
+  font-size: var(--fs-lead);
 }
 
 .entry-form {
@@ -2633,9 +2617,9 @@ button.seed-face {
 }
 
 .field span {
-  font-size: 0.78rem;
+  font-size: var(--fs-small);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--fw-text);
 }
 
 .field input,
@@ -2674,7 +2658,7 @@ button.seed-face {
 
 .field-hint {
   margin: 4px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--muted);
 }
 
@@ -2736,13 +2720,13 @@ button.seed-face {
 }
 
 .suggest-name {
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
   line-height: 1.3;
 }
 
 .suggest-meta {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--muted);
   font-family: var(--font-mono);
 }
@@ -2752,7 +2736,7 @@ button.seed-face {
   align-items: center;
   gap: 8px;
   padding-bottom: 10px;
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   user-select: none;
 }
 
@@ -2762,12 +2746,7 @@ button.seed-face {
 
 
 .badge {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 4px 8px;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--score) 16%, var(--panel));
   color: var(--score);
 }
@@ -2794,13 +2773,21 @@ button.seed-face {
 
 
 
+/* 버튼 공통 규격: 보통 40px, 작은 버튼 34px. 모서리도 하나로 */
 .btn-primary,
-.btn-ghost {
-  border-radius: 999px;
-  padding: 10px 16px;
+.btn-ghost,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--btn-h);
+  padding: 0 16px;
   border: 1px solid transparent;
-  font-weight: 600;
-  font-size: 0.88rem;
+  border-radius: var(--btn-radius);
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-body);
+  line-height: 1.2;
   transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
 }
 
@@ -2810,7 +2797,7 @@ button.seed-face {
 }
 
 [data-theme='light'] .btn-primary {
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -2826,10 +2813,6 @@ button.seed-face {
 .btn-danger {
   background: var(--danger);
   color: #fff;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-weight: 650;
   cursor: pointer;
 }
 
@@ -2855,7 +2838,7 @@ button.seed-face {
 
 .btn-ghost:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .file-btn {
@@ -2892,13 +2875,13 @@ button.seed-face {
 
 .modal h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
 }
 
 .modal-hint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
@@ -2913,7 +2896,7 @@ button.seed-face {
   background: var(--bg1);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .import-preview ul {
@@ -2924,9 +2907,9 @@ button.seed-face {
 
 .modal-msg {
   margin: 0;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.9rem;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-strong);
 }
 
 .modal-msg.error {
@@ -2937,14 +2920,14 @@ button.seed-face {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
   color: var(--muted);
   cursor: pointer;
+  width: var(--btn-h-small);
+  height: var(--btn-h-small);
 }
 
 .btn-icon:hover {
@@ -3004,7 +2987,7 @@ button.seed-face {
 /* 미갱신 목록을 보는 중 */
 .capture-unimproved-toggle.on {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .capture-register-toolbar .btn-primary:disabled {
@@ -3051,13 +3034,17 @@ button.seed-face {
 
 .account-txt-badge {
   flex: 0 0 auto;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 3px 7px;
-  border-radius: 999px;
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
   background: color-mix(in srgb, #1f9d55 18%, transparent);
-  color: #1f9d55;
+  color: var(--mc);
+  display: inline-flex;
+  align-items: center;
+  height: var(--tag-h);
+  padding: 0 8px;
+  border-radius: var(--tag-radius);
+  font-size: var(--fs-micro);
+  line-height: 1;
 }
 
 .account-txt-actions {
@@ -3074,7 +3061,7 @@ button.seed-face {
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--ink);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 
 .account-txt-backdrop {
@@ -3084,19 +3071,19 @@ button.seed-face {
 .account-txt-privacy {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   line-height: 1.45;
 }
 
 .hotkey-name {
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-strong);
 }
 
 .hotkey-desc {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .hotkey-bind {
@@ -3106,8 +3093,8 @@ button.seed-face {
   border-radius: 10px;
   background: var(--panel);
   color: var(--ink);
-  font-weight: 600;
-  font-size: 0.88rem;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 
@@ -3117,7 +3104,7 @@ button.seed-face {
 
 .hotkey-bind.is-listening {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
@@ -3125,12 +3112,12 @@ button.seed-face {
   margin: 0;
   padding-left: 1.2rem;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   line-height: 1.55;
 }
 
 .setup-steps a {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .muted {
@@ -3170,11 +3157,11 @@ button.seed-face {
 }
 
 .overview-kpi.accent-999 .score-value {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .overview-kpi.accent-998 .score-value {
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .overview-toolbar {
@@ -3195,9 +3182,11 @@ button.seed-face {
   background: var(--panel-soft);
   color: var(--muted);
   border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 0.84rem;
-  font-weight: 600;
+  min-height: var(--btn-h-small);
+  min-width: calc(var(--btn-h-small) * 1.5);
+  padding: 0 12px;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
 }
 
 .filter-chip:hover {
@@ -3212,7 +3201,7 @@ button.seed-face {
 }
 
 [data-theme='light'] .filter-chip.active {
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .filter-chip[data-button='4B'].active,
@@ -3320,10 +3309,12 @@ button.seed-face {
   background: var(--panel-soft);
   color: var(--muted);
   border-radius: 999px;
-  padding: 8px 12px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--track-label);
+  min-height: var(--btn-h-small);
+  min-width: calc(var(--btn-h-small) * 1.5);
+  padding: 0 12px;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
 }
 
 .mode-chip.active:not([data-button]) {
@@ -3333,7 +3324,7 @@ button.seed-face {
 }
 
 [data-theme='light'] .mode-chip.active:not([data-button]) {
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .mode-chip:disabled {
@@ -3475,9 +3466,9 @@ button.seed-face {
 }
 
 .daily-best-card-title {
-  font-weight: 700;
-  font-size: 0.98rem;
-  letter-spacing: -0.02em;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-lead);
+  letter-spacing: var(--track-title);
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -3493,14 +3484,14 @@ button.seed-face {
 
 .daily-best-card-meta {
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
 }
 
 .daily-best-card-score {
   margin-left: auto;
-  font-weight: 700;
-  font-size: 1.02rem;
-  letter-spacing: -0.02em;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-lead);
+  letter-spacing: var(--track-title);
 }
 
 .daily-best-card-score.pp {
@@ -3630,7 +3621,7 @@ button.seed-face {
 
 .archive-inline {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--fw-strong);
   text-decoration: none;
 }
 
@@ -3649,8 +3640,8 @@ button.seed-face {
 }
 
 .setup-download-title {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
 }
 
 .setup-download .modal-hint {
@@ -3670,7 +3661,7 @@ button.seed-face {
 
 .setup-download-note {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
 }
 
 .setup-download-note.error {
@@ -3727,12 +3718,12 @@ button.seed-face {
 
 .info-group > summary h2 {
   margin: 0;
-  font-size: 1.15rem;
-  letter-spacing: -0.03em;
+  font-size: var(--fs-title);
+  letter-spacing: var(--track-title);
 }
 
 .info-group > summary:hover h2 {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .info-group:not([open]) {
@@ -3786,12 +3777,12 @@ button.seed-face {
 }
 
 .info-capture figcaption strong {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 
 .info-capture figcaption span {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.45;
 }
 
@@ -3818,12 +3809,12 @@ button.seed-face {
 .recommend-score-demo {
   line-height: 1.45;
   color: var(--ink);
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
 }
 
 .recommend-score-formula {
   margin: 0 0 8px;
-  font-weight: 800;
+  font-weight: var(--fw-strong);
 }
 
 .recommend-score-demo table {
@@ -3838,7 +3829,7 @@ button.seed-face {
 }
 
 .recommend-score-demo th {
-  font-weight: 700;
+  font-weight: var(--fw-strong);
   white-space: nowrap;
 }
 
@@ -3847,8 +3838,8 @@ button.seed-face {
 }
 
 .recommend-score-demo td.is-weight {
-  color: #1d9e75;
-  font-weight: 800;
+  color: var(--mc);
+  font-weight: var(--fw-strong);
   white-space: nowrap;
 }
 
@@ -3923,9 +3914,9 @@ a:focus-visible {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
   cursor: pointer;
   user-select: none;
   transition: border-color 160ms ease, color 160ms ease;
@@ -3974,8 +3965,8 @@ a:focus-visible {
   position: relative;
   display: grid;
   place-items: center;
-  font-size: 0.75rem;
-  font-weight: 800;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
   color: var(--muted);
   transition: color 160ms ease;
 }
@@ -3985,7 +3976,7 @@ a:focus-visible {
 }
 
 [data-theme='light'] .gear-switch-letter.is-on {
-  color: #fff;
+  color: var(--on-accent);
 }
 
 
@@ -4016,7 +4007,7 @@ a:focus-visible {
 
   .app-tab {
     padding: 9px 10px 11px;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
 
   .app-tab-sub {
@@ -4032,7 +4023,7 @@ a:focus-visible {
 
   .app-tab {
     padding: 9px 8px 11px;
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
   }
 }
 
@@ -4169,31 +4160,30 @@ a:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--fw-strong);
 }
 
 .record-search-count {
   flex-shrink: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .record-search-empty {
   margin: 0;
   padding: 8px 10px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 
 /* DrillMAX 탭(단일 곡 기록) 이름은 노란색 */
 .app-tab-brand {
-  color: var(--gold);
-  font-weight: 800;
+  color: var(--gold-ink);
 }
 
 /* Stars: 그래프 별(★)과 같은 노란색 */
 .overview-kpi.accent-star .score-value {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 /* 성과 탭 위 DJ CLASS 승급 축하 카드 */
@@ -4229,10 +4219,10 @@ a:focus-visible {
 
 .dj-promo-title {
   margin: 0;
-  color: var(--gold);
-  font-weight: 900;
+  color: var(--gold-ink);
+  font-weight: var(--fw-strong);
   font-size: 1.25rem;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--track-label);
 }
 
 .dj-promo-line {
@@ -4241,8 +4231,8 @@ a:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-weight: 800;
-  font-size: 1.02rem;
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-lead);
 }
 
 .dj-promo-from {
@@ -4250,11 +4240,11 @@ a:focus-visible {
 }
 
 .dj-promo-arrow {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .dj-promo-to {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 
 .dj-promo-close {
@@ -4301,13 +4291,13 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 40px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  height: var(--btn-h);
+  border-radius: var(--btn-radius);
 }
 
 .sidebar-icon-btn:hover:not(:disabled) {
@@ -4337,7 +4327,7 @@ a:focus-visible {
 [data-theme='light'] .sidebar-icon-btn.is-primary {
   --icon-plus-ink: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 [data-theme='light'] .sidebar-icon-btn.is-primary:hover:not(:disabled) {
@@ -4350,9 +4340,9 @@ a:focus-visible {
   gap: 5px;
   padding: 0 6px;
   min-width: 0;
-  font-size: 0.84rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-title);
   white-space: nowrap;
 }
 
@@ -4378,7 +4368,7 @@ a:focus-visible {
   align-items: center;
   gap: 5px;
   color: #75e2e0;
-  font-weight: 800;
+  font-weight: var(--fw-strong);
   line-height: 1;
 }
 
@@ -4416,7 +4406,7 @@ a:focus-visible {
 
 .info-setup-link {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .info-chip-row {
@@ -4461,7 +4451,7 @@ a:focus-visible {
 
 /* 라이트 모드: 노란 DrillMAX 탭 글자를 조금 짙게 (흰 바탕에서 읽히게) */
 [data-theme='light'] .app-tab-brand {
-  color: #b98300;
+  color: var(--gold-ink);
 }
 
 /* 행이봇 탭: 글자 기준선을 다른 탭 글자와 맞추고, 마크만 글자 가운데에 둔다 */
@@ -4493,16 +4483,11 @@ a:focus-visible {
   gap: 3px;
 }
 
-.hjmj-archive-chips .judge-chip {
-  padding: 3px 6px;
-  font-size: 0.7rem;
-}
-
-/* 계단(층) 뱃지: 라이트 모드에서는 다른 뱃지처럼 반전 (진한 바탕 + 흰 글자) */
+/* 계단(층) 뱃지: 라이트 모드에서는 옅은 중립 바탕 (버튼 · 난이도 색보다 앞에 나서지 않게) */
 [data-theme='light'] .floor-mark {
-  background: var(--muted);
-  border-color: var(--muted);
-  color: #fff;
+  background: var(--tag-soft);
+  border-color: var(--tag-soft);
+  color: var(--ink);
 }
 
 [data-theme='light'] .floor-mark .floor-empty,
@@ -4532,7 +4517,7 @@ a:focus-visible {
 .play-history-head h2 {
   margin: 0;
   font-size: 1.3rem;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-title);
 }
 
 /* DASHBOARD 칸 이름 정렬 버튼 (Rating · 시간): 누를 수 있는 게 보이게 테두리 있는 알약 모양 */
@@ -4555,7 +4540,7 @@ a:focus-visible {
 
 .play-history-sort:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .play-history-sort.is-active {
@@ -4588,18 +4573,18 @@ a:focus-visible {
   border-radius: var(--radius);
   background: var(--panel-soft);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .play-history-stats b {
   margin-left: 4px;
   color: var(--ink);
-  font-size: 0.98rem;
-  font-weight: 800;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
 }
 
 .play-history-stats .play-history-star {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .play-history-list {
@@ -4641,14 +4626,14 @@ a:focus-visible {
 
 .play-history-rank {
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
   text-align: right;
 }
 
 .play-history-mark {
-  color: var(--gold);
-  font-size: 0.95rem;
+  color: var(--gold-ink);
+  font-size: var(--fs-strong);
   line-height: 1;
 }
 
@@ -4660,8 +4645,8 @@ a:focus-visible {
 }
 
 .play-history-acc {
-  font-size: 1.12rem;
-  font-weight: 800;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-strong);
   line-height: 1;
 }
 
@@ -4698,8 +4683,8 @@ a:focus-visible {
 
 .play-history-diff {
   color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
   text-align: right;
 }
 
@@ -4709,19 +4694,19 @@ a:focus-visible {
 }
 
 .play-history-diff.is-hr {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .play-history-when {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 
 .play-history-time {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--fs-micro);
 }
 
 .play-history-tags {
@@ -4773,11 +4758,11 @@ a:focus-visible {
   }
 
   .play-history-acc {
-    font-size: 1rem;
+    font-size: var(--fs-lead);
   }
 
   .play-history-index {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     letter-spacing: 0;
   }
 }
@@ -4841,9 +4826,9 @@ a:focus-visible {
   padding-bottom: 2px;
   background: none;
   color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   cursor: default;
 }
@@ -4856,16 +4841,12 @@ a:focus-visible {
 
 /* DASHBOARD: ★도 다른 뱃지처럼 (옅은 금색 바탕 + 금색 별) */
 .badge.star {
-  display: inline-block;
-  padding: 3px 7px;
   background: var(--gold-soft);
-  color: var(--gold);
-  font-size: 0.78rem;
-  line-height: 1;
+  color: var(--gold-ink);
 }
 
 [data-theme='light'] .badge.star {
-  color: #b98300;
+  color: var(--gold-ink);
 }
 
 /* DASHBOARD: HR에 0.15 이하로 가까우면 빨강(좋음), 1.00 이상 멀면 파랑 (FORM · LAST 5와 같은 뜻: 빨강 = 좋음 · 오름) */
@@ -4878,13 +4859,6 @@ a:focus-visible {
 }
 
 /* DASHBOARD FORM: 화살표도 뱃지로 (상승 빨강 · 하락 파랑) */
-.badge.trend {
-  display: inline-block;
-  padding: 3px 8px;
-  font-size: 0.85rem;
-  line-height: 1;
-}
-
 .badge.trend.up {
   background: var(--pp-soft);
   color: var(--pp);
@@ -4898,7 +4872,7 @@ a:focus-visible {
 /* DASHBOARD 요약: 최근 5판 평균이 그 이전 판 평균보다 높으면 빨강, 낮으면 파랑 */
 .play-history-stats .play-history-gap {
   margin-left: 6px;
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 
@@ -4921,8 +4895,8 @@ a:focus-visible {
   border-radius: 14px;
   background: var(--panel-soft);
   color: var(--ink);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
 }
 
 .recommend-form-note .badge.trend {
@@ -4939,7 +4913,7 @@ a:focus-visible {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 /* 행이봇: 곡 검색. 결과 목록이 아래 곡 카드 위로 펼쳐진다 */
@@ -5038,8 +5012,9 @@ a:focus-visible {
 }
 
 .hotkey-clear {
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
+  min-height: var(--btn-h-small);
+  padding: 0 12px;
 }
 
 /* 앱을 켤 때 새 버전이 있으면 업데이트 아이콘이 반짝인다 (PP · MC 카드와 같은 반짝이, 금색) */
@@ -5047,7 +5022,7 @@ a:focus-visible {
   position: relative;
   overflow: hidden;
   border-color: var(--gold);
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .sidebar-icon-btn.update-check.has-update::after {
@@ -5089,7 +5064,7 @@ a:focus-visible {
   background: var(--panel);
   box-shadow: var(--shadow);
   font-family: var(--font);
-  font-size: 13px;
+  font-size: var(--fs-small);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -5099,7 +5074,7 @@ a:focus-visible {
 }
 
 .highest-mark-tip span {
-  font-size: 12px;
+  font-size: var(--fs-micro);
   color: var(--muted);
 }
 

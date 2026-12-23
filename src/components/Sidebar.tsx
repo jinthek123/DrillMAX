@@ -305,7 +305,7 @@ export function Sidebar({
         <div className="brand-row">
           <img className="brand-icon" src="./app-icon.png" alt="" />
           <div>
-            <span className="brand">DrillMAX</span>
+            <span className="brand wordmark">DrillMAX</span>
             <p className="brand-sub">for DJMAX RESPECT V</p>
           </div>
         </div>

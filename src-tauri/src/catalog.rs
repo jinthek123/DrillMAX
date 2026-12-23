@@ -1,9 +1,10 @@
 //! 행이봇 곡 제목 목록으로 OCR 결과를 보정한다.
 
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use serde::Deserialize;
@@ -24,7 +25,6 @@ const FOLDED_PREFIX_SCORE: f32 = 0.85;
 const FOLDED_PREFIX_MIN_LEN: usize = 5;
 /// 작곡가 OCR ↔ 후보 매칭 최소 유사도 (`natus`↔`Nauts` ≈ 0.6).
 const COMPOSER_MIN_SCORE: f32 = 0.60;
-const AMBIGUOUS_FILE: &str = "ambiguous-titles.json";
 
 /// 제목별 확장 매칭용 사전계산 (로드 시 1회).
 #[derive(Debug, Clone, Default)]
@@ -65,12 +65,15 @@ struct AmbiguousTitle {
     bpms: Vec<String>,
 }
 
-/// 전체 곡 목록 (`songs/songs.json`, V-ARCHIVE 곡 DB). 인식할 곡 이름은 이것만 쓴다.
-pub const SONGS_FILE: &str = "songs.json";
-/// V-ARCHIVE에 아직 없는 신곡 (번들 `songs` 폴더). 곡 목록에 같은 제목이 없을 때만 인식 후보에 더한다.
-pub const UPCOMING_FILE: &str = "upcoming.json";
+/// 앱에 든 전체 곡 목록 (`app-data/songs/songs.json`, V-ARCHIVE 곡 DB). 최신 서열표를 받기 전에만 쓴다.
+/// 데이터 폴더에 같은 목록이 두 벌 생기지 않게 파일로 설치하지 않고 실행 파일 안에 넣는다.
+pub const BUNDLED_SONGS: &str = include_str!("../../app-data/songs/songs.json");
+/// V-ARCHIVE에 아직 없는 신곡. 곡 목록에 같은 제목이 없을 때만 인식 후보에 더한다.
+const BUNDLED_UPCOMING: &str = include_str!("../../app-data/songs/upcoming.json");
+/// 동명곡 BPM.
+const BUNDLED_AMBIGUOUS: &str = include_str!("../../app-data/songs/ambiguous-titles.json");
 
-/// '최신 서열표 상수 불러오기'로 받은 곡 목록 (`data/api-data/songs.json`). 있으면 앱에 든 songs.json 대신 쓴다.
+/// '최신 서열표 상수 불러오기'로 받은 곡 목록 (`data/api-data/songs.json`). 있으면 앱에 든 목록 대신 쓴다.
 /// 경로는 프론트가 데이터 폴더 기준으로 알려 준다.
 static SONGS_OVERRIDE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
@@ -120,21 +123,21 @@ struct AmbiguousEntry {
 }
 
 impl TitleCatalog {
-    pub fn load(hang2bot_dir: &Path) -> Result<Self, String> {
+    pub fn load() -> Result<Self, String> {
         let mut unique = BTreeSet::new();
         // 곡 이름은 V-ARCHIVE 곡 목록(songs.json)에서만. 받은 최신 목록이 있으면 그것을 쓴다.
-        let bundled = songs_dir_from_hang2bot(hang2bot_dir).join(SONGS_FILE);
-        let songs_path = songs_override_path()
-            .filter(|p| p.is_file())
-            .unwrap_or(bundled);
-        let text = fs::read_to_string(&songs_path)
-            .map_err(|e| format!("{}: {e}", songs_path.display()))?;
-        let rows: Vec<SongsEntry> = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-            .map_err(|e| format!("{}: {e}", songs_path.display()))?;
+        let (source, text) = match songs_override_path().filter(|p| p.is_file()) {
+            Some(path) => {
+                let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                (path.display().to_string(), Cow::Owned(text))
+            }
+            None => ("앱에 든 songs.json".to_string(), Cow::Borrowed(BUNDLED_SONGS)),
+        };
+        let mut rows: Vec<SongsEntry> = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+            .map_err(|e| format!("{source}: {e}"))?;
         // 동명곡 후보 (제목, 작곡가)도 songs.json 순서 그대로 모은다
         let mut songs: Vec<(String, String)> = Vec::with_capacity(rows.len());
-        let mut rows = rows;
-        rows.extend(load_upcoming_songs(&songs_dir_from_hang2bot(hang2bot_dir), &rows));
+        rows.extend(load_upcoming_songs(&rows));
         for row in rows {
             if let Some(name) = row.name {
                 let t = name.trim();
@@ -146,14 +149,14 @@ impl TitleCatalog {
             }
         }
         if unique.is_empty() {
-            return Err(format!("곡 목록이 비었습니다 ({})", songs_path.display()));
+            return Err(format!("곡 목록이 비었습니다 ({source})"));
         }
         let titles: Vec<String> = unique.into_iter().collect();
         let norms: Vec<String> = titles.iter().map(|t| normalize_title(t)).collect();
         let compacts: Vec<String> = norms.iter().map(|n| compact_title(n)).collect();
         let exts: Vec<TitleExt> = norms.iter().map(|n| build_title_ext(n)).collect();
         let jamos: Vec<Vec<char>> = titles.iter().map(|t| jamo_fold(t)).collect();
-        let ambiguous = build_ambiguous(&songs, &load_ambiguous_bpms(hang2bot_dir)?);
+        let ambiguous = build_ambiguous(&songs, &load_ambiguous_bpms()?);
         Ok(Self {
             titles,
             norms,
@@ -224,6 +227,23 @@ impl TitleCatalog {
     }
 
     /// OCR 문자열과 가장 비슷한 정식 제목. 점수 미달이면 None.
+    /// OCR 글자가 목록의 모든 곡 가운데 `title`에 가장 가까우면 (닮은 정도, 다음 곡과의 차).
+    /// `fuzzy_match`와 달리 문턱이 없다. 다른 증거로 고른 제목을 확인할 때만 쓴다.
+    pub fn closest_to(&self, query: &str, title: &str) -> Option<(f32, f32)> {
+        let q = normalize_title(query);
+        let q_compact = compact_title(&q);
+        if q_compact.is_empty() {
+            return None;
+        }
+        let (mut own, mut other) = (0.0_f32, 0.0_f32);
+        for (i, norm) in self.norms.iter().enumerate() {
+            let score = spaced_or_compact_similarity(&q, norm, &q_compact, &self.compacts[i]);
+            let side = if self.titles[i] == title { &mut own } else { &mut other };
+            *side = side.max(score);
+        }
+        (own > other).then_some((own, own - other))
+    }
+
     pub fn fuzzy_match(&self, query: &str) -> Option<FuzzyHit> {
         let q = normalize_title(query);
         if q.is_empty() {
@@ -629,16 +649,9 @@ fn collapse_plus_runs(text: &str) -> String {
 /// `ambiguous-titles.json`의 BPM: 정규화 제목 → [(작곡가 소문자, `188 BPM`)].
 /// 동명곡 목록 · 작곡가 · 정식 제목은 songs.json이 기준이고, 이 파일에서는 BPM만 쓴다
 /// (V-ARCHIVE songs.json에 BPM이 없어서. 작곡가가 안 보이는 화면(ROI9)에서 동명곡을 가른다).
-fn load_ambiguous_bpms(
-    hang2bot_dir: &Path,
-) -> Result<BTreeMap<String, Vec<(String, String)>>, String> {
-    let path = hang2bot_dir.join(AMBIGUOUS_FILE);
-    if !path.is_file() {
-        return Ok(BTreeMap::new());
-    }
-    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file: AmbiguousFile =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+fn load_ambiguous_bpms() -> Result<BTreeMap<String, Vec<(String, String)>>, String> {
+    let file: AmbiguousFile = serde_json::from_str(BUNDLED_AMBIGUOUS.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("ambiguous-titles.json: {e}"))?;
     let mut out: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     for entry in file.titles {
         let title = entry.title.trim();
@@ -1175,12 +1188,9 @@ struct UpcomingFile {
 }
 
 /// 번들 `songs/upcoming.json`의 신곡 중 `known`(V-ARCHIVE 곡 목록)에 같은 제목이 없는 곡.
-/// 파일이 없거나 읽지 못하면 빈 목록 (신곡이 없을 뿐 인식은 그대로).
-fn load_upcoming_songs(songs_dir: &Path, known: &[SongsEntry]) -> Vec<SongsEntry> {
-    let Ok(text) = fs::read_to_string(songs_dir.join(UPCOMING_FILE)) else {
-        return Vec::new();
-    };
-    let Ok(file) = serde_json::from_str::<UpcomingFile>(text.trim_start_matches('\u{feff}')) else {
+/// 읽지 못하면 빈 목록 (신곡이 없을 뿐 인식은 그대로).
+fn load_upcoming_songs(known: &[SongsEntry]) -> Vec<SongsEntry> {
+    let Ok(file) = serde_json::from_str::<UpcomingFile>(BUNDLED_UPCOMING.trim_start_matches('\u{feff}')) else {
         return Vec::new();
     };
     let key = |name: &str| normalize_title(name.trim());
@@ -1189,22 +1199,6 @@ fn load_upcoming_songs(songs_dir: &Path, known: &[SongsEntry]) -> Vec<SongsEntry
         .into_iter()
         .filter(|row| row.name.as_deref().is_some_and(|n| !n.trim().is_empty() && !known.contains(&key(n))))
         .collect()
-}
-
-/// `.../hang2bot-data` 옆의 `songs` 폴더 (개발: app-data/songs, 번들: ocr-data/songs).
-pub fn songs_dir_from_hang2bot(hang2bot_dir: &Path) -> PathBuf {
-    hang2bot_dir
-        .parent()
-        .map(|d| d.join("songs"))
-        .unwrap_or_else(|| PathBuf::from("songs"))
-}
-
-pub fn hang2bot_dir_from_models(models: &Path) -> PathBuf {
-    // .../app-data/ocr-models → .../app-data/hang2bot-data (설치본: ocr-data/ocr-models → ocr-data/hang2bot-data)
-    models
-        .parent()
-        .map(|d| d.join("hang2bot-data"))
-        .unwrap_or_else(|| PathBuf::from("hang2bot-data"))
 }
 
 #[cfg(test)]
@@ -1230,8 +1224,7 @@ mod tests {
 
     #[test]
     fn upcoming_songs_join_the_catalog() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         assert!(cat.contains_title("INTO THE CHAOS"));
         let hit = cat.fuzzy_match("Sync-Holic (feat. VOYOON)").expect("sync-holic");
         assert_eq!(hit.title, "Sync-Holic (feat. VOYOON)");
@@ -1239,9 +1232,7 @@ mod tests {
 
     #[test]
     fn loads_hang2bot_and_matches() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         assert!(cat.len() > 500);
         let hit = cat
             .fuzzy_match("小緋絨(kohiodoshi)")
@@ -1289,11 +1280,7 @@ mod tests {
 
     #[test]
     fn partial_jamo_match_recovers_doubled_and_cut_titles() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../app-data/hang2bot-data");
-        let Ok(catalog) = TitleCatalog::load(&dir) else {
-            eprintln!("skip: hang2bot-data 없음");
-            return;
-        };
+        let catalog = TitleCatalog::load().expect("catalog");
         // machine-data에서 실제로 읽힌 OCR 원문 → 정답
         let cases = [
             ("샘로으 보스~RVNB∆EKRemix 글로수급보스RVNBAEKREIX~", "섈로우 킵 보스 ~RVNBAEK Remix~"),
@@ -1331,9 +1318,7 @@ mod tests {
 
     #[test]
     fn ambiguous_titles_match_composer_ocr() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         assert!(cat.is_ambiguous_title("Alone"));
         assert!(!cat.is_ambiguous_title("DATAMOSH++"));
         assert_eq!(
@@ -1356,9 +1341,7 @@ mod tests {
 
     #[test]
     fn hello_apostrophe_variants_score_high() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         for q in ["Hell'o", "Hell’o", "Hello", "HELL'O"] {
             let hit = cat.fuzzy_match(q).unwrap_or_else(|| panic!("{q}"));
             assert_eq!(hit.title, "Hell'o", "{q} → {}", hit.title);
@@ -1372,9 +1355,7 @@ mod tests {
 
     #[test]
     fn burn_it_down_case_tiebreak() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         assert!(cat.is_ambiguous_title("Burn It Down"));
         assert!(cat.is_ambiguous_title("Burn it Down"));
         let pure = cat.fuzzy_match("Burn It Down").expect("pure casing");
@@ -1393,9 +1374,7 @@ mod tests {
 
     #[test]
     fn nb_rangers_destiny_matches_without_prefix() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         let hit = cat
             .fuzzy_match("운명의 Destiny")
             .expect("운명의 Destiny");
@@ -1435,9 +1414,7 @@ mod tests {
 
     #[test]
     fn tilde_remix_cores_match_short_ocr() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         let rain = cat
             .fuzzy_match("the raindrop flower")
             .expect("raindrop");
@@ -1472,9 +1449,7 @@ mod tests {
 
     #[test]
     fn short_hangul_titles_survive_artist_leak() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         for (q, want) in [
             ("느낌", "느낌"),
             ("덫", "덫"),
@@ -1494,9 +1469,7 @@ mod tests {
 
     #[test]
     fn tekken_and_yodeling_match_short_ocr() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../app-data/hang2bot-data");
-        let cat = TitleCatalog::load(&dir).expect("hang2bot");
+        let cat = TitleCatalog::load().expect("catalog");
         let tekken = cat
             .fuzzy_match("Tekken Tag Tournament")
             .expect("tekken");

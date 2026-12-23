@@ -1,4 +1,5 @@
 import type { CaptureCardView } from '../lib/capture'
+import { displaySongTitle } from '../lib/songCatalog'
 import { ChartBadges } from './ChartBadges'
 import { JUDGE_CHIP } from '../lib/judge'
 import { FloorOrJudgement } from './JudgementChips'
@@ -75,7 +76,7 @@ export function CaptureCard({
           <div className="song-jacket capture-card-jacket-empty" aria-hidden />
         )}
         <div className="capture-card-meta">
-          <h2 className="capture-card-title">{card.title ?? '제목 미인식'}</h2>
+          <h2 className="capture-card-title">{card.title ? displaySongTitle({ title: card.title }) : '제목 미인식'}</h2>
           {sub ? <p className="capture-card-sub">{sub}</p> : null}
           <div className="capture-card-badges">
             {card.button && card.difficulty ? (

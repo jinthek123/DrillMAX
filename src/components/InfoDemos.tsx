@@ -406,14 +406,14 @@ export function RecommendAlgorithmDemo() {
                 y={y + 16}
                 textAnchor="middle"
                 dominantBaseline="central"
-                style={step.kind === 'seed' ? { ...text, fontWeight: 800 } : step.kind === 'gap' ? muted : text}
+                style={step.kind === 'seed' ? { ...text, fontWeight: 400 } : step.kind === 'gap' ? muted : text}
               >
                 {step.label}
               </text>
             </g>
           )
         })}
-        <text x={260} y={52} dominantBaseline="central" style={{ ...text, fontSize: 14, fontWeight: 800 }}>
+        <text x={260} y={52} dominantBaseline="central" style={{ ...text, fontSize: 14, fontWeight: 400 }}>
           추천곡 점수 (초록 칸 안의 곡을 줄 세움)
         </text>
         {bars.map((bar, i) => {
@@ -433,14 +433,14 @@ export function RecommendAlgorithmDemo() {
           )
         })}
         <rect x={260} y={300} width={400} height={56} rx={10} style={{ fill: 'var(--panel)', stroke: 'var(--border)' }} />
-        <text x={276} y={319} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 800 }}>
+        <text x={276} y={319} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 400 }}>
           최근 폼 (LAST 5 · STD)
         </text>
         <text x={276} y={340} dominantBaseline="central" style={muted}>
           좋으면 기준을 1칸 위로, 나쁘면 1칸 아래로
         </text>
         <rect x={260} y={370} width={400} height={64} rx={10} style={{ fill: tint(REST, 12), stroke: REST }} />
-        <text x={276} y={390} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 800 }}>
+        <text x={276} y={390} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 400 }}>
           쉬는곡
         </text>
         <text x={276} y={412} dominantBaseline="central" style={muted}>

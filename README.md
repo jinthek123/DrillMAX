@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Version-1.4.11-5865F2?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-1.4.12-5865F2?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
   <img src="https://img.shields.io/badge/Game-DJMAX%20RESPECT%20V-orange?style=flat-square" alt="DJMAX RESPECT V" />
 </p>
@@ -61,8 +61,8 @@
 ## 🚀 Download
 
 <p align="center">
-  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.11">
-    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.11-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
+  <a href="https://github.com/jinthek123/DrillMAX/releases/tag/v1.4.12">
+    <img src="https://img.shields.io/badge/Download-DrillMAX%201.4.12-5865F2?style=for-the-badge&logo=windows" alt="Download DrillMAX" />
   </a>
 </p>
 
@@ -71,7 +71,7 @@
 | OS | Windows 10 / 11 |
 | Runtime | Microsoft WebView2 (대부분의 Windows에 기본 포함) |
 | Game | 16:9 **전체화면** 또는 **테두리 없는 창** |
-| Installer | `DrillMAX_1.4.11_x64-setup.exe` |
+| Installer | `DrillMAX_1.4.12_x64-setup.exe` |
 
 [전체 Releases 보기](https://github.com/jinthek123/DrillMAX/releases)
 
@@ -134,7 +134,7 @@
 
 | Indicator | Description |
 |:--|:--|
-| **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(`[미갱신]` 제외) 중 높은 쪽. 그래프의 HR 표시에 마우스를 올리면 값이 나옴 |
+| **HR** | 최고 정확도. V-ARCHIVE 기록과 로컬 기록(V-ARCHIVE 로그의 `[미갱신]` 제외) 중 높은 쪽. 그래프의 HR 표시에 마우스를 올리면 값이 나옴 |
 | **PP / MC** | 정확도 100% / Max Combo |
 
 - 노란 수평선은 HR, 노란 별은 그 플레이가 당시 최고기록이었던 순간
@@ -225,6 +225,7 @@ V-Archive 송신 뒤 DJ CLASS가 오르면(예: SHOWSTOPPER I → BEAT MAESTRO I
 | `api-data/songs.json` | 받은 V-ARCHIVE 서열표(곡 목록) |
 | `api-data/hang2bot_constant.json` | 받은 행이봇 상수 |
 | `성과/*.png` | 이미지로 저장한 성과 |
+| `ocr-models/` | 화면 인식 모델 (설치할 때 들어가며, 데이터 폴더를 바꿔도 설치 폴더의 `data/`에 남습니다) |
 
 데이터 폴더의 기본값은 설치 폴더 기준 `data/`이며, DrillMAX 탭의 **데이터 폴더**에서 바꿀 수 있습니다.
 
@@ -368,8 +369,9 @@ npm run pack
 | `src/` | 화면 (React + TypeScript) |
 | `src-tauri/src/` | Rust: 화면 인식(`recognize`, `capture`), 로컬 서버(`bridge`) |
 | `app-data/ocr-models/` | OCR 모델, 제목 분류 모델 (설치본에 포함) |
-| `app-data/hang2bot-data/` | 설치본 기본 행이봇 상수, 동명곡 BPM(`ambiguous-titles.json`), 갱신 스크립트 `fetch_hang2bot.py` |
-| `app-data/songs/songs.json` | 설치본 기본 V-ARCHIVE 곡 목록 |
+| `app-data/hang2bot-data/` | 설치본 기본 행이봇 상수, 갱신 스크립트 `fetch_hang2bot.py` |
+| `app-data/songs/` | 기본 V-ARCHIVE 곡 목록(`songs.json`), 신곡(`upcoming.json`), 동명곡 BPM(`ambiguous-titles.json`). 실행 파일 안에 들어갑니다 |
+| `src/assets/fonts/` | 글꼴 Lato · Noto Sans CJK KR · Outfit(로고)과 라이선스 (SIL OFL 1.1) |
 | `app-data/jackets/` | 곡 자켓 (`{곡 번호}.webp`) |
 | `scripts/playlists/` | 행이봇 추천용 패턴 주제표 생성 |
 

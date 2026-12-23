@@ -39,9 +39,12 @@ export function AddChartModal({
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
+  /** 목록에서 고른 곡. 입력칸에는 제목만 보이므로 동명곡은 이것으로 구분한다 (제목을 고치면 푼다) */
+  const [picked, setPicked] = useState<SongEntry | null>(null)
+
   const matchedSong = useMemo(
-    () => findSongExact(songIndex, title),
-    [songIndex, title],
+    () => picked ?? findSongExact(songIndex, title),
+    [picked, songIndex, title],
   )
 
   const buttonOptions = useMemo(() => {
@@ -79,6 +82,7 @@ export function AddChartModal({
   useEffect(() => {
     if (!open) return
     setTitle('')
+    setPicked(null)
     setButton('4B')
     setDifficulty('SC')
     setOpenSuggest(false)
@@ -105,8 +109,8 @@ export function AddChartModal({
   if (!open) return null
 
   function pickSong(song: SongEntry) {
-    // 동명곡은 `제목 (작곡가)`로 넣어 어느 곡인지(곡 번호) 정해지게 한다
-    setTitle(canonicalSongTitle(songIndex, song))
+    setTitle(song.name)
+    setPicked(song)
     setOpenSuggest(false)
     const btns = availableButtons(song)
     const nextButton = btns.includes(button)
@@ -122,7 +126,8 @@ export function AddChartModal({
 
   function submit() {
     if (!title.trim()) return
-    onSubmit(title.trim(), button, difficulty)
+    // 동명곡은 `제목 (작곡가)`로 넘겨 어느 곡인지(곡 번호) 정해지게 한다
+    onSubmit(picked ? canonicalSongTitle(songIndex, picked) : title.trim(), button, difficulty)
     onClose()
   }
 
@@ -146,6 +151,7 @@ export function AddChartModal({
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value)
+                setPicked(null)
                 setOpenSuggest(true)
               }}
               onFocus={() => setOpenSuggest(true)}

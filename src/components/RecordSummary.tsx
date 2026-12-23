@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { AppData, ButtonMode } from '../types'
 import { buildChartOverview, summarizeOverview, type ButtonFilter } from '../lib/overviewStats'
-import { chartLevel, type SongIndex } from '../lib/songCatalog'
+import { chartLevel, displaySongTitle, type SongIndex } from '../lib/songCatalog'
 import { ChartBadges } from './ChartBadges'
 
 const BUTTONS: ButtonFilter[] = ['ALL', '4B', '5B', '6B', '8B']
@@ -92,7 +92,9 @@ export function RecordSummary({ data, songIndex, onSelect }: RecordSummaryProps)
                       difficulty={r.chart.difficulty}
                       level={chartLevel(songIndex, r.chart)}
                     />
-                    <span className="record-search-title">{r.chart.title}</span>
+                    <span className="record-search-title" title={r.chart.title}>
+                      {displaySongTitle(r.chart, songIndex)}
+                    </span>
                     <span className="record-search-count mono">{r.playCount}회</span>
                   </button>
                 ))

@@ -344,9 +344,21 @@ function hasSameNameSong(index: SongIndex, song: SongEntry): boolean {
   return index.entries.some((e) => e.song !== song && e.song.name === song.name)
 }
 
-/** 앱에 보여 줄 · 저장할 제목. 동명곡은 인식 결과와 같은 `제목 (작곡가)` */
+/** 저장할 제목. 동명곡은 어느 곡인지 남도록 인식 결과와 같은 `제목 (작곡가)`. 화면에는 [[displaySongTitle]] */
 export function canonicalSongTitle(index: SongIndex, song: SongEntry): string {
   return hasSameNameSong(index, song) && song.composer ? `${song.name} (${song.composer})` : song.name
+}
+
+/**
+ * 화면에 보일 제목. 동명곡 `Urban Night (Electronic Boutique)`는 저장 표기에만 작곡가를 두고 제목만 보인다.
+ * 원래 제목에 괄호가 있는 곡(`Cross Destiny (feat. Moreen)`)은 그대로.
+ */
+export function displaySongTitle(
+  chart: { title: string; titleId?: number },
+  index: SongIndex = activeSongIndex(),
+): string {
+  const song = chartSong(index, chart)
+  return song && song.name !== chart.title && hasSameNameSong(index, song) ? song.name : chart.title
 }
 
 type ChartFacts = {

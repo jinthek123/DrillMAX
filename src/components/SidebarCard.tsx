@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { chartFloorName, chartLevel, type SongIndex } from '../lib/songCatalog'
+import { chartFloorName, chartLevel, displaySongTitle, type SongIndex } from '../lib/songCatalog'
 import type { Chart } from '../types'
 import { ChartBadges } from './ChartBadges'
 import { FloorOrJudgement } from './JudgementChips'
@@ -45,7 +45,9 @@ export function SidebarCardBody({
           <ChartBadges button={chart.button} difficulty={chart.difficulty} level={chartLevel(songIndex, chart)} />
           <FloorOrJudgement chart={chart} floorName={chartFloorName(songIndex, chart)} />
         </span>
-        <span className="chart-item-label">{chart.title}</span>
+        <span className="chart-item-label" title={chart.title}>
+          {displaySongTitle(chart, songIndex)}
+        </span>
       </button>
       {active && onToggleMenu && onDelete && (
         <>

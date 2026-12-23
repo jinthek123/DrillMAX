@@ -55,7 +55,7 @@ function SeedCard({
       <div className="seed-face-copy">
         {place === 'center' && (
           <p className="eyebrow">
-            <Hang2botIcon />x DrillMAX
+            <Hang2botIcon />x <span className="wordmark">DrillMAX</span>
           </p>
         )}
         <SongTitle as="h1" title={chart.title} titleJacket={titleJacket} />

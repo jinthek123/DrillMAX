@@ -1,7 +1,7 @@
 {
   "name": "drillmax",
   "private": true,
-  "version": "1.4.11",
+  "version": "1.4.12",
   "description": "V-ARCHIVE 미갱신 플레이까지 로컬 기록하는 DrillMAX",
   "author": "DrillMAX",
   "type": "module",
@@ -9,7 +9,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "dev:app": "tauri dev",
     "build": "tsc -b && vite build",
-    "pack": "tauri build",
+    "pack": "node scripts/pack.mjs",
     "tauri": "tauri",
     "lint": "oxlint"
   },

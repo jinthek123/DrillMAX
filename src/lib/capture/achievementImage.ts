@@ -6,6 +6,7 @@ import { joinPath } from '../pathJoin'
 import { resolvePersistPath } from '../autoPersist'
 import type { Difficulty } from '../../types'
 import type { CaptureCardView } from './captureCard'
+import { displaySongTitle } from '../songCatalog'
 import { classTone, DJ_CLASS_TONE_COLORS, type DjClassPromotionEvent } from '../djClass'
 
 /** 성과 이미지는 데이터 파일 옆 `성과` 폴더에 쌓는다. */
@@ -16,6 +17,9 @@ const WIDTH = 960
 const PAD = 40
 const ROW_H = 92
 const ROW_GAP = 12
+/** 뱃지 너비 (앱의 --tag-h 22px × 비율 1.5 · 2.5) */
+const TAG_SHORT = 33
+const TAG_LONG = 55
 /** 머리 글자 기준선 / 첫 카드 위치 */
 const HEAD_BASE = PAD + 30
 const HEAD_H = HEAD_BASE + 26
@@ -90,10 +94,13 @@ function probeLooks(host: HTMLElement) {
     })
   })
   const page = getComputedStyle(document.body).backgroundColor
+  const root = getComputedStyle(host)
+  const text = root.getPropertyValue('--fw-text').trim() || '400'
+  const strong = root.getPropertyValue('--fw-strong').trim() || '400'
   const family = getComputedStyle(document.body).fontFamily
   box.remove()
   const get = (k: string) => looks.get(k)!
-  return { get, page, family }
+  return { get, page, family, text, strong }
 }
 
 function isClear(color: string) {
@@ -121,12 +128,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
-/** 동명곡 `Voyage (makou)`는 아래 줄에 작곡가가 있으니 제목만 보인다. */
+/** 동명곡은 아래 줄에 작곡가가 있으니 제목만 보인다. */
 function displayTitle(c: CaptureCardView) {
-  const title = c.title ?? '제목 미인식'
-  const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(title)
-  if (m && c.composer && m[2].trim().toLowerCase() === c.composer.trim().toLowerCase()) return m[1]
-  return title
+  return c.title ? displaySongTitle({ title: c.title }) : '제목 미인식'
 }
 
 /** 글자가 칸을 넘으면 …로 줄인다. */
@@ -156,7 +160,12 @@ export async function renderAchievementImage(
   /** 성과 위에 함께 그릴 DJ CLASS 승급 카드 */
   promotions: DjClassPromotionEvent[] = [],
 ): Promise<Blob> {
-  await document.fonts?.ready
+  // 아직 화면에 안 쓰였어도 미리 불러와야 캔버스 글자가 대체 글꼴로 그려지지 않는다
+  await Promise.all(
+    ["400 16px 'Lato'", "700 16px 'Outfit'", "400 16px 'Noto Sans CJK KR'"].map((font) =>
+      document.fonts?.load(font, 'A가').catch(() => []),
+    ),
+  )
   const look = probeLooks(host)
   const card = look.get('card')
   const promoTotal = promotions.reduce((sum, e) => sum + promoHeight(e) + PROMO_GAP, 0)
@@ -181,11 +190,11 @@ export async function renderAchievementImage(
   const logo = await loadImage(APP_ICON_URL)
   let hx = PAD + 2
   ctx.fillStyle = look.get('title').color
-  ctx.font = `800 30px ${look.family}`
+  ctx.font = `${look.strong} 30px ${look.family}`
   ctx.fillText('Achievement', hx, HEAD_BASE)
   hx += ctx.measureText('Achievement').width + 10
   ctx.fillStyle = look.get('sub').color
-  ctx.font = `500 20px ${look.family}`
+  ctx.font = `${look.text} 20px ${look.family}`
   ctx.fillText('with', hx, HEAD_BASE)
   hx += ctx.measureText('with').width + 10
   if (logo) {
@@ -199,10 +208,10 @@ export async function renderAchievementImage(
     hx += LOGO_SIZE + 8
   }
   ctx.fillStyle = look.get('eyebrow').color
-  ctx.font = `800 30px ${look.family}`
+  ctx.font = `700 30px Outfit, ${look.family}`
   ctx.fillText('DrillMAX', hx, HEAD_BASE)
   ctx.fillStyle = look.get('sub').color
-  ctx.font = `500 14px ${look.family}`
+  ctx.font = `${look.text} 14px ${look.family}`
   ctx.textAlign = 'right'
   ctx.fillText(`${when.label} · ${cards.length}곡`, WIDTH - PAD - 2, HEAD_BASE)
   ctx.textAlign = 'left'
@@ -246,14 +255,14 @@ export async function renderAchievementImage(
 
     // 오른쪽: 정확도 + MC/PP/BEST
     const right = x + w - 18
-    ctx.font = `750 32px ${look.family}`
+    ctx.font = `${look.strong} 32px ${look.family}`
     ctx.fillStyle = look.get('rate').color
     ctx.textAlign = 'right'
     const rateBase = y + ROW_H / 2 + 19
     ctx.fillText(c.accuracyLabel, right, rateBase)
     // 딱지 위치는 항상 100.00% 폭 기준 (정확도마다 흔들리지 않게)
     const rateW = Math.max(ctx.measureText(c.accuracyLabel).width, ctx.measureText('100.00%').width)
-    ctx.font = `700 11px ${look.family}`
+    ctx.font = `${look.strong} 11px ${look.family}`
     ctx.fillStyle = look.get('acc').color
     ctx.fillText('ACC.', right, rateBase - 32)
     // 이전 기록보다 오른 폭은 ACC. 왼쪽: 세모만 빨강, 숫자는 제목 색으로 작게
@@ -261,14 +270,14 @@ export async function renderAchievementImage(
       const accW = ctx.measureText('ACC.').width
       const hasTri = c.gainLabel.startsWith('▲')
       const num = hasTri ? c.gainLabel.slice(1) : c.gainLabel
-      ctx.font = `700 10px ${look.family}`
+      ctx.font = `${look.strong} 10px ${look.family}`
       const numW = ctx.measureText(num).width
       let gx = right - accW - 8
       ctx.fillStyle = look.get('title').color
       ctx.fillText(num, gx, rateBase - 32)
       gx -= numW + 2
       if (hasTri) {
-        ctx.font = `700 8px ${look.family}`
+        ctx.font = `${look.strong} 8px ${look.family}`
         ctx.fillStyle = look.get('gainTri').color
         ctx.fillText('▲', gx, rateBase - 32)
       }
@@ -280,18 +289,20 @@ export async function renderAchievementImage(
     if (c.comboKind === 'PerfectPlay') marks.push(['PP', 'pp'])
     if (c.comboKind === 'MaxCombo') marks.push(['MC', 'mc'])
     let mx = right - rateW - 12
-    ctx.font = `800 12px ${look.family}`
+    ctx.font = `${look.strong} 12px ${look.family}`
     for (const [label, key] of [...marks].reverse()) {
       const m = look.get(key)
-      const bw = ctx.measureText(label).width + 18
+      const bw = TAG_SHORT
       mx -= bw
       // 정확도 숫자 가운데 높이에 맞춘다
       const top = rateBase - 11 - 11
-      roundRect(ctx, mx, top, bw, 22, 11)
+      roundRect(ctx, mx, top, bw, 22, 8)
       ctx.fillStyle = m.background
       ctx.fill()
       ctx.fillStyle = m.color
-      ctx.fillText(label, mx + 9, top + 15.5)
+      ctx.textAlign = 'center'
+      ctx.fillText(label, mx + bw / 2, top + 15.5)
+      ctx.textAlign = 'left'
       mx -= 6
     }
 
@@ -299,12 +310,12 @@ export async function renderAchievementImage(
     const tx = jx + JACKET + 16
     const textMax = mx - tx - 12
     ctx.fillStyle = look.get('title').color
-    ctx.font = `700 19px ${look.family}`
+    ctx.font = `${look.strong} 19px ${look.family}`
     ctx.fillText(fitText(ctx, displayTitle(c), textMax), tx, y + 30)
     const sub = [c.composer, c.dlcCode].filter(Boolean).join(' · ')
     if (sub) {
       ctx.fillStyle = look.get('sub').color
-      ctx.font = `500 13px ${look.family}`
+      ctx.font = `${look.text} 13px ${look.family}`
       ctx.fillText(fitText(ctx, sub, textMax), tx, y + 50)
     }
 
@@ -312,8 +323,8 @@ export async function renderAchievementImage(
     const by = y + 59
     const badge = (label: string, key: string, minW = 0) => {
       const m = look.get(key)
-      ctx.font = `700 12px ${look.family}`
-      const bw = Math.max(minW, ctx.measureText(label).width + 16)
+      ctx.font = `${look.strong} 12px ${look.family}`
+      const bw = Math.max(minW, ctx.measureText(label).width + 12)
       roundRect(ctx, bx + 0.75, by + 0.75, bw - 1.5, 20.5, 7)
       if (!isClear(m.background)) {
         ctx.fillStyle = m.background
@@ -329,29 +340,32 @@ export async function renderAchievementImage(
       bx += bw + 6
     }
     if (c.button && c.difficulty) {
-      badge(c.button, c.button)
+      badge(c.button, c.button, TAG_SHORT)
       const level = typeof c.level === 'number' ? Math.trunc(c.level) : ''
-      badge(`${c.difficulty}${level}`, difficultyTone(c.difficulty as Difficulty, c.level), 48)
+      badge(`${c.difficulty}${level}`, difficultyTone(c.difficulty as Difficulty, c.level), TAG_LONG)
     }
     // 하판 · 맥저는 층 대신 HJ · MJ 뱃지 (앱 카드와 같은 자리)
     if (c.judge) {
       const key = c.judge === 'HD' ? 'hj' : 'mj'
       const label = c.judge === 'HD' ? 'HJ' : 'MJ'
       const m = look.get(key)
-      ctx.font = `800 12px ${look.family}`
-      const jw = ctx.measureText(label).width + 16
-      roundRect(ctx, bx, by, jw, 22, 11)
+      ctx.font = `${look.strong} 12px ${look.family}`
+      const jw = TAG_SHORT
+      roundRect(ctx, bx, by, jw, 22, 8)
       ctx.fillStyle = m.background
       ctx.fill()
       ctx.fillStyle = m.color
-      ctx.fillText(label, bx + 8, by + 15.5)
+      ctx.textAlign = 'center'
+      ctx.fillText(label, bx + jw / 2, by + 15.5)
+      ctx.textAlign = 'left'
       return
     }
     // 층: 앱과 같은 테두리 뱃지 안에 계단 아이콘 + 층 이름 (라이트 모드는 앱처럼 반전된 바탕)
     const fm = look.get('floor')
     const floorLabel = c.floorName || '-'
-    ctx.font = `600 12px ${look.family}`
-    const fw = ctx.measureText(floorLabel).width + 30
+    ctx.font = `${look.strong} 12px ${look.family}`
+    const floorW = ctx.measureText(floorLabel).width + 15 // 계단 + 사이
+    const fw = Math.max(TAG_LONG, floorW + 13)
     roundRect(ctx, bx + 0.75, by + 0.75, fw - 1.5, 20.5, 7)
     if (!isClear(fm.background)) {
       ctx.fillStyle = fm.background
@@ -360,7 +374,7 @@ export async function renderAchievementImage(
     ctx.strokeStyle = fm.border
     ctx.lineWidth = 1.5
     ctx.stroke()
-    const sx = bx + 7
+    const sx = bx + (fw - floorW) / 2
     const sy = by + 16.5
     ctx.fillStyle = fm.color
     ctx.fillRect(sx, sy - 3, 3, 3)
@@ -371,7 +385,7 @@ export async function renderAchievementImage(
 
   // 바닥 출처
   ctx.fillStyle = look.get('sub').color
-  ctx.font = `500 12px ${look.family}`
+  ctx.font = `${look.text} 12px ${look.family}`
   ctx.textAlign = 'right'
   ctx.fillText('DrillMAX for DJMAX RESPECT V', WIDTH - PAD - 2, height - 24)
   ctx.textAlign = 'left'
@@ -409,7 +423,7 @@ function drawPromotion(
 
   const tx = x + 20
   ctx.fillStyle = gold
-  ctx.font = `900 22px ${look.family}`
+  ctx.font = `${look.strong} 22px ${look.family}`
   ctx.fillText('DJ CLASS UPDATE !', tx, y + PROMO_PAD + 22)
 
   event.items.forEach((item, i) => {
@@ -417,7 +431,7 @@ function drawPromotion(
     let lx = tx
     // 버튼 뱃지
     const b = look.get(item.button)
-    ctx.font = `700 12px ${look.family}`
+    ctx.font = `${look.strong} 12px ${look.family}`
     const bw = ctx.measureText(item.button).width + 16
     roundRect(ctx, lx + 0.75, mid - 10.25, bw - 1.5, 20.5, 7)
     if (!isClear(b.background)) {
@@ -433,14 +447,14 @@ function drawPromotion(
     ctx.textAlign = 'left'
     lx += bw + 10
     // 이전 등급 → 새 등급
-    ctx.font = `800 16px ${look.family}`
+    ctx.font = `${look.strong} 16px ${look.family}`
     ctx.fillStyle = look.get('promoFrom').color
     ctx.fillText(item.from, lx, mid + 6)
     lx += ctx.measureText(item.from).width + 10
     ctx.fillStyle = gold
     ctx.fillText('→', lx, mid + 6)
     lx += ctx.measureText('→').width + 10
-    ctx.font = `800 15px ${look.family}`
+    ctx.font = `${look.strong} 15px ${look.family}`
     const cw = ctx.measureText(item.to).width + 18
     const tone = DJ_CLASS_TONE_COLORS[classTone(item.to)] ?? '#c0c0c0'
     if (Array.isArray(tone)) {
