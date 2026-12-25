@@ -93,6 +93,17 @@ export function FolderAddIcon() {
   )
 }
 
+/** 창 왼쪽 칸: 사이드바 접기 · 펴기 (펴져 있으면 왼쪽 칸이 옅게 찬다) */
+export function SidebarFoldIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      {open && <path d="M5.5 5H9.5V19H5.5A2 2 0 0 1 3.5 17V7A2 2 0 0 1 5.5 5Z" fill="currentColor" opacity="0.3" />}
+      <rect x="3.5" y="5" width="17" height="14" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M9.5 5v14" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  )
+}
+
 /** 연필: 묶음 이름 바꾸기 */
 export function PencilIcon() {
   return (

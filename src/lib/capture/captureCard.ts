@@ -15,6 +15,7 @@ import {
 } from './captureResult'
 import { computeLocalHighest } from '../highest'
 import { jacketSrcForChart } from '../jacketSrc'
+import { renewalDays } from '../renewal'
 import { findSongExact, type SongIndex } from '../songCatalog'
 import type { ButtonMode, Chart, Difficulty, Play, JudgedMode } from '../../types'
 
@@ -31,6 +32,8 @@ export interface CaptureCardView {
   accuracyLabel: string
   /** 이전 기록보다 오른 폭 (`▲0.42%`). 첫 기록이거나 모르거나 그대로면 없음 */
   gainLabel?: string
+  /** 갱신 뱃지: 첫 기록이면 `NEW!`, 아니면 마지막 갱신 뒤 며칠째인지 (`DAY +38`). 모르면 없음 */
+  renewal?: { label: string; isNew: boolean }
   /** 그래프 등록 기준 정확도 (%) */
   effectiveAccuracy: number
   comboKind: CaptureCombo | null
@@ -118,6 +121,17 @@ function gainLabel(achievement: CaptureQueueItem['achievement'], effectiveRate: 
   return diff > 0 ? `▲${(diff / 100).toFixed(2)}%` : undefined
 }
 
+function renewalBadge({ achievement, archiveSent, capturedAt }: CaptureQueueItem): CaptureCardView['renewal'] {
+  if (!achievement) return undefined
+  const { previousRate, previousAt } = achievement
+  if (previousAt) {
+    const days = renewalDays(previousAt, capturedAt)
+    return days == null ? undefined : { label: `DAY +${days}`, isNew: false }
+  }
+  // 이전 기록이 없다고 확인된 카드만 (송신한 예전 카드는 이전 정확도로 이미 확인했다)
+  return previousRate === null && (previousAt === null || archiveSent) ? { label: 'NEW!', isNew: true } : undefined
+}
+
 /** 큐 한 건 → 카드. `best`면 BEST 표시·반짝임. */
 function buildCardView(
   result: CaptureQueueItem,
@@ -151,6 +165,7 @@ function buildCardView(
         : undefined,
     accuracyLabel: formatCaptureRate(effectiveRate),
     gainLabel: gainLabel(result.achievement, effectiveRate),
+    renewal: renewalBadge(result),
     effectiveAccuracy: Math.round(effectiveRate) / 100,
     comboKind: result.combo,
     capturedAt: result.capturedAt,

@@ -9,6 +9,7 @@ import { displaySongTitle } from '../lib/songCatalog'
 import { ChartBadges } from './ChartBadges'
 import { FloorOrJudgement } from './JudgementChips'
 import { ProgressChart } from './ProgressChart'
+import { RenewalAge } from './RenewalAge'
 import { PlayHistory } from './PlayHistory'
 import { WorkspaceToolbar } from './WorkspaceToolbar'
 
@@ -18,6 +19,8 @@ interface PlayPanelProps {
   chart: Chart | null
   plays: Play[]
   highest: number | null
+  /** 마지막 기록일 · 갱신일 (ISO). 모르면 null */
+  dates: { playedAt: string | null; renewedAt: string | null } | null
   onAddPlay: (accuracy: number, playedAt: string, maxCombo: boolean) => void
   onDeletePlay: (id: string) => void
   onOpenImport: () => void
@@ -55,6 +58,7 @@ export function PlayPanel({
   chart,
   plays,
   highest,
+  dates,
   onAddPlay,
   onDeletePlay,
   onOpenImport,
@@ -128,6 +132,7 @@ export function PlayPanel({
               <div className="main-badges">
                 <ChartBadges button={chart.button} difficulty={chart.difficulty} level={level} />
                 <FloorOrJudgement chart={chart} floorName={floorName} />
+                {dates && <RenewalAge {...dates} />}
               </div>
               <h1 className="song-title" ref={titleRef}>
                 {jacket ? <img className="song-jacket" src={jacket} alt="" loading="lazy" decoding="async" /> : null}

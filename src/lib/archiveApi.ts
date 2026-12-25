@@ -1,3 +1,4 @@
+import { recordArchiveHistory } from './archiveHistory'
 import { archiveUrl } from './bridgeUrl'
 import { loadSettings } from './settings'
 import type { ButtonMode, Difficulty } from '../types'
@@ -22,10 +23,14 @@ export interface ArchiveRecord {
   floor?: number | null
   /** 신곡 여부 (DJ CLASS TOP100은 구곡 70 + 신곡 30) */
   newTab?: boolean
+  /** 이 기록을 갱신한 때 (ISO 8601) */
+  updatedAt?: string | null
 }
 
 interface ArchiveResponse {
   success?: boolean
+  /** 유저 번호 (닉네임과 달리 바뀌지 않는다) */
+  userNo?: number
   nickname?: string
   records?: ArchiveRecord[]
   data?: ArchiveRecord[]
@@ -76,7 +81,7 @@ function extractRecords(json: unknown): ArchiveRecord[] {
 async function fetchButtonRecords(
   button: ButtonMode,
   opts: { token?: string; nickname?: string },
-): Promise<{ nickname: string | null; records: ArchiveRecord[] }> {
+): Promise<{ nickname: string | null; userNo?: number; records: ArchiveRecord[] }> {
   const btn = buttonNumber(button)
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -111,6 +116,7 @@ async function fetchButtonRecords(
   }
   return {
     nickname: json.nickname ?? opts.nickname ?? null,
+    userNo: json.userNo,
     records: extractRecords(json),
   }
 }
@@ -148,11 +154,23 @@ export async function validateApiToken(token: string): Promise<{
 }
 
 export type ArchiveBestMap = Map<string, number>
-/** 패턴별 내 기록 (DJ POWER · 최대 DJ POWER · 정확도 · 레벨 · 층). 키는 `archiveIdKey` (곡 번호). */
+/** 패턴별 내 기록 (DJ POWER · 최대 DJ POWER · 정확도 · 레벨 · 층 · 갱신한 때). 키는 `archiveIdKey` (곡 번호). */
 export type ArchiveDjPowerMap = Map<
   string,
-  { djpower: number; max: number; score: number; sc: boolean; newTab: boolean; level?: number; floor?: number }
+  {
+    djpower: number
+    max: number
+    score: number
+    sc: boolean
+    newTab: boolean
+    level?: number
+    floor?: number
+    /** 갱신한 때 (ms) */
+    updatedAt?: number
+  }
 >
+/** 패턴별 V-Archive 기록 갱신 일시 (ISO). 키는 `ArchiveBestMap`과 같다 */
+export type ArchiveUpdatedAtMap = Map<string, string>
 /** V-Archive에 MAX COMBO(또는 PP)로 기록된 패턴 키 */
 export type ArchiveMaxComboSet = Set<string>
 
@@ -165,10 +183,20 @@ export function archiveIdKey(
   return `${button}|${difficulty}|#${songId}`
 }
 
+/**
+ * 기록을 찾을 키. V-Archive 기록에는 곡 번호(title)가 늘 온다. 번호를 알면 번호로만 본다:
+ * 이름으로 다시 찾으면 동명곡(Urban Night 170/267 등)의 다른 곡 점수를 빌려 오게 된다.
+ */
+export function archiveLookupKey(button: ButtonMode, difficulty: Difficulty, name: string, songId?: number): string {
+  return typeof songId === 'number' ? archiveIdKey(button, difficulty, songId) : archiveKey(button, difficulty, name)
+}
+
 /** V-Archive 기준 이 패턴의 현재 기록. `best`가 null이면 기록 없음. */
 export interface ArchiveStanding {
   best: number | null
   maxCombo: boolean
+  /** 이 기록 전에 마지막으로 갱신한 때 (ISO). 모르면 null (`lastRenewedAt`) */
+  renewedAt?: string | null
 }
 
 export function lookupArchiveStanding(
@@ -179,12 +207,7 @@ export function lookupArchiveStanding(
   name: string,
   songId?: number,
 ): ArchiveStanding {
-  // V-Archive 기록에는 곡 번호(title)가 늘 온다. 번호를 알면 번호로만 본다:
-  // 이름으로 다시 찾으면 동명곡(Urban Night 170/267 등)의 다른 곡 점수를 빌려 오게 된다.
-  const key =
-    typeof songId === 'number'
-      ? archiveIdKey(button, difficulty, songId)
-      : archiveKey(button, difficulty, name)
+  const key = archiveLookupKey(button, difficulty, name, songId)
   return { best: bests.get(key) ?? null, maxCombo: maxCombos.has(key) }
 }
 
@@ -197,10 +220,12 @@ export async function fetchAllArchiveBests(opts: {
   bests: ArchiveBestMap
   maxCombos: ArchiveMaxComboSet
   djPowers: ArchiveDjPowerMap
+  updatedAts: ArchiveUpdatedAtMap
 }> {
   const bests: ArchiveBestMap = new Map()
   const maxCombos: ArchiveMaxComboSet = new Set()
   const djPowers: ArchiveDjPowerMap = new Map()
+  const updatedAts: ArchiveUpdatedAtMap = new Map()
   let nickname: string | null = null
 
   for (const button of BUTTONS) {
@@ -209,9 +234,10 @@ export async function fetchAllArchiveBests(opts: {
     for (const [key, score] of result.bests) bests.set(key, score)
     for (const key of result.maxCombos) maxCombos.add(key)
     for (const [key, power] of result.djPowers) djPowers.set(key, power)
+    for (const [key, at] of result.updatedAts) updatedAts.set(key, at)
   }
 
-  return { nickname, bests, maxCombos, djPowers }
+  return { nickname, bests, maxCombos, djPowers, updatedAts }
 }
 
 /** 버튼 하나의 V-Archive 기록 (키는 모두 `버튼|…`로 시작). */
@@ -223,10 +249,12 @@ export async function fetchButtonBests(
   bests: ArchiveBestMap
   maxCombos: ArchiveMaxComboSet
   djPowers: ArchiveDjPowerMap
+  updatedAts: ArchiveUpdatedAtMap
 }> {
   const bests: ArchiveBestMap = new Map()
   const maxCombos: ArchiveMaxComboSet = new Set()
   const djPowers: ArchiveDjPowerMap = new Map()
+  const updatedAts: ArchiveUpdatedAtMap = new Map()
   const result = await fetchButtonRecords(button, opts)
   for (const r of result.records) {
     const diff = String(r.pattern || '').toUpperCase() as Difficulty
@@ -240,7 +268,11 @@ export async function fetchButtonBests(
     const mc = Boolean(r.maxCombo) || score >= 100
     for (const key of keys) {
       const prev = bests.get(key)
-      if (prev == null || score > prev) bests.set(key, score)
+      if (prev == null || score > prev) {
+        bests.set(key, score)
+        if (r.updatedAt) updatedAts.set(key, r.updatedAt)
+        else updatedAts.delete(key)
+      }
       if (mc) maxCombos.add(key)
     }
     if (
@@ -249,6 +281,7 @@ export async function fetchButtonBests(
       r.maxDjpower > 0 &&
       typeof r.djpower === 'number'
     ) {
+      const updatedAt = r.updatedAt ? Date.parse(r.updatedAt) : NaN
       djPowers.set(archiveIdKey(button, diff, r.title), {
         djpower: r.djpower,
         max: r.maxDjpower,
@@ -257,10 +290,13 @@ export async function fetchButtonBests(
         newTab: r.newTab === true,
         level: typeof r.level === 'number' ? r.level : undefined,
         floor: typeof r.floor === 'number' ? r.floor : undefined,
+        updatedAt: Number.isFinite(updatedAt) ? updatedAt : undefined,
       })
     }
   }
-  return { nickname: result.nickname, bests, maxCombos, djPowers }
+  const account = result.userNo != null ? `no:${result.userNo}` : result.nickname
+  if (account) recordArchiveHistory(account, [button], djPowers)
+  return { nickname: result.nickname, bests, maxCombos, djPowers, updatedAts }
 }
 
 /** 버튼별 DJ CLASS. 티어 점수는 쓰지 않는다. */

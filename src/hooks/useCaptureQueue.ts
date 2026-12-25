@@ -203,17 +203,18 @@ export function useCaptureQueue({
   }, [])
 
   /**
-   * 예전 카드에 이전 기록(×100, 첫 기록이면 null)을 채운다. `updates`: 카드 id → 이전 기록.
-   * 이미 이전 기록이 있는 카드는 건드리지 않는다.
+   * 예전 카드에 이전 기록(×100, 첫 기록이면 null)과 그 갱신 일시를 채운다. `updates`: 카드 id → 이전 기록.
+   * 이미 있는 값은 건드리지 않는다.
    */
-  const fillPreviousRates = useCallback((updates: Map<string, number | null>) => {
+  const fillPrevious = useCallback((updates: Map<string, { rate: number | null; at: string | null }>) => {
     if (updates.size === 0) return
     setCaptureQueue((prev) =>
-      prev.map((item) =>
-        item.achievement && item.achievement.previousRate === undefined && updates.has(item.id)
-          ? { ...item, achievement: { ...item.achievement, previousRate: updates.get(item.id)! } }
-          : item,
-      ),
+      prev.map((item) => {
+        const found = updates.get(item.id)
+        if (!item.achievement || !found) return item
+        const { previousRate = found.rate, previousAt = found.at } = item.achievement
+        return { ...item, achievement: { ...item.achievement, previousRate, previousAt } }
+      }),
     )
   }, [])
 
@@ -230,7 +231,7 @@ export function useCaptureQueue({
     rejectCapture,
     acceptCapture,
     markSentCaptures,
-    fillPreviousRates,
+    fillPrevious,
     clearCaptures,
     clearUnimproved,
   }

@@ -18,6 +18,8 @@ export interface JudgedRecord {
   rate: number
   /** MAX COMBO (또는 PP) 해 봤는지 */
   mc: boolean
+  /** 최고 정확도에 처음 닿은 때 (ISO) */
+  at?: string
 }
 
 export type JudgedRecords = Record<string, JudgedRecord>
@@ -53,7 +55,12 @@ export function judgedRecordsFromData(charts: Chart[], plays: Play[]): JudgedRec
     const rate = Math.round(play.accuracy * 100)
     const mc = play.maxCombo === true || play.accuracy >= 100
     const prev = out[key]
-    out[key] = { rate: prev ? Math.max(prev.rate, rate) : rate, mc: (prev?.mc ?? false) || mc }
+    const better = !prev || rate > prev.rate || (rate === prev.rate && play.playedAt < (prev.at ?? play.playedAt))
+    out[key] = {
+      rate: prev ? Math.max(prev.rate, rate) : rate,
+      mc: (prev?.mc ?? false) || mc,
+      at: better ? play.playedAt : prev.at,
+    }
   }
   return out
 }
@@ -143,14 +150,20 @@ export function evaluateJudgedAchievement(
 
   let prevRate: number | null = records[key]?.rate ?? null
   let prevMc = records[key]?.mc ?? false
+  let previousAt = records[key]?.at ?? null
   for (const card of pending) {
     if (judgedKey(card) !== key) continue
     const r = card.achievement?.effectiveRate ?? card.rate
     if (typeof r === 'number') prevRate = prevRate == null ? r : Math.max(prevRate, r)
     if (hasMaxCombo(card)) prevMc = true
+    if (previousAt == null || card.capturedAt > previousAt) previousAt = card.capturedAt
   }
 
-  if (prevRate == null || rate > prevRate) return { kind: 'rate', effectiveRate: rate, previousRate: prevRate }
-  if (hasMaxCombo(item) && !prevMc) return { kind: 'first-mc', effectiveRate: prevRate, previousRate: prevRate }
+  if (prevRate == null || rate > prevRate) {
+    return { kind: 'rate', effectiveRate: rate, previousRate: prevRate, previousAt }
+  }
+  if (hasMaxCombo(item) && !prevMc) {
+    return { kind: 'first-mc', effectiveRate: prevRate, previousRate: prevRate, previousAt }
+  }
   return null
 }

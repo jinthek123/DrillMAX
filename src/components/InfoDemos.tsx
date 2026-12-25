@@ -10,20 +10,22 @@ import { GearSwitch } from './GearSwitch'
 import { JudgementChip } from './JudgementChips'
 import { jacketSrcForId } from '../lib/jacketSrc'
 import type { CaptureCardView } from '../lib/capture'
+import { RenewalAge } from './RenewalAge'
 import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { TrashIcon } from './TrashIcon'
 import { RerollIcon } from './recommend/RecommendColumns'
+import { RecordNote } from './recommend/RecordNote'
 import { TagRadar } from './recommend/TagRadar'
+import { TrendNote } from './recommend/TrendNote'
 import { SeedSearchRow } from './recommend/SeedSearch'
 import { UnregisteredNote } from './recommend/UnregisteredNote'
-import { FolderAddIcon, GearIcon, IdCardIcon, PencilIcon, ScrollAddIcon, UpdateIcon } from './SidebarIcons'
+import { FolderAddIcon, GearIcon, IdCardIcon, PencilIcon, ScrollAddIcon, SidebarFoldIcon, UpdateIcon } from './SidebarIcons'
 import { ChartBadges } from './ChartBadges'
 import { FloorMark } from './FloorMark'
 import { DjPromotionCard } from './DjPromotionCard'
 import { PlayHistory } from './PlayHistory'
 import { HOTKEY_DESC, HotkeyBind, OptionRow } from './HotkeyOptionsModal'
-import { TrendBadge } from './TrendBadge'
 import type { Play } from '../types'
 
 const noop = () => {}
@@ -286,10 +288,19 @@ export function SettingsDemo() {
 export function FormNoteDemo() {
   return (
     <Demo width={560}>
-      <p className="recommend-form-note">
-        <TrendBadge dir="up" />
-        최근 폼 반영 · LAST 5 +0.53 · STD ±0.22 → 추천곡은 한 칸 위 층부터, 쉬는곡은 4칸 아래에서 골랐습니다.
-      </p>
+      <TrendNote form={{ average: 99.2, gap: 0.53, spread: 0.22, count: 5 }} rise={null} shift={1} />
+    </Demo>
+  )
+}
+
+/** 행이봇: 비슷한 층의 최근 갱신을 반영했을 때의 알림과 카드의 내 기록 줄 */
+export function RecordTrendDemo() {
+  return (
+    <Demo width={560}>
+      <TrendNote form={null} rise={{ count: 24, before: 95.25, after: 96.4 }} shift={1} />
+      <RecordNote record={{ score: 93.37, ageDays: 92, expected: 94.98, shortfall: 0.32 }} />
+      <RecordNote record={{ score: null, ageDays: null, expected: 94.98, shortfall: null }} />
+      <RecordNote record={{ score: 98.75, ageDays: 20, expected: 96.67, shortfall: -0.6 }} />
     </Demo>
   )
 }
@@ -376,7 +387,7 @@ export function RecommendAlgorithmDemo() {
     { label: '같은 패턴 주제', worth: 0.9 },
     { label: 'DJ CLASS 오를 곡', worth: 0.6, mine: true },
     { label: '태그가 비슷함 (최대)', worth: 0.45 },
-    { label: '평소보다 못 친 곡', worth: 0.4, mine: true },
+    { label: '예상보다 낮은 곡 (최대)', worth: 0.6, mine: true },
     { label: '층이 1칸 멀어질 때마다', worth: -1 },
   ]
   const text = { fill: 'var(--ink)', fontSize: 12 } as const
@@ -434,17 +445,17 @@ export function RecommendAlgorithmDemo() {
         })}
         <rect x={260} y={300} width={400} height={56} rx={10} style={{ fill: 'var(--panel)', stroke: 'var(--border)' }} />
         <text x={276} y={319} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 400 }}>
-          최근 폼 (LAST 5 · STD)
+          최근 폼 (LAST 5 · STD) · 최근 60일 갱신 *
         </text>
         <text x={276} y={340} dominantBaseline="central" style={muted}>
-          좋으면 기준을 1칸 위로, 나쁘면 1칸 아래로
+          좋으면 기준을 1칸 위로, 폼이 나쁘면 1칸 아래로
         </text>
         <rect x={260} y={370} width={400} height={64} rx={10} style={{ fill: tint(REST, 12), stroke: REST }} />
         <text x={276} y={390} dominantBaseline="central" style={{ ...text, fontSize: 13, fontWeight: 400 }}>
           쉬는곡
         </text>
         <text x={276} y={412} dominantBaseline="central" style={muted}>
-          연타 · 따닥 센 곡은 빼고, 평소만큼 친 편한 곡 → 안 친 곡 순
+          연타 · 따닥 센 곡은 빼고, 예상만큼 친 편한 곡 → 안 친 곡 순
         </text>
         <text x={20} y={458} dominantBaseline="central" style={muted}>
           막대 길이 = 그 곡을 몇 칸만큼 가깝게 쳐 주는지 · * V-ARCHIVE 연동했을 때만
@@ -460,9 +471,10 @@ export function RecommendScoreDemo() {
     ['상수 3 공유', '× 2', '두 곡 모두 상수 3인 태그 수'],
     ['같은 패턴 주제', '× 0.9', '드르륵 · 동치 · 폭타 등 (최대 1개)'],
     ['DJ POWER 가산', '× 0.6', '더 얻을 DJ POWER ÷ 후보 중 최대 (0~1)'],
-    ['정확도 부족', '× 0.4', '(평소 정확도 − 내 정확도) ÷ 1%p (0~1)'],
+    ['예상보다 낮음', '× 0.4~0.6', '(예상 − 내 정확도) ÷ (100% − 예상) (0~1), 묵을수록 크게'],
+    ['방금 갱신', '− 0.5', '3일 안에 갱신한 곡'],
     ['태그 유사도', '× 0.45', '행이봇 상수 코사인 유사도 (0~1)'],
-    ['층 거리', '−', '|칸 차이 − 폼 보정(+1 · 0 · −1)|'],
+    ['층 거리', '−', '|칸 차이 − 추이 보정(+1 · 0 · −1)|'],
   ]
   return (
     <Demo width={560}>
@@ -499,6 +511,18 @@ export function RecordDemo() {
   return (
     <Demo>
       <RecordToggle recording={false} onRecordingChange={noop} />
+    </Demo>
+  )
+}
+
+/** 탭 줄의 차트 등록 버튼: 꺼짐 · 등록 중 */
+export function RecordCompactDemo() {
+  return (
+    <Demo>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <RecordToggle compact recording={false} onRecordingChange={noop} />
+        <RecordToggle compact recording onRecordingChange={noop} />
+      </div>
     </Demo>
   )
 }
@@ -577,7 +601,7 @@ export function TrashDemo() {
 export function TabDemo({ active }: { active: AppTabId }) {
   return (
     <Demo width={760}>
-      <AppTabs active={active} onChange={noop} />
+      <AppTabs active={active} onChange={noop} recording={false} onRecordingChange={noop} />
     </Demo>
   )
 }
@@ -731,6 +755,7 @@ const SAMPLE_CARD: CaptureCardView = {
   isBest: true,
   isNewBest: false,
   gainLabel: '▲0.24%',
+  renewal: { label: 'DAY +38', isNew: false },
 }
 
 /** 성과 등록: 실제 성과 카드. sent면 V-Archive로 보낸 뒤, judged면 하판 카드 */
@@ -741,6 +766,52 @@ export function CaptureCardDemo({ sent = false, judged = false }: { sent?: boole
   return (
     <Demo width={760}>
       <CaptureCard card={card} onAccept={noop} onReject={noop} />
+    </Demo>
+  )
+}
+
+/** 사이드바 접기 버튼: 펴진 모양 · 접힌 모양 */
+export function SidebarFoldDemo() {
+  return (
+    <Demo>
+      <div style={{ display: 'flex', gap: 16, paddingLeft: 8 }}>
+        <span className="sidebar-fold"><SidebarFoldIcon open /></span>
+        <span className="sidebar-fold"><SidebarFoldIcon open={false} /></span>
+      </div>
+    </Demo>
+  )
+}
+
+/** DrillMAX 탭: 마지막 기록일 · 갱신일부터 지난 날 (늘 3일 전 · 12일 전으로 그린다) */
+export function RenewalAgeDemo() {
+  const daysAgo = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() - days)
+    return d.toISOString()
+  }
+  return (
+    <Demo>
+      <div className="main-badges" style={{ margin: 0 }}>
+        <ChartBadges button="6B" difficulty="SC" level={6} />
+        <RenewalAge playedAt={daysAgo(3)} renewedAt={daysAgo(12)} />
+      </div>
+    </Demo>
+  )
+}
+
+/** 성과 카드의 갱신 뱃지: 며칠째 갱신인지 · 첫 기록 */
+export function RenewalDemo() {
+  const cards: CaptureCardView[] = [
+    SAMPLE_CARD,
+    { ...SAMPLE_CARD, id: 'info-new', gainLabel: undefined, renewal: { label: 'NEW!', isNew: true } },
+  ]
+  return (
+    <Demo width={760}>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {cards.map((card) => (
+          <CaptureCard key={card.id} card={card} onAccept={noop} onReject={noop} />
+        ))}
+      </div>
     </Demo>
   )
 }

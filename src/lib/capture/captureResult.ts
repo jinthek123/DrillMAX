@@ -26,6 +26,8 @@ export interface CaptureAchievementMeta {
   effectiveRate: number
   /** 비교한 이전 기록 ×100 (V-Archive 또는 로컬). 첫 기록이면 null, 예전 카드는 없음 */
   previousRate?: number | null
+  /** 이 기록 전에 V-Archive · DrillMAX에서 마지막으로 갱신한 때 (ISO). 모르면 null, 예전 카드는 없음 */
+  previousAt?: string | null
 }
 
 /** UI 큐에 쌓는 캡쳐 한 건. */
@@ -142,6 +144,7 @@ function asQueueItem(value: unknown): CaptureQueueItem | null {
       else if (typeof meta.previousRate === 'number' && Number.isFinite(meta.previousRate)) {
         achievement.previousRate = meta.previousRate
       }
+      if (meta.previousAt === null || typeof meta.previousAt === 'string') achievement.previousAt = meta.previousAt
     }
   }
 

@@ -21,6 +21,8 @@ export type CaptureAchievement = {
   effectiveAccuracy: number
   /** 비교한 이전 기록 (%) — V-Archive 기록(받았으면) 또는 로컬 최고. 첫 기록이면 null */
   previousAccuracy: number | null
+  /** 이 기록 전에 마지막으로 갱신한 때 (ISO). null = 없거나 모름, undefined = V-Archive를 못 받아 아직 모름 */
+  previousAt?: string | null
 }
 
 /** 이번 점수가 V-Archive PB보다 높거나, 아카이브 기록이 없으면 미송신으로 본다. */
@@ -110,6 +112,7 @@ export function evaluateArchiveAchievement(
     kind: rateUp ? 'rate' : 'first-mc',
     effectiveAccuracy: Math.max(standing.best ?? 0, accuracy),
     previousAccuracy: standing.best,
+    previousAt: standing.renewedAt,
   }
 }
 

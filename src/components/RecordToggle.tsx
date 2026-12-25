@@ -1,18 +1,21 @@
 interface RecordToggleProps {
   recording: boolean
   onRecordingChange: (recording: boolean) => void
+  /** 글자 없이 동그란 버튼만 (탭 줄, INFO 왼쪽) */
+  compact?: boolean
 }
 
 /** 차트 등록 시작/중지: 켜 두면 캡쳐한 결과가 미갱신이어도 차트 그래프에 들어간다. */
 export function RecordToggle({
   recording,
   onRecordingChange,
+  compact = false,
 }: RecordToggleProps) {
   const label = recording ? '차트 등록 중지' : '차트 등록 시작'
   return (
     <button
       type="button"
-      className={`rec-toggle rec-toggle-labeled${recording ? ' on' : ''}`}
+      className={`rec-toggle ${compact ? 'rec-toggle-compact' : 'rec-toggle-labeled'}${recording ? ' on' : ''}`}
       aria-label={label}
       title={label}
       onClick={() => onRecordingChange(!recording)}
@@ -27,7 +30,7 @@ export function RecordToggle({
           />
         </svg>
       )}
-      <span className="rec-label">{label}</span>
+      {!compact && <span className="rec-label">{label}</span>}
     </button>
   )
 }

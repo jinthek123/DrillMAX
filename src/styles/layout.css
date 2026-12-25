@@ -1,0 +1,278 @@
+/* 화면 틀: 탭 줄 · 본문 · 곡 머리 */
+
+.app-shell {
+  position: relative;
+  display: grid;
+  /* 고른 카드 오른쪽 위 묶음 버튼이 묶음 안에서도 뱃지와 겹치지 않는 폭 */
+  grid-template-columns: 304px minmax(0, 1fr);
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 접은 사이드바: 업데이트 확인 등 하던 일은 이어지게 지우지 않고 숨기기만 한다 */
+.app-shell.is-sidebar-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell.is-sidebar-closed > .sidebar {
+  display: none;
+}
+
+.workspace {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 탭: 줄바꿈 대신 한 줄 유지 (넘치면 가로 스크롤) */
+
+.app-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 14px 28px 0;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--sidebar-bg) 70%, transparent);
+  backdrop-filter: blur(10px);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-tab {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-strong);
+  padding: 10px 14px 12px;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  letter-spacing: var(--track-title);
+  flex: none;
+  white-space: nowrap;
+}
+
+.app-tab:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.app-tab.active {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.app-tabs > .sidebar-fold {
+  margin-left: -8px;
+}
+
+.workspace > .main {
+  flex: 1;
+  min-height: 0;
+}
+
+.bg-grid {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 45% at 100% -10%, var(--glow), transparent 55%),
+    radial-gradient(ellipse 45% 35% at 0% 100%, color-mix(in srgb, var(--magenta) var(--bg-tint), transparent), transparent 50%),
+    linear-gradient(180deg, var(--bg1), var(--bg0));
+  z-index: 0;
+}
+
+.bg-grid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 85%);
+}
+
+.sidebar,
+.main {
+  position: relative;
+  z-index: 1;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 28px 32px;
+  overflow: auto;
+}
+
+.seed-face .song-jacket,
+.main-head .song-jacket {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  border-radius: var(--radius-s);
+}
+
+.main-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  animation: rise 420ms ease both;
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: 18px 20px 20px;
+  box-shadow: var(--shadow);
+}
+
+.main-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-body);
+  letter-spacing: var(--track-label);
+}
+
+.main-head h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  letter-spacing: var(--track-title);
+  line-height: 1.3;
+}
+
+.main-head h1.song-title > span {
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.main-head .song-jacket {
+  width: 48px;
+  height: 48px;
+  flex-basis: 48px;
+  border-radius: var(--radius-m);
+}
+
+.main-meta {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-strong);
+}
+
+.main-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-tabs {
+    padding: 12px 16px 0;
+  }
+
+  .main {
+    padding: 18px 16px 28px;
+  }
+
+  .main-head {
+    flex-direction: column;
+  }
+}
+
+/* DrillMAX 탭: 마지막 기록일(빨강 · 시계)과 갱신일(노랑 · 별). 그래프의 점 · 별과 같은 색 */
+.main-badges .badge.day {
+  gap: 4px;
+}
+
+.main-badges .badge.day svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.main-badges .badge.day.is-played {
+  color: var(--score-dot);
+}
+
+/* 흰 바탕에서는 범례의 짙은 빨강으로 (작은 글자가 읽히게) */
+[data-theme='light'] .main-badges .badge.day.is-played {
+  color: var(--score);
+}
+
+/* ── 좁은 창 다듬기 ───────────────────────────── */
+
+.app-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .app-tabs {
+    gap: 2px;
+    padding: 12px 14px 0;
+  }
+
+  .app-tab {
+    padding: 9px 10px 11px;
+    font-size: var(--fs-body);
+  }
+
+  .app-tab-sub {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-tabs {
+    gap: 0;
+    padding: 12px 8px 0;
+  }
+
+  .app-tab {
+    padding: 9px 8px 11px;
+    font-size: var(--fs-body);
+  }
+}
+
+/* DrillMAX 탭(단일 곡 기록) 이름은 노란색 */
+.app-tab-brand {
+  color: var(--gold-ink);
+}
+
+/* 행이봇 탭: 글자 기준선을 다른 탭 글자와 맞추고, 마크만 글자 가운데에 둔다 */
+.app-tab-ai {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.app-tab-ai .hang2bot-chip {
+  align-items: baseline;
+  /* 글자 줄 높이를 마크(18px)와 같게: 줄이 낮으면 글자가 버튼 위쪽에 붙는다 */
+  line-height: 18px;
+}
+
+.app-tab-ai .hang2bot-chip .hang2bot-icon {
+  align-self: center;
+}

@@ -66,6 +66,7 @@ export function routeCaptureResult(
       kind: achievement!.kind,
       effectiveRate: achievementRate(achievement!),
       previousRate: previous == null ? null : Math.round(previous * 100),
+      previousAt: achievement!.previousAt,
     },
     { alreadyOnGraph: graphed },
   )

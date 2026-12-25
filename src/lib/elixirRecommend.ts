@@ -1,6 +1,7 @@
+import { floorStep } from './floorStep'
 import { hangCatalog, type HangSong } from './hangCatalog'
 import { patternThemes } from './patternThemes'
-import type { PlayerFit } from './playerFit'
+import type { PlayerFit, PlayerRecord, Rise } from './playerFit'
 import type { ButtonMode, Difficulty } from '../types'
 
 // 층 거리는 모두 "칸" 단위다. 층 이름 12.1·12.2·12.3은 12층 하·중·상이고 13.3 다음 칸은 14.1이다.
@@ -15,13 +16,6 @@ const REST_SIZE = 5
 const REST_LOWER_COUNT = 2
 /** 쉬는곡 보조 층: 쉬는곡 층에서 이 칸 수 안의 다음 층 (보통 더 낮은 층, 1층부터 고를 때는 바로 위 층) */
 const REST_LOWER_SPAN = 3
-
-/** 층 값(131 = 13.1층) → 칸 번호. 12.3 다음이 13.1이 되도록 하·중·상 세 칸씩 센다. */
-export function floorStep(floor: number): number {
-  const tier = Math.floor(floor / 10)
-  const sub = Math.min(Math.max(floor % 10, 1), 3)
-  return tier * 3 + (sub - 1)
-}
 
 export interface TagChip {
   name: string
@@ -40,6 +34,8 @@ export interface RecommendPick {
   tags: TagChip[]
   /** TOP100에 넣어 더 얻을 수 있는 DJ POWER (점수). 모르면 없음 */
   djPowerGain?: number
+  /** 내 기록과 요즘 실력으로 본 예상 정확도. V-ARCHIVE 기록이 없으면 없음 */
+  record?: PlayerRecord
 }
 
 export interface ElixirRecommendation {
@@ -52,8 +48,10 @@ export interface ElixirRecommendation {
   tags: TagChip[]
   picks: RecommendPick[]
   rests: RecommendPick[]
-  /** 최근 폼 반영: 1 = 좋음(한 칸 위), −1 = 나쁨(한 칸 아래), 0 = 그대로 */
-  formShift: -1 | 0 | 1
+  /** 최근 폼 · 상승세 반영: 1 = 한 칸 위, −1 = 한 칸 아래, 0 = 그대로 */
+  shift: -1 | 0 | 1
+  /** 가운데 곡 근처 층의 상승세 (V-ARCHIVE 갱신). 없으면 null */
+  rise: Rise | null
 }
 
 function tagsOf(raw: Record<string, number> | undefined): Map<string, number> {
@@ -96,13 +94,27 @@ const COSINE_WEIGHT = 0.45
 const THEME_FLOOR_WORTH = 0.9
 const THEME_MAX = 1
 /**
- * 내 기록 보정 (추천곡만). 둘을 합쳐도 한 칸보다 작게 해서 층·상수로 정한 순서를 크게 뒤집지 않는다.
+ * 내 기록 보정 (추천곡만). 모두 합쳐도 한 칸 안팎이라 층·상수로 정한 순서를 크게 뒤집지 않는다.
  * - TOP100에 넣어 더 얻을 DJ POWER: 추천 범위 안에서 가장 큰 곡을 0.6칸, 나머지는 그 비율만큼 (DJ CLASS가 실제로 오르는 곡).
- * - 같은 층대 평소 정확도보다 낮게 친 만큼: 1%p 이상이면 0.4칸 (연습하면 오를 곡).
+ * - 요즘 실력으로 본 예상보다 낮게 친 만큼: 100%까지 남은 차이가 예상의 두 배면 0.4칸 (지금 치면 오를 곡).
+ *   갱신한 지 180일이 되도록 묵은 기록이면 최대 0.2칸을 더한다.
+ * - 3일 안에 갱신한 곡은 0.5칸 뒤로 (방금 올린 곡을 또 권하지 않는다).
  */
 const DJ_POWER_GAIN_WORTH = 0.6
-const DEFICIT_WORTH = 0.4
-const DEFICIT_FULL = 1
+const SHORTFALL_WORTH = 0.4
+const STALE_WORTH = 0.2
+const STALE_DAYS = 180
+const FRESH_WORTH = 0.5
+const FRESH_DAYS = 3
+
+/** 예상보다 낮은 기록 · 묵은 기록 · 방금 갱신한 기록 (칸) */
+function recordFit(record: PlayerRecord | null): number {
+  if (!record) return 0
+  const age = record.ageDays
+  const short = Math.min(Math.max(record.shortfall ?? 0, 0), 1)
+  const stale = age == null ? 0 : Math.min(age / STALE_DAYS, 1)
+  return short * (SHORTFALL_WORTH + stale * STALE_WORTH) - (age != null && age <= FRESH_DAYS ? FRESH_WORTH : 0)
+}
 
 /** 서로 상수 3인 태그 개수. 1·2와 깨진 큰 숫자는 넣지 않는다. */
 function sharedTag3Count(seed: Map<string, number>, other: Map<string, number>): number {
@@ -123,7 +135,7 @@ function recommendFit(row: RankedSong, gainFull = 1, center = 0): number {
     row.sharedTag3 * TAG3_FLOOR_WORTH +
     Math.min(row.sharedThemes.length, THEME_MAX) * THEME_FLOOR_WORTH +
     Math.min((row.djPowerGain ?? 0) / gainFull, 1) * DJ_POWER_GAIN_WORTH +
-    Math.min(Math.max(row.deficit ?? 0, 0) / DEFICIT_FULL, 1) * DEFICIT_WORTH +
+    recordFit(row.record) +
     row.score * COSINE_WEIGHT -
     // 최근 폼에 따라 가장 가까운 칸을 한 칸 위(좋음) · 아래(나쁨)로 옮긴다
     Math.abs(row.floorDelta - center)
@@ -142,8 +154,8 @@ interface RankedSong {
   floorDelta: number
   /** TOP100에 넣어 더 얻을 수 있는 DJ POWER. 모르면 null */
   djPowerGain: number | null
-  /** 같은 층대 평소 정확도 − 내 정확도 (%p). 안 친 곡이면 null */
-  deficit: number | null
+  /** 내 기록과 예상 정확도. V-ARCHIVE 기록이 없으면 null */
+  record: PlayerRecord | null
 }
 
 /** `jackets/553.webp` → 553 (V-ARCHIVE 곡 번호) */
@@ -212,10 +224,10 @@ function rankSongs(
         floorDelta: floorStep(song.floor) - seedStep,
         ...(() => {
           const id = songIdOfJacket(song.title_jacket)
-          if (id == null || !fit) return { djPowerGain: null, deficit: null }
+          if (id == null || !fit) return { djPowerGain: null, record: null }
           return {
             djPowerGain: fit.gain(id, song.pattern, song.level),
-            deficit: fit.deficit(id, song.pattern, song.floor),
+            record: fit.record(id, song.pattern, song.floor),
           }
         })(),
       }
@@ -233,6 +245,7 @@ function toPick(row: RankedSong): RecommendPick {
     sharedThemes: row.sharedThemes,
     tags: chips(row.tags),
     djPowerGain: row.djPowerGain ?? undefined,
+    record: row.record ?? undefined,
   }
 }
 
@@ -271,7 +284,7 @@ export function recommendForChart(
    * 기준 곡의 최근 폼 판정 (`formShift`: DASHBOARD의 LAST 5 · STD). 1이면 추천곡 중심을 한 칸 위로, 쉬는곡은 한 칸 덜 내려가고,
    * −1이면 추천곡 중심을 한 칸 아래로, 쉬는곡은 한 칸 더 내려간다.
    */
-  shift: -1 | 0 | 1 = 0,
+  formShift: -1 | 0 | 1 = 0,
 ): ElixirRecommendation {
   const file = hangCatalog(chart.button)
   const seedSong = file.songs.find(
@@ -290,9 +303,13 @@ export function recommendForChart(
       tags: [],
       picks: [],
       rests: [],
-      formShift: 0,
+      shift: 0,
+      rise: null,
     }
   }
+  // 가운데 곡의 최근 폼에, 비슷한 층의 상승세를 더한다. V-ARCHIVE는 최고 기록만 있어 하락은 알 수 없다 (올리기만 한다)
+  const rise = fit?.rise(seedSong.floor) ?? null
+  const shift = Math.min(1, formShift + (rise ? 1 : 0)) as -1 | 0 | 1
   const seedTags = tagsOf(seedSong.tags)
   const ranked = rankSongs(file.songs, seedSong, seedTags, chart.button, fit)
   const eligible = ranked.filter((row) => Math.abs(row.floorDelta) <= FLOOR_LIMIT)
@@ -337,8 +354,11 @@ export function recommendForChart(
   const pickRest = (pool: RankedSong[], count: number, salt: number) => {
     if (count <= 0 || pool.length === 0) return []
     const random = rollRandom(seedSong.title, seedSong.pattern, restRoll, salt)
-    // 쉬는곡 기본 순서: 내가 평소 정확도 이상으로 친 편한 곡 → 안 친 곡 → 평소보다 낮게 친 곡, 그 안에서는 결이 다른 곡부터
-    const ease = (row: RankedSong) => (row.deficit == null ? 1 : row.deficit <= 0 ? 2 : 0)
+    // 쉬는곡 기본 순서: 예상 정확도 이상으로 친 편한 곡 → 안 친 곡 → 예상보다 낮게 친 곡, 그 안에서는 결이 다른 곡부터
+    const ease = (row: RankedSong) => {
+      const short = row.record?.shortfall
+      return short == null ? 1 : short <= 0 ? 2 : 0
+    }
     const ordered =
       restRoll === 0
         ? shuffle(pool, random).sort((a, b) => ease(b) - ease(a) || a.score - b.score)
@@ -368,7 +388,8 @@ export function recommendForChart(
     tags: chips(seedTags),
     picks: picks.map((row) => toPick(row)),
     rests: rests.map((row) => toPick(row)),
-    formShift: shift,
+    shift,
+    rise,
   }
 }
 

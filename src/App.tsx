@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { lookupArchiveStanding, lookupBest } from './lib/archiveApi'
+import { archiveLookupKey, lookupArchiveStanding, lookupBest } from './lib/archiveApi'
 import {
   captureAccuracy,
   captureButtonMode,
@@ -7,7 +7,8 @@ import {
   type CaptureQueueItem,
   type CaptureResult,
 } from './lib/capture'
-import { compareChartOrder } from './lib/chartIdentity'
+import { chartSongId, compareChartOrder, findChart } from './lib/chartIdentity'
+import { lastRenewedAt, lastStarAt } from './lib/renewal'
 import { AddChartModal } from './components/AddChartModal'
 import { ApiSetupModal } from './components/ApiSetupModal'
 import { DataRequiredModal } from './components/DataRequiredModal'
@@ -17,6 +18,7 @@ import { BackupModal } from './components/BackupModal'
 import { ImportLogModal } from './components/ImportLogModal'
 import { AppTabs, type AppTabId } from './components/AppTabs'
 import { Sidebar } from './components/Sidebar'
+import { SidebarFoldButton } from './components/SidebarFoldButton'
 import { HotkeyOptionsModal } from './components/HotkeyOptionsModal'
 import { subscribeRecordShortcut } from './lib/applyCaptureShortcut'
 import { InfoPanel } from './components/InfoPanel'
@@ -35,10 +37,11 @@ import { useConfirmDialog } from './hooks/useConfirmDialog'
 import { useRecordFile } from './hooks/useRecordFile'
 import { useSongCatalog } from './hooks/useSongCatalog'
 import { chartFloorName, chartLevel, findSongExact } from './lib/songCatalog'
-import './App.css'
-import type { Chart, ChartGroup } from './types'
+import './styles'
+import type { ButtonMode, Chart, ChartGroup, Difficulty } from './types'
 
 const LAST_TAB_KEY = 'drillmax-last-tab'
+const SIDEBAR_KEY = 'drillmax-sidebar'
 const TAB_IDS: AppTabId[] = ['chart', 'capture', 'ai', 'info', 'changelog']
 
 function loadLastTab(): AppTabId {
@@ -49,6 +52,14 @@ function loadLastTab(): AppTabId {
     return saved && TAB_IDS.includes(saved) ? saved : 'chart'
   } catch {
     return 'chart'
+  }
+}
+
+function loadSidebarOpen(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
+  } catch {
+    return true
   }
 }
 
@@ -135,6 +146,15 @@ export default function App() {
       /* 저장 못 해도 동작에는 상관없음 */
     }
   }, [activeTab])
+  // 사이드바를 접었는지도 다음 실행까지 기억한다
+  const [sidebarOpen, setSidebarOpen] = useState(loadSidebarOpen)
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? 'open' : 'closed')
+    } catch {
+      /* 저장 못 해도 동작에는 상관없음 */
+    }
+  }, [sidebarOpen])
   const { notice, dialog: appDialog } = useConfirmDialog()
   const hydrated = useRecordFile(settings.backupDir, replaceAll)
   // 기록 파일을 읽은 뒤 · 곡 목록이 바뀔 때마다 차트를 songs.json 곡 번호 기준으로 맞춘다
@@ -172,6 +192,7 @@ export default function App() {
   const {
     archiveBestsRef,
     archiveMaxCombosRef,
+    archiveUpdatedAtsRef,
     djPowers,
     syncArchiveBests,
     refreshArchiveBest,
@@ -210,10 +231,27 @@ export default function App() {
     })
   }, [data, settings.backupDir, settings.nickname, songs, hydrated])
 
-  /** Insert 결과의 V-Archive 현재 기록. 동명곡은 곡 목록에서 정식 이름·번호로 찾는다. */
-  // 성과 목록에 이미 있는 카드 (아직 V-Archive로 안 보낸 것 포함). 판정 때 V-Archive 기록과 함께 본다.
   const captureQueueRef = useRef<CaptureQueueItem[]>([])
-  const archiveStanding = (result: CaptureResult) => {
+  /** 같은 패턴의 성과 카드. 곡은 번호로, 모르면 제목으로 맞춘다 */
+  const cardsOfPattern = (
+    cards: CaptureQueueItem[],
+    title: string,
+    songId: number | undefined,
+    button: ButtonMode,
+    difficulty: Difficulty,
+  ) =>
+    cards.filter((item) => {
+      if (captureButtonMode(item.button) !== button || item.difficulty !== difficulty) return false
+      const itemTitle = item.title?.trim()
+      if (!itemTitle) return false
+      const itemId = findSongExact(songIndex, itemTitle)?.title
+      return songId != null && itemId != null ? itemId === songId : itemTitle === title
+    })
+  /**
+   * `result`를 `at`에 캡쳐하기 전의 기록: V-Archive 기록 + 앞선 성과 카드(`cards`, 아직 안 보낸 것 포함).
+   * 동명곡은 곡 목록에서 정식 이름·번호로 찾는다. V-Archive 기록을 아직 못 받았으면 null.
+   */
+  const standingBefore = (result: CaptureResult, cards: CaptureQueueItem[], at: string) => {
     const bests = archiveBestsRef.current
     const maxCombos = archiveMaxCombosRef.current
     if (!bests || !maxCombos) return null
@@ -222,27 +260,13 @@ export default function App() {
     const difficulty = result.difficulty
     if (!title || !button || !difficulty) return null
     const song = findSongExact(songIndex, title)
-    const standing = lookupArchiveStanding(
-      bests,
-      maxCombos,
-      button,
-      difficulty,
-      song?.name ?? title,
-      song?.title,
-    )
+    const name = song?.name ?? title
+    const standing = lookupArchiveStanding(bests, maxCombos, button, difficulty, name, song?.title)
     // 같은 패턴의 앞선 성과 카드가 더 높으면(아직 송신 전이어도) 그 점수를 넘어야 달성이다.
     // 예: 99.66% 카드가 있는데 98.37%를 또 Insert하면 미갱신.
-    const sameSong = (item: CaptureQueueItem) => {
-      if (captureButtonMode(item.button) !== button || item.difficulty !== difficulty) return false
-      const itemTitle = item.title?.trim()
-      if (!itemTitle) return false
-      const itemSong = findSongExact(songIndex, itemTitle)
-      return song && itemSong ? itemSong.title === song.title : itemTitle === title
-    }
-    let best = standing.best
-    let maxCombo = standing.maxCombo
-    for (const item of captureQueueRef.current) {
-      if (!sameSong(item)) continue
+    const same = cardsOfPattern(cards, title, song?.title, button, difficulty)
+    let { best, maxCombo } = standing
+    for (const item of same) {
       const rate = item.achievement?.effectiveRate ?? item.rate
       if (typeof rate === 'number' && Number.isFinite(rate)) {
         const accuracy = Math.round(rate) / 100
@@ -250,8 +274,20 @@ export default function App() {
         if (captureHasMaxCombo(accuracy, item.combo)) maxCombo = true
       }
     }
-    return { best, maxCombo }
+    const chart = findChart(data.charts, title, button, difficulty, 'NM', song?.title)
+    const renewedAt = lastRenewedAt({
+      before: at,
+      archive: {
+        best: standing.best,
+        updatedAt: archiveUpdatedAtsRef.current.get(archiveLookupKey(button, difficulty, name, song?.title)),
+      },
+      plays: chart ? data.plays.filter((p) => p.chartId === chart.id) : [],
+      cardTimes: same.map((item) => item.capturedAt),
+    })
+    return { best, maxCombo, renewedAt }
   }
+  const archiveStanding = (result: CaptureResult) =>
+    standingBefore(result, captureQueueRef.current, new Date().toISOString())
 
   // 하드 · 맥스 판정 성과 ([HJ][MJ] 성과 탭)
   const judgedCaptures = useJudgedCaptures({
@@ -269,7 +305,7 @@ export default function App() {
     rejectCapture,
     acceptCapture,
     markSentCaptures,
-    fillPreviousRates,
+    fillPrevious,
     clearCaptures,
     clearUnimproved,
   } =
@@ -299,41 +335,28 @@ export default function App() {
   captureQueueRef.current = captureQueue
 
   /**
-   * 예전 성과 카드(이전 기록 없음)에 이전 기록을 채운다. V-Archive 기록을 받은 뒤 한 번.
+   * 예전 성과 카드(이전 기록 · 갱신 일시 없음)에 그 값을 채운다. V-Archive 기록을 받은 뒤 한 번.
    * - 송신 안 한 카드만: V-Archive 기록이 곧 그 플레이 전 기록이다 (송신한 카드는 이미 V-Archive에 들어가 있어 알 수 없다).
    * - 같은 패턴의 더 앞선 카드가 있으면 그 점수도 이전 기록으로 본다 (Insert 때와 같은 기준).
    */
+  const standingBeforeRef = useRef(standingBefore)
+  standingBeforeRef.current = standingBefore
   useEffect(() => {
-    const bests = archiveBestsRef.current
-    const maxCombos = archiveMaxCombosRef.current
-    if (!bests || !maxCombos) return
-    const updates = new Map<string, number | null>()
+    const updates = new Map<string, { rate: number | null; at: string | null }>()
     const ordered = [...captureQueue].sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
     for (const [index, item] of ordered.entries()) {
-      if (item.archiveSent || !item.achievement || item.achievement.previousRate !== undefined) continue
-      const title = item.title?.trim()
-      const button = captureButtonMode(item.button)
-      const difficulty = item.difficulty
-      if (!title || !button || !difficulty) continue
-      const song = findSongExact(songIndex, title)
-      let best = lookupArchiveStanding(bests, maxCombos, button, difficulty, song?.name ?? title, song?.title).best
-      for (const earlier of ordered.slice(0, index)) {
-        if (captureButtonMode(earlier.button) !== button || earlier.difficulty !== difficulty) continue
-        const earlierTitle = earlier.title?.trim()
-        if (!earlierTitle) continue
-        const earlierSong = findSongExact(songIndex, earlierTitle)
-        if (song && earlierSong ? earlierSong.title !== song.title : earlierTitle !== title) continue
-        const rate = earlier.achievement?.effectiveRate ?? earlier.rate
-        if (typeof rate === 'number' && Number.isFinite(rate)) {
-          const accuracy = Math.round(rate) / 100
-          if (best == null || accuracy > best) best = accuracy
-        }
-      }
-      updates.set(item.id, best == null ? null : Math.round(best * 100))
+      if (item.archiveSent || !item.achievement) continue
+      if (item.achievement.previousRate !== undefined && item.achievement.previousAt !== undefined) continue
+      const standing = standingBeforeRef.current(item, ordered.slice(0, index), item.capturedAt)
+      if (!standing) continue
+      updates.set(item.id, {
+        rate: standing.best == null ? null : Math.round(standing.best * 100),
+        at: standing.renewedAt,
+      })
     }
-    fillPreviousRates(updates)
+    fillPrevious(updates)
     // V-Archive 기록을 받은 직후(djPowers가 바뀔 때)와 카드가 바뀔 때. 채운 카드는 다시 건드리지 않는다.
-  }, [djPowers, captureQueue, songIndex, archiveBestsRef, archiveMaxCombosRef, fillPreviousRates])
+  }, [djPowers, captureQueue, songIndex, fillPrevious])
 
   /** V-Archive 송신 성공: 송신됨으로 표시하고, 보낸 기록을 V-Archive 기준에 바로 반영한다. */
   const onArchiveSent = (ids: string[]) => {
@@ -369,13 +392,44 @@ export default function App() {
     [data.charts],
   )
 
+  /** 고른 차트의 마지막 기록일 · 갱신일 (DrillMAX 탭의 DAY +n). 모르면 null */
+  const chartDates = (chart: Chart): { playedAt: string | null; renewedAt: string | null } => {
+    const { title, button, difficulty } = chart
+    // 하판 · 맥저는 V-ARCHIVE가 기록을 알려 주지 않는다
+    const normal = !chart.judge
+    const songId = chartSongId(chart)
+    const cards = normal ? cardsOfPattern(captureQueue, title, songId, button, difficulty) : []
+    // 아직 그래프 · V-ARCHIVE에 안 들어간 성과 카드가 더 높으면 그 카드가 마지막 갱신이다
+    const cardIsNewer = cards.some((item) => (item.achievement?.effectiveRate ?? 0) > Math.round((highest ?? 0) * 100))
+    // 그래프에 최고 기록이 있으면 그 별의 날짜 (V-ARCHIVE 날짜는 나중에 송신한 날일 수 있다)
+    const star = cardIsNewer ? null : lastStarAt(selectedPlays, highest)
+    const renewedAt =
+      star ??
+      lastRenewedAt({
+        // 방금 등록한 플레이도 들어가게 조금 뒤로 잡는다
+        before: new Date(Date.now() + 60_000).toISOString(),
+        archive: normal
+          ? {
+              best: lookupBest(archiveBestsRef.current, button, difficulty, title, songId) ?? chart.archiveBest ?? null,
+              updatedAt: archiveUpdatedAtsRef.current.get(archiveLookupKey(button, difficulty, title, songId)),
+            }
+          : { best: null },
+        plays: selectedPlays,
+        cardTimes: cards.map((item) => item.capturedAt),
+      })
+    // 갱신도 기록이다: 그래프에 없는 갱신(V-ARCHIVE · 성과 카드)이 더 최근이면 그날
+    const played = [...selectedPlays.map((p) => p.playedAt), ...(renewedAt ? [renewedAt] : [])]
+    const playedAt = played.reduce<string | null>((a, b) => (a && Date.parse(a) >= Date.parse(b) ? a : b), null)
+    return { playedAt, renewedAt }
+  }
+
   const sortedCharts = useMemo(
     () => [...data.charts].sort(compareChartOrder),
     [data.charts],
   )
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${sidebarOpen ? '' : ' is-sidebar-closed'}`}>
       {appDialog}
       <div className="bg-grid" aria-hidden />
       <Sidebar
@@ -400,9 +454,20 @@ export default function App() {
         recording={recording}
         onRecordingChange={setRecording}
         onOpenSettings={() => setSettingsOpen(true)}
+        onFold={() => setSidebarOpen(false)}
       />
       <div className="workspace">
-        <AppTabs active={activeTab} onChange={setActiveTab} />
+        <AppTabs
+          active={activeTab}
+          onChange={setActiveTab}
+          recording={recording}
+          onRecordingChange={setRecording}
+          lead={
+            sidebarOpen ? null : (
+              <SidebarFoldButton open={false} onToggle={() => setSidebarOpen(true)} />
+            )
+          }
+        />
         {activeTab === 'chart' && (
           <PlayPanel
             summary={<RecordSummary data={data} songIndex={songIndex} onSelect={selectChart} />}
@@ -412,6 +477,7 @@ export default function App() {
               selectedChart ? chartFloorName(songIndex, selectedChart) : undefined
             }
             plays={selectedPlays}
+            dates={selectedChart ? chartDates(selectedChart) : null}
             highest={highest}
             onAddPlay={(accuracy, playedAt, maxCombo) => {
               if (!selectedChart) return

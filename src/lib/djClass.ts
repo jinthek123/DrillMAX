@@ -21,7 +21,7 @@ export const DJ_CLASSES: Array<{ name: string; abbr: string; tone: string }> = [
 
 const STEPS = ['I', 'II', 'III', 'IV', 'V']
 
-/** 등급 색 (App.css `.dj-class-chip[data-tone]`와 같다). 이미지로 저장할 때 쓴다. L.O.D.는 두 색 그라데이션. */
+/** 등급 색 (styles/capture.css `.dj-class-chip[data-tone]`와 같다). 이미지로 저장할 때 쓴다. L.O.D.는 두 색 그라데이션. */
 export const DJ_CLASS_TONE_COLORS: Record<string, string | [string, string]> = {
   lod: ['#f3b4f0', '#a8e6fb'],
   bm: '#ff6f86',

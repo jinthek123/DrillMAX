@@ -5,6 +5,7 @@ import { starPlayIds } from '../lib/progressChartData'
 import { formatGap, recentForm } from '../lib/recentForm'
 import { TrashIcon } from './TrashIcon'
 import { TrendBadge } from './TrendBadge'
+import { StarIcon } from './StarIcon'
 
 /** 정렬: 같은 차트 안에서는 V-ARCHIVE rating이 정확도와 같은 순서라 rating 순 = 정확도 순 */
 type PlayHistorySort = 'recent' | 'oldest' | 'high' | 'low'
@@ -71,7 +72,7 @@ function diffTone(diff: number | null): string {
   return gap >= 1 ? ' is-far' : gap <= 0.15 ? ' is-near' : ''
 }
 
-/** 시간순 플레이 → DASHBOARD (예전 기록 목록). 정렬 · 요약 · 그래프 별(★) · HR과의 차이 · 정확도 막대. */
+/** 시간순 플레이 → DASHBOARD (예전 기록 목록). 정렬 · 요약 · 그래프 별(★) · HR과의 차이. */
 export function PlayHistory({
   plays,
   highest,
@@ -147,16 +148,11 @@ export function PlayHistory({
   const stats = useMemo(() => {
     if (plays.length === 0) return null
     const accs = plays.map((p) => p.accuracy)
-    const min = Math.min(...accs)
-    const max = Math.max(...accs)
     return {
       average: accs.reduce((a, b) => a + b, 0) / accs.length,
-      best: max,
-      // 막대: 가장 낮은 기록 = 0, HR = 100 (HR을 모르면 가장 높은 기록)
-      floor: min,
-      top: Math.max(highest ?? max, max),
+      best: Math.max(...accs),
     }
-  }, [plays, highest])
+  }, [plays])
 
   return (
     <section className="history-section play-history">
@@ -176,7 +172,7 @@ export function PlayHistory({
             HR <b className="mono">{(highest ?? stats.best).toFixed(2)}%</b>
           </span>
           <span title="최고 기록을 갱신한 플레이 수 (그래프 별)">
-            Stars <b className="mono play-history-star">★ {stars.size}</b>
+            Stars <b className="mono play-history-star"><StarIcon /> {stars.size}</b>
           </span>
           {form ? (
             <>
@@ -212,7 +208,7 @@ export function PlayHistory({
             {sortHeader('rating', 'Rating')}
             {sortHeader('time', '시간')}
             <span title="HR과의 차이">HR 차</span>
-            <span title="그때 최고 기록을 갱신한 플레이 (그래프 별)">★</span>
+            <span title="그때 최고 기록을 갱신한 플레이 (그래프 별)"><StarIcon /></span>
             <span>PP · MC</span>
             <span title="최근 흐름: 3번 이상 연속 상승 ↗ · 하락 ↘">FORM</span>
           </li>
@@ -222,8 +218,6 @@ export function PlayHistory({
             const star = stars.has(p.id)
             const diff = highest != null ? round2(p.accuracy - highest) : null
             const trend = trends.get(p.id)
-            const span = stats.top - stats.floor
-            const fill = span > 0 ? Math.max(0, Math.min(100, ((p.accuracy - stats.floor) / span) * 100)) : 100
             const d = new Date(p.playedAt)
             const tone = pp ? ' pp' : mc ? ' mc' : ''
             return (
@@ -247,12 +241,7 @@ export function PlayHistory({
               >
                 {/* 순서: index · rating(정확도) · 시간 · HR과의 차 · ★ · PP/MC · 상승/하락 */}
                 <span className="play-history-rank mono">{index + 1}</span>
-                <div className="play-history-score">
-                  <span className={`play-history-acc mono${tone}`}>{p.accuracy.toFixed(2)}%</span>
-                  <span className="play-history-bar" aria-hidden="true">
-                    <span className={`play-history-fill${tone}`} style={{ width: `${fill}%` }} />
-                  </span>
-                </div>
+                <span className={`play-history-acc mono${tone}`}>{p.accuracy.toFixed(2)}%</span>
                 <span className="play-history-when mono">
                   {/* 좁은 칸에서는 연도 · 초를 숨긴다 (CSS) */}
                   <span>
@@ -268,7 +257,7 @@ export function PlayHistory({
                   {diff == null ? '' : diff === 0 ? 'HR' : Math.abs(diff).toFixed(2)}
                 </span>
                 <span className="play-history-mark" title={star ? '이 플레이로 최고 기록 갱신 (그래프 별)' : undefined}>
-                  {star ? <span className="badge star">★</span> : null}
+                  {star ? <span className="badge star"><StarIcon /></span> : null}
                 </span>
                 <span className="play-history-tags">
                   {pp && <span className="badge pp">PP</span>}

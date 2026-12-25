@@ -51,6 +51,8 @@
   --day-ink: var(--ink);
   /* 강조색 바탕 위 글자 */
   --on-accent: #ffffff;
+  /* 진한 색(삭제 빨강 · 판정 칩 · SC) 바탕 위 흰 글자 */
+  --on-color: #ffffff;
   --accent-soft: #fff0ee;
   --gold: #e6a800;
   --gold-soft: #fff3c4;
@@ -65,9 +67,16 @@
   --pp-soft: #fde8ec;
   /* 하락 · 멀어짐 (DASHBOARD FORM · HR 차 · LAST 5, 행이봇 최근 폼) */
   --down: #1d4ed8;
+  /* 며칠 만의 갱신인지 (DAY +n · NEW!) */
+  --day: #a87900;
+  /* 행이봇 청록 */
+  --hang: #0b7a78;
+  /* 판정 칩 · 게임 화면 그림의 바탕 (두 테마 같은 색) */
+  --judge-hj: #d81b5c;
+  --judge-mj: #b01ab0;
+  --shot-bg: #140a22;
   --danger: #be123c;
   --live: #c92a4b;
-  --live-bg: #fff1f2;
   --shadow: 0 10px 28px rgba(35, 26, 29, 0.08);
   --sidebar-bg: rgba(255, 255, 255, 0.78);
   --chart-bg: rgba(255, 255, 255, 0.88);
@@ -78,13 +87,14 @@
   --font-wordmark: 'Outfit', var(--font);
   --font-mono: var(--font);
 
-  /* 글자 크기 6단계 (그보다 큰 제목 · 점수만 따로 정한다) */
+  /* 글자 크기 7단계 (그보다 큰 제목 · 점수만 따로 정한다) */
   --fs-micro: 0.75rem;
   --fs-small: 0.8125rem;
   --fs-body: 0.875rem;
   --fs-strong: 0.9375rem;
   --fs-lead: 1rem;
   --fs-title: 1.125rem;
+  --fs-head: 1.35rem;
   /* 글자 사이: 제목은 살짝 좁게, 영문 라벨은 살짝 넓게 */
   --track-title: -0.01em;
   --track-label: 0.03em;
@@ -95,14 +105,24 @@
 
   /* 뱃지 규격: 높이 하나에 너비 비율 두 가지. 글자 수(SC9 · SC13)와 상관없이 같은 크기 */
   --tag-h: 22px;
-  --tag-radius: 8px;
+  --tag-radius: var(--radius-s);
   --tag-short: 1.5; /* 4B · MC · PP · HJ · MJ · ★ */
-  --tag-long: 2.5; /* SC13 · 층 16.2 */
+  --tag-long: 2.5; /* SC13 · 층 16.2 · NEW! */
+  --tag-wide: 3.25; /* DAY +128 */
   /* 버튼 규격 */
   --btn-h: 40px;
   --btn-h-small: 34px;
-  --btn-radius: 12px;
-  --radius: 14px;
+  --btn-radius: var(--radius-m);
+
+  /* 모서리 3단계: 작은 버튼 · 뱃지 · 자켓 / 버튼 · 입력칸 · 목록 / 카드 · 창. 알약 모양만 따로 */
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+
+  /* 움직임: 마우스를 올렸을 때 / 스위치 손잡이가 미끄러질 때 */
+  --motion: 150ms ease;
+  --motion-slide: 200ms ease;
 
   /* DJMAX Button Tunes signature */
   --btn-4: #a2d877;
@@ -123,10 +143,6 @@
   --diff-sc-11: #3c64fc;
   --diff-nm-ink: #3a2e00;
   --diff-hd-ink: #3a1800;
-  --diff-mx-ink: #3a0014;
-  --diff-sc-1-ink: #3a001c;
-  --diff-sc-6-ink: #2a0033;
-  --diff-sc-11-ink: #061433;
 }
 
 /* Dark — DJMAX midnight / gold / magenta */
@@ -162,9 +178,10 @@
   --pp: #ff4d6d;
   --pp-soft: rgba(255, 77, 109, 0.18);
   --down: #60a5fa;
+  --day: var(--gold);
+  --hang: #75e2e0;
   --danger: #ff6b8a;
   --live: #ff4d6d;
-  --live-bg: rgba(255, 77, 109, 0.14);
   --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
   --sidebar-bg: rgba(18, 8, 32, 0.86);
   --chart-bg: rgba(26, 11, 46, 0.9);
@@ -209,7 +226,7 @@
 *::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--axis) 80%, transparent);
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-clip: padding-box;
 }
 

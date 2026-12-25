@@ -100,6 +100,14 @@ export function CaptureCard({
                 {capturedLabel}
               </span>
             ) : null}
+            {card.renewal ? (
+              <span
+                className={`badge ${card.renewal.isNew ? 'new' : 'day'}`}
+                title={card.renewal.isNew ? '처음 등록한 기록' : 'V-ARCHIVE와 DrillMAX에서 마지막으로 갱신한 날부터'}
+              >
+                {card.renewal.label}
+              </span>
+            ) : null}
           </div>
         </div>
       </div>

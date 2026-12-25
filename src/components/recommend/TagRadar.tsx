@@ -1,4 +1,5 @@
 import type { TagChip } from '../../lib/elixirRecommend'
+import { StarMark } from '../StarIcon'
 
 /** 버튼별 축 순서 (12시부터 시계 방향). 행이봇 사이트의 방사형 그래프와 같다. */
 const AXES: Record<string, string[]> = {
@@ -16,17 +17,8 @@ const RADIUS = 66
 /** 추천 카드용: 작게 그려도 글자가 읽히게 원을 줄이고 글자를 키운다 (.tag-radar.is-compact) */
 const COMPACT_RADIUS = 52
 const DOT_RADIUS = 3
-/** 별은 같은 반지름이면 원보다 훨씬 작아 보여, 원보다 조금 더 눈에 띄는 크기로 그린다 */
-const STAR_RADIUS = DOT_RADIUS * 2
-
-/** 꼭짓점이 위로 향한 오각별 */
-function starPoints(cx: number, cy: number): string {
-  return Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 === 0 ? STAR_RADIUS : STAR_RADIUS * 0.382
-    const angle = (i / 10) * Math.PI * 2
-    return `${(cx + r * Math.sin(angle)).toFixed(2)},${(cy - r * Math.cos(angle)).toFixed(2)}`
-  }).join(' ')
-}
+/** 별은 원보다 조금 더 눈에 띄는 크기로 그린다 (폭 약 11) */
+const STAR_SCALE = 0.78
 
 /** 한 곡의 행이봇 상수를 방사형 그래프로 그린다. 상수가 없는 축은 0(가운데)이다. */
 export function TagRadar({
@@ -100,7 +92,7 @@ export function TagRadar({
         <g key={name} className={match ? 'is-match' : undefined}>
           {compact ? <polygon className="tag-radar-hit" points={hit} /> : null}
           {match ? (
-            <polygon className="tag-radar-star" points={starPoints(point.x, point.y)} />
+            <StarMark className="tag-radar-star" x={point.x} y={point.y} scale={STAR_SCALE} />
           ) : score > 0 ? (
             <circle className="tag-radar-dot" cx={point.x} cy={point.y} r={DOT_RADIUS} />
           ) : null}

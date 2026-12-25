@@ -10,6 +10,7 @@ import { sidebarBlocks, type SidebarLayoutItem } from '../lib/chartGroups'
 import { GROUP_PREFIX, useSidebarDnd } from '../hooks/useSidebarDnd'
 import { GripIcon, OrderHandle } from './OrderHandle'
 import { SidebarCard, SidebarCardBody } from './SidebarCard'
+import { SidebarFoldButton } from './SidebarFoldButton'
 import { SidebarGroup } from './SidebarGroup'
 import { RecordToggle } from './RecordToggle'
 import { ThemeToggle } from './ThemeToggle'
@@ -46,6 +47,8 @@ interface SidebarProps {
   onRecordingChange: (recording: boolean) => void
   /** 톱니바퀴: 단축키 · 캡쳐 디스플레이 · GEAR 설정 창 */
   onOpenSettings: () => void
+  /** 사이드바 접기 */
+  onFold: () => void
 }
 
 export function Sidebar({
@@ -64,6 +67,7 @@ export function Sidebar({
   recording,
   onRecordingChange,
   onOpenSettings,
+  onFold,
 }: SidebarProps) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const { confirm, notice, dialog } = useConfirmDialog()
@@ -308,6 +312,7 @@ export function Sidebar({
             <span className="brand wordmark">DrillMAX</span>
             <p className="brand-sub">for DJMAX RESPECT V</p>
           </div>
+          <SidebarFoldButton open onToggle={onFold} />
         </div>
         <div className="sidebar-toggles">
           <ThemeToggle theme={theme} onChange={onThemeChange} />

@@ -1,0 +1,328 @@
+/* INFO · CHANGELOG 탭 (안에 들어가는 예시 화면이 제 모양을 지키도록 화면별 스타일보다 먼저 불러온다) */
+
+.info-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info-group {
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: 18px 20px 6px;
+  box-shadow: var(--shadow);
+}
+
+.info-group > h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  letter-spacing: var(--track-title);
+}
+
+.info-shots {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-shot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.info-shot:last-child {
+  border-bottom: none;
+}
+
+.info-figure {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-l);
+  background: var(--shot-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  line-height: 0;
+}
+
+.info-figure > img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 820px);
+  height: auto;
+  border-radius: 0;
+}
+
+.info-shot h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-lead);
+  letter-spacing: var(--track-title);
+}
+
+.info-shot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-strong);
+  line-height: 1.55;
+}
+
+.info-main .info-groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+/* CHANGELOG 탭: 버전별 접기 (INFO 묶음과 같은 모양) */
+.changelog-date {
+  margin-left: 10px;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  color: var(--muted);
+}
+
+.changelog-body {
+  padding: 4px 4px 8px;
+}
+
+.changelog-intro {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+
+.changelog-version + .changelog-version {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* 카드 안 대제목: 1.4.1 등 */
+.changelog-version > h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-head);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--track-title);
+}
+
+.changelog-section h4 {
+  margin: 12px 0 6px;
+  font-size: var(--fs-strong);
+}
+
+.changelog-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-strong);
+  line-height: 1.55;
+}
+
+.changelog-body code {
+  font-size: 0.85em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+}
+
+.changelog-body a {
+  color: var(--accent-ink);
+}
+
+.info-legal {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg0);
+}
+
+.info-legal p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+}
+
+/* INFO: 탭 묶음을 제목으로 접고 편다 */
+.info-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -2px 0 12px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.info-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.info-group > summary h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  letter-spacing: var(--track-title);
+}
+
+.info-group > summary:hover h2 {
+  color: var(--accent-ink);
+}
+
+.info-group:not([open]) {
+  padding-bottom: 4px;
+}
+
+.info-chevron {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform var(--motion);
+}
+
+.info-group[open] > summary .info-chevron {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+/* INFO: 캡쳐 가능한 화면 예시 */
+.info-captures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  padding: 4px 0 16px;
+}
+
+.info-capture {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border);
+  background: var(--shot-bg);
+}
+
+.info-capture figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.info-capture figcaption strong {
+  font-size: var(--fs-strong);
+}
+
+.info-capture figcaption span {
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+/* INFO: 앱 컴포넌트로 그린 버튼·입력칸 예시 (스크린샷 대신) */
+.info-figure.is-demo {
+  background: var(--bg0);
+  border-color: var(--border);
+  padding: 14px 16px;
+  line-height: normal;
+}
+
+.info-demo {
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.info-demo .overview-kpis,
+.info-demo .overview-filters,
+.info-demo .capture-register-buttons {
+  margin: 0;
+}
+
+/* INFO: 키보드 키 모양 */
+.info-key {
+  display: inline-block;
+  min-width: 64px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink);
+  font: 700 0.95rem/1.2 inherit;
+  font-family: inherit;
+  text-align: center;
+}
+
+/* INFO 예시: 연동 설정 · 뱃지 줄 */
+.info-setup-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--panel);
+}
+
+.info-setup-link {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.info-chip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* CHANGELOG 그림: 항목 글 아래 줄에 INFO와 같은 예시. 넓은 그림은 그 칸 안에서만 가로로 스크롤 */
+.changelog-body ul,
+.changelog-body li {
+  min-width: 0;
+}
+
+.changelog-body li {
+  overflow-wrap: anywhere;
+}
+
+.changelog-figure {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  overflow-x: auto;
+}
+
+.changelog-figure > .info-demo {
+  flex: none;
+}
+
+/* CHANGELOG: 새 곡 자켓 */
+.info-jacket {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-m);
+}

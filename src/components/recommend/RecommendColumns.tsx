@@ -4,6 +4,7 @@ import { displaySongTitle } from '../../lib/songCatalog'
 import { ChartBadges } from '../ChartBadges'
 import { FloorMark } from '../FloorMark'
 import { Hang2botIcon } from '../Hang2botLogo'
+import { RecordNote } from './RecordNote'
 import { TagRadar } from './TagRadar'
 
 export function SongTitle({
@@ -104,6 +105,7 @@ function RecommendColumn({
                   />
                   <FloorMark floorName={pick.floorName} delta={pick.floorDelta} />
                 </p>
+                {pick.record ? <RecordNote record={pick.record} /> : null}
               </div>
             </div>
             {pick.tags.length > 0 ? (

@@ -9,6 +9,7 @@ import {
   type ArchiveBestMap,
   type ArchiveDjPowerMap,
   type ArchiveMaxComboSet,
+  type ArchiveUpdatedAtMap,
 } from '../lib/archiveApi'
 import type { ButtonMode, Difficulty } from '../types'
 
@@ -32,6 +33,8 @@ export function useArchiveBests({
   const archiveBestsRef = useRef<ArchiveBestMap | null>(null)
   /** V-Archive에 MC로 기록된 패턴. archiveBestsRef와 같이 채워진다 (null이면 아직 못 받음). */
   const archiveMaxCombosRef = useRef<ArchiveMaxComboSet | null>(null)
+  /** V-Archive 기록 갱신 일시. archiveBestsRef와 같이 채워진다 */
+  const archiveUpdatedAtsRef = useRef<ArchiveUpdatedAtMap>(new Map())
   const songIdOfRef = useRef(songIdOf)
   songIdOfRef.current = songIdOf
   /** 패턴별 DJ POWER (행이봇 추천에서 더 올릴 여유를 본다). 바뀌면 새 Map으로 바꿔 화면이 다시 그린다. */
@@ -43,12 +46,13 @@ export function useArchiveBests({
 
   const syncArchiveBests = useCallback(
     async (token: string, name: string) => {
-      const { nickname: resolved, bests, maxCombos, djPowers: powers } = await fetchAllArchiveBests({
+      const { nickname: resolved, bests, maxCombos, djPowers: powers, updatedAts } = await fetchAllArchiveBests({
         token,
         nickname: name || undefined,
       })
       archiveBestsRef.current = bests
       archiveMaxCombosRef.current = maxCombos
+      archiveUpdatedAtsRef.current = updatedAts
       syncedForRef.current = accountKey(token, name)
       setDjPowers(powers)
       applyArchiveBests(bests)
@@ -90,6 +94,9 @@ export function useArchiveBests({
       const prefix = `${button}|`
       for (const key of [...bests.keys()]) if (key.startsWith(prefix)) bests.delete(key)
       for (const key of [...mcs]) if (key.startsWith(prefix)) mcs.delete(key)
+      const dates = archiveUpdatedAtsRef.current
+      for (const key of [...dates.keys()]) if (key.startsWith(prefix)) dates.delete(key)
+      for (const [key, at] of fresh.updatedAts) dates.set(key, at)
       for (const [key, score] of fresh.bests) bests.set(key, score)
       for (const key of fresh.maxCombos) mcs.add(key)
       setDjPowers((prev) => {
@@ -167,8 +174,10 @@ export function useArchiveBests({
         }
         for (const key of keys) {
           const prev = bests.get(key)
+          const renewed = prev == null || row.score > prev || (row.maxCombo && !mcs.has(key))
           if (prev == null || row.score > prev) bests.set(key, row.score)
           if (row.maxCombo) mcs.add(key)
+          if (renewed) archiveUpdatedAtsRef.current.set(key, new Date().toISOString())
         }
       }
     },
@@ -178,6 +187,7 @@ export function useArchiveBests({
   return {
     archiveBestsRef,
     archiveMaxCombosRef,
+    archiveUpdatedAtsRef,
     djPowers,
     syncArchiveBests,
     refreshArchiveBest,

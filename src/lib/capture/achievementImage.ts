@@ -17,9 +17,10 @@ const WIDTH = 960
 const PAD = 40
 const ROW_H = 92
 const ROW_GAP = 12
-/** 뱃지 너비 (앱의 --tag-h 22px × 비율 1.5 · 2.5) */
+/** 뱃지 너비 (앱의 --tag-h 22px × 비율 1.5 · 2.5 · 3.25) */
 const TAG_SHORT = 33
 const TAG_LONG = 55
+const TAG_WIDE = 71.5
 /** 머리 글자 기준선 / 첫 카드 위치 */
 const HEAD_BASE = PAD + 30
 const HEAD_H = HEAD_BASE + 26
@@ -75,6 +76,8 @@ function probeLooks(host: HTMLElement) {
       <span class="badge pp" data-k="pp">A</span>
       <span class="badge mc" data-k="mc">A</span>
       <span class="badge record" data-k="record">A</span>
+      <span class="badge day" data-k="day">A</span>
+      <span class="badge new" data-k="new">A</span>
       <span class="judge-chip hj" data-k="hj">A</span>
       <span class="judge-chip mj" data-k="mj">A</span>
       <span class="eyebrow" data-k="eyebrow">A</span>
@@ -339,6 +342,21 @@ export async function renderAchievementImage(
       ctx.textAlign = 'left'
       bx += bw + 6
     }
+    /** 뱃지 줄 끝: `DAY +38` · `NEW!` */
+    const renewal = () => {
+      if (!c.renewal) return
+      const m = look.get(c.renewal.isNew ? 'new' : 'day')
+      const bw = c.renewal.isNew ? TAG_LONG : TAG_WIDE
+      ctx.font = `${look.strong} 12px ${look.family}`
+      roundRect(ctx, bx + 0.5, by + 0.5, bw - 1, 21, 7.5)
+      ctx.strokeStyle = m.border
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.fillStyle = m.color
+      ctx.textAlign = 'center'
+      ctx.fillText(c.renewal.label, bx + bw / 2, by + 15.5)
+      ctx.textAlign = 'left'
+    }
     if (c.button && c.difficulty) {
       badge(c.button, c.button, TAG_SHORT)
       const level = typeof c.level === 'number' ? Math.trunc(c.level) : ''
@@ -358,6 +376,8 @@ export async function renderAchievementImage(
       ctx.textAlign = 'center'
       ctx.fillText(label, bx + jw / 2, by + 15.5)
       ctx.textAlign = 'left'
+      bx += jw + 6
+      renewal()
       return
     }
     // 층: 앱과 같은 테두리 뱃지 안에 계단 아이콘 + 층 이름 (라이트 모드는 앱처럼 반전된 바탕)
@@ -381,6 +401,8 @@ export async function renderAchievementImage(
     ctx.fillRect(sx + 3, sy - 6, 3, 6)
     ctx.fillRect(sx + 6, sy - 9, 3, 9)
     ctx.fillText(floorLabel, sx + 15, by + 15)
+    bx += fw + 6
+    renewal()
   })
 
   // 바닥 출처

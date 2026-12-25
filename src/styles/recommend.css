@@ -1,0 +1,800 @@
+/* 행이봇 탭: 추천 카드 · 기준 곡 · 방사형 그래프 */
+
+.recommend-main {
+  overflow: hidden;
+  gap: 10px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.recommend-main > .main-head {
+  flex: 0 0 auto;
+}
+
+.recommend-board {
+  --recommend-scroll-pad: 12px;
+  --recommend-scrollbar: 10px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.recommend-heads {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  padding-right: calc(var(--recommend-scroll-pad) + var(--recommend-scrollbar));
+  padding-bottom: 10px;
+}
+
+.recommend-columns {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, auto);
+  column-gap: 16px;
+  row-gap: 10px;
+  padding-right: var(--recommend-scroll-pad);
+}
+
+.recommend-section {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / -1;
+  min-height: 0;
+}
+
+.recommend-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recommend-section-head h2 {
+  margin: 0;
+  font-size: var(--fs-lead);
+}
+
+.reroll-btn {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: var(--panel-soft);
+  color: var(--muted);
+  cursor: pointer;
+  width: var(--btn-h-small);
+  height: var(--btn-h-small);
+  border-radius: var(--radius-m);
+}
+
+.reroll-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.reroll-btn:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.reroll-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.recommend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / span 5;
+}
+
+.recommend-card {
+  /* 제목 · 자켓 크기를 카드 폭에 맞춘다 */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--panel);
+}
+
+.recommend-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.recommend-card-head strong {
+  display: block;
+  font-size: clamp(1.05rem, 3cqi, 1.45rem);
+  line-height: 1.3;
+}
+
+.recommend-card-head .song-jacket {
+  width: clamp(40px, 7.5cqi, 58px);
+  height: clamp(40px, 7.5cqi, 58px);
+  flex-basis: clamp(40px, 7.5cqi, 58px);
+  border-radius: var(--radius-m);
+}
+
+.recommend-card-head .main-meta {
+  margin: 8px 0 0;
+}
+
+.recommend-mode-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recommend-mode-line .chart-badges {
+  gap: 4px;
+}
+
+/* 추천 카드: 내 기록 · 갱신한 날 · 요즘 실력으로 본 예상 */
+.recommend-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.recommend-record .is-expected {
+  color: var(--ink);
+}
+
+.floor-empty {
+  color: var(--muted);
+}
+
+.seed-face .recommend-mode-line {
+  margin-top: 10px;
+}
+
+.stair-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex: 0 0 auto;
+}
+
+.floor-gap {
+  color: var(--muted);
+}
+
+.recommend-rank {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--panel-soft);
+  color: var(--accent-ink);
+  font-weight: var(--fw-strong);
+}
+
+.recommend-unassigned {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin: 8px 0 0;
+}
+
+.recommend-unassigned p {
+  width: min(520px, 100%);
+  margin: 0;
+  padding: 26px 28px;
+  border: 1px solid rgba(255, 160, 160, 0.28);
+  border-radius: var(--radius-l);
+  background: rgba(196, 40, 56, 0.2);
+  color: var(--ink);
+  box-shadow: none;
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  text-align: center;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
+  line-height: 1.6;
+}
+
+[data-theme='light'] .recommend-unassigned p {
+  border-color: rgba(176, 48, 64, 0.22);
+}
+
+.recommend-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+}
+
+.recommend-source {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+.hang2bot-name {
+  color: var(--hang);
+}
+
+.hang2bot-inline {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  margin: 0 1px;
+  line-height: 0;
+}
+
+.hang2bot-inline .hang2bot-logo img {
+  height: 22px;
+}
+
+/* 행이봇 로고: 문장 안에서 글자 높이에 맞춘다. 테마에 맞는 글자판만 보인다. */
+.hang2bot-logo {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 0;
+  margin: 0 2px;
+  position: relative;
+  top: -1px;
+}
+
+.hang2bot-logo img {
+  display: block;
+  height: 1.15em;
+  width: auto;
+}
+
+.hang2bot-logo-on-light {
+  display: none !important;
+}
+
+[data-theme='light'] .hang2bot-logo-on-light {
+  display: block !important;
+}
+
+[data-theme='light'] .hang2bot-logo-on-dark {
+  display: none !important;
+}
+
+/* 탭 이름 왼쪽 행이봇 마크 */
+.hang2bot-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 6px;
+  vertical-align: -0.2em;
+}
+
+.seed-carousel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.seed-nav {
+  width: 36px;
+  height: 132px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-title);
+  line-height: 1;
+}
+
+.seed-nav:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--panel-soft);
+}
+
+.seed-nav:disabled {
+  color: var(--muted);
+}
+
+.hang-sync {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hang-sync-btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: var(--btn-h-small);
+  padding: 0 14px;
+  border-radius: var(--btn-radius);
+}
+
+.hang-sync-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.hang-sync-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.hang-sync-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  line-height: 1.35;
+  text-align: right;
+}
+
+/* 곡 카드 넘기기: 가로로 나란히 놓고 위치·크기·투명도를 함께 옮긴다 (드래그 중엔 손가락을 그대로 따라감) */
+.seed-stage {
+  --drag: 0px;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  touch-action: pan-y;
+  container-type: inline-size;
+  outline: none;
+  /* 역바퀴 효과: 양옆 카드는 바깥쪽을 바라보게 비스듬히 돈다 */
+  perspective: 1100px;
+}
+
+.seed-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-radius: var(--radius-l);
+}
+
+.seed-orbit {
+  --pos: 0;
+  --scale: 1;
+  --fade: 1;
+  --turn: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58cqi;
+  transform: translate(-50%, -50%) translateX(calc(var(--pos) * 46cqi + var(--drag)))
+    rotateY(var(--turn)) scale(var(--scale));
+  opacity: var(--fade);
+  transition:
+    transform 460ms var(--ease),
+    opacity 460ms var(--ease);
+  will-change: transform, opacity;
+}
+
+.seed-stage.is-dragging .seed-orbit {
+  transition: none;
+}
+
+.seed-orbit.is-jump {
+  transition: none;
+  animation: seed-appear 460ms var(--ease) both;
+}
+
+.seed-orbit[data-place='far-left'] {
+  --turn: -33deg;
+  --pos: -2;
+  --scale: 0.72;
+  --fade: 0;
+  pointer-events: none;
+}
+
+.seed-orbit[data-place='left'] {
+  --turn: -18deg;
+  --pos: -1;
+  --scale: 0.84;
+  --fade: 0.5;
+  z-index: 1;
+}
+
+.seed-orbit[data-place='center'] {
+  z-index: 3;
+}
+
+.seed-orbit[data-place='right'] {
+  --turn: 18deg;
+  --pos: 1;
+  --scale: 0.84;
+  --fade: 0.5;
+  z-index: 1;
+}
+
+.seed-orbit[data-place='far-right'] {
+  --turn: 33deg;
+  --pos: 2;
+  --scale: 0.72;
+  --fade: 0;
+  pointer-events: none;
+}
+
+.seed-orbit[data-place='left']:hover,
+.seed-orbit[data-place='right']:hover {
+  --fade: 0.75;
+}
+
+/* 왼쪽 카드는 오른쪽 끝만 보인다(왼쪽은 무대 밖, 오른쪽 끝은 가운데 카드 밑) →
+   제목을 오른쪽으로 붙여, 오른쪽 카드처럼 보이는 자리에 곡 정보가 오게 한다 */
+.seed-orbit[data-place='left'] .seed-face-copy {
+  text-align: right;
+}
+
+.seed-orbit[data-place='left'] .song-title {
+  justify-content: flex-end;
+}
+
+/* 양옆 카드의 안쪽 끝(약 9cqi)은 가운데 카드에 가려진다 → 그만큼 안쪽 여백을 줘서 제목이 다 보이게 */
+.seed-orbit[data-place='left'] .seed-face {
+  padding-right: calc(18px + 9cqi);
+}
+
+.seed-orbit[data-place='right'] .seed-face {
+  padding-left: calc(18px + 9cqi);
+}
+
+.seed-face {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--panel-soft);
+  box-shadow: var(--shadow);
+  min-height: 118px;
+  padding: 14px 18px;
+}
+
+/* 가운데에 온 카드의 배지·태그는 살짝 늦게 떠오른다 */
+.seed-orbit[data-place='center'] .eyebrow,
+.seed-orbit[data-place='center'] .recommend-mode-line,
+.seed-orbit[data-place='center'] .tag-radar {
+  animation: seed-reveal 320ms var(--ease) 120ms both;
+}
+
+/* 가운데 곡의 행이봇 상수 (방사형 그래프) */
+
+/* 가운데 곡과 같은 상수: 행이봇 청록 별과 글자 */
+.tag-radar {
+  display: block;
+  flex: 0 1 290px;
+  width: 290px;
+  min-width: 210px;
+  max-width: 54%;
+  height: auto;
+  overflow: visible;
+}
+
+.tag-radar-demo {
+  display: flex;
+  gap: 20px;
+}
+
+.tag-radar-demo .tag-radar {
+  max-width: none;
+  min-width: 0;
+}
+
+.tag-radar-ring {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.45;
+  stroke-dasharray: 4 4;
+}
+
+.tag-radar-axis {
+  stroke: var(--muted);
+  stroke-opacity: 0.3;
+}
+
+.tag-radar-shape {
+  fill: var(--accent);
+  fill-opacity: 0.24;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.tag-radar-dot {
+  fill: var(--accent);
+}
+
+.tag-radar-label {
+  fill: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+}
+
+.tag-radar-label.is-zero {
+  fill: var(--muted);
+  font-weight: var(--fw-text);
+}
+
+.tag-radar-score {
+  font-weight: var(--fw-strong);
+}
+
+/* 추천곡 · 쉬는곡 카드의 작은 그래프 */
+.tag-radar.is-compact {
+  flex: 0 1 48%;
+  width: 250px;
+  min-width: 200px;
+  max-width: 250px;
+}
+
+.tag-radar.is-compact .tag-radar-label {
+  font-size: var(--fs-lead);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.recommend-card .song-title > span {
+  overflow-wrap: anywhere;
+}
+
+/* 추천 카드 그래프: 평소에는 숫자만(0은 숨김), 그 방향에 마우스를 올리면 이름까지 */
+.tag-radar-hit {
+  fill: transparent;
+}
+
+.tag-radar g:hover > .tag-radar-hit {
+  fill: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+
+.tag-radar.is-compact g:not(:hover) > .tag-radar-label > .tag-radar-name,
+.tag-radar.is-compact g:not(:hover) > .tag-radar-label > .tag-radar-score.is-zero {
+  display: none;
+}
+
+.tag-radar-star {
+  color: var(--hang);
+}
+
+.is-match > .tag-radar-label {
+  fill: var(--hang);
+  font-weight: var(--fw-strong);
+}
+
+.seed-face-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.seed-face h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  letter-spacing: var(--track-title);
+  line-height: 1.3;
+}
+
+/* INFO: 행이봇 추천곡 점수 식 */
+.recommend-score-demo {
+  line-height: 1.45;
+  color: var(--ink);
+  font-size: var(--fs-body);
+}
+
+.recommend-score-formula {
+  margin: 0 0 8px;
+  font-weight: var(--fw-strong);
+}
+
+.recommend-score-demo table {
+  border-collapse: collapse;
+}
+
+.recommend-score-demo th,
+.recommend-score-demo td {
+  padding: 5px 10px 5px 0;
+  text-align: left;
+  border-top: 1px solid var(--border);
+}
+
+.recommend-score-demo th {
+  font-weight: var(--fw-strong);
+  white-space: nowrap;
+}
+
+.recommend-score-demo td {
+  color: var(--muted);
+}
+
+.recommend-score-demo td.is-weight {
+  color: var(--mc);
+  font-weight: var(--fw-strong);
+  white-space: nowrap;
+}
+
+/* 행이봇 탭 이름: 다크 모드는 청록 글자만, 라이트 모드에서만 청록 버튼 */
+.hang2bot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hang);
+  font-weight: var(--fw-strong);
+  line-height: 1;
+}
+
+.hang2bot-chip .hang2bot-icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: 0;
+}
+
+/* 라이트 모드: 다른 뱃지처럼 옅은 청록 바탕 + 진한 청록 글자 (마크의 어두운 팔각형이 바탕에 묻히지 않게) */
+[data-theme='light'] .hang2bot-chip {
+  padding: 3px 10px 1px 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--hang) 14%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hang) 35%, transparent);
+}
+
+/* 행이봇: 최근 폼(LAST 5 · STD)을 반영했을 때 알림. 기본 카드 + 화살표 뱃지(상승 빨강 · 하락 파랑)만 색 */
+.recommend-form-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--panel-soft);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+}
+
+.recommend-form-note .badge.trend {
+  flex: 0 0 auto;
+}
+
+/* 행이봇: 등록하지 않은 곡의 추천일 때 주의 문구 */
+.recommend-caution {
+  border-color: color-mix(in srgb, var(--gold) 50%, var(--border));
+  line-height: 1.5;
+}
+
+.recommend-caution-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--gold-ink);
+}
+
+/* 행이봇: 곡 검색. 결과 목록이 아래 곡 카드 위로 펼쳐진다 */
+.seed-search {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.seed-search-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seed-search-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.seed-search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--radius-s);
+}
+
+.seed-search-item:hover,
+.seed-search-item:focus-within {
+  background: var(--accent-soft);
+}
+
+.seed-search-copy {
+  flex: 1 1 auto;
+}
+
+.seed-search-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seed-search-item .chart-badges {
+  flex: 0 0 auto;
+}
+
+.seed-search-pick {
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.seed-search-pick:hover,
+.seed-search-pick:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+@keyframes seed-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: var(--fade);
+  }
+}
+
+@keyframes seed-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .recommend-main {
+    padding-top: 18px;
+    padding-bottom: 28px;
+  }
+}
